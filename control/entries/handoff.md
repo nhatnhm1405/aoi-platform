@@ -5,13 +5,15 @@ Cập nhật: 15/11/2026 (Asia/Saigon). Các mục có nhãn "09/11" là kết q
 
 ## 0. Trạng thái Git ngày 15/11
 
-- Người dùng duyệt chia thay đổi thành 3 commit trên `main`, sau `a3f9dc0` ("Initial commit"). **Chưa push**; push lên GitHub là bước duyệt riêng.
+- Người dùng duyệt chia thay đổi thành 3 commit trên `main`, sau `a3f9dc0` ("Initial commit"), và đã push lên `origin/main` (`a3f9dc0..bd4940c`). Ba commit này đi thẳng vào `main` trước khi có mô hình nhánh.
   1. `chore: use env examples and main branch in CI`: bỏ tracking 2 `.env`, thêm 2 `.env.example`, 7 workflow, `.gitignore`, `deployment.md`, `development.md`.
   2. `feat(frontend): add candidate interview prototype`: phần prototype ở mục 0.1.
   3. `docs: add AOI control kit and CLAUDE.md`: `control/` (gồm file này) và `CLAUDE.md` ở root.
 - `.env` trong commit ban đầu (đã có trên GitHub) chỉ chứa giá trị mặc định của template. `.env` local khác bản đó, bị ignore và không nằm trong commit nào.
 - Kiểm tra trước khi commit: quét mẫu bí mật trong file mới → không thấy; `.env.example` chỉ có placeholder.
 - Phiên frontend riêng đã làm prototype không cập nhật handoff; mục 0.1 viết từ việc đọc code.
+- Sau đó người dùng chốt mô hình nhánh (xem `control/rules/git.md`). `develop` và `staging` tạo từ `main` tại `bd4940c`, đã push.
+- Nhánh `feature/branching-setup` (từ `develop`) gồm 4 commit: CI chạy thêm trên `staging`/`develop`; ghi mô hình nhánh vào `rules/git.md` và project context; thêm `biome-ignore` cho 3 `!important`; cập nhật handoff này. Merge về `develop` và push cần người dùng duyệt.
 
 ### 0.1 Prototype frontend (mới, không có trong handoff 09/11)
 
@@ -21,7 +23,8 @@ Cập nhật: 15/11/2026 (Asia/Saigon). Các mục có nhãn "09/11" là kết q
 - Layout prototype chỉ dùng giao diện sáng, gỡ class `dark` khi mount, nạp font Inter từ Google Fonts, và hiện thanh chuyển màn hình 1–5 chỉ khi dev.
 - `index.css` thêm token màu qua selector `:root:has(.aoi-proto)` và keyframes; `routeTree.gen.ts` được sinh lại để có các route này.
 - Đã kiểm tra 15/11 (chỉ đọc): `bunx tsc -p tsconfig.build.json --noEmit` → pass. `bunx biome check` (không `--write`) trên các file prototype và `index.css` → 3 cảnh báo `noImportantStyles` ở khối reduced-motion của `index.css`.
-- Rủi ro: script `lint` của frontend chạy `biome check --write --unsafe`, sẽ tự xóa các `!important` này. Workflow pre-commit trên CI chạy script đó nên có thể fail khi file bị sửa. Máy local không có git hook. Chưa sửa.
+- Script `lint` của frontend chạy `biome check --write --unsafe`, sẽ tự xóa các `!important` này. Đã thêm `biome-ignore` có lý do trên `feature/branching-setup`; `bunx biome check` trên các file prototype và `index.css` → sạch.
+- `bunx biome check ./` toàn frontend trên máy Windows báo 66 lỗi, tất cả là format do CRLF (`core.autocrlf=true`); blob trong Git là LF nên không ảnh hưởng CI Linux. Chưa xác nhận bằng CI thật.
 - Chưa xác minh: `vite build`, chạy trên trình duyệt, tương thích Playwright.
 
 ## 1. Task được người dùng duyệt (09/11)
@@ -72,8 +75,9 @@ Cập nhật: 15/11/2026 (Asia/Saigon). Các mục có nhãn "09/11" là kết q
 ## 6. Bước tiếp theo
 
 - Kiểm tra branch, upstream và Git status hiện tại; giữ staged deletion của hai .env và mọi thay đổi của người dùng.
-- Xin duyệt push 3 commit lên `origin/main`.
-- Xử lý 3 cảnh báo Biome trong `index.css` trước khi CI pre-commit chạy (ví dụ thêm `biome-ignore` có lý do), nếu được duyệt.
+- Xin duyệt merge `feature/branching-setup` vào `develop` và push.
+- Xem kết quả CI của lần push lên `main` (`bd4940c`), nhất là workflow pre-commit.
+- Hỏi người dùng thứ tự promote dùng PR hay merge trực tiếp.
 - Hỏi người dùng mục đích prototype và có thuộc phạm vi MVP không.
 - Bun đã có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có; uv vẫn chưa có.
 - Chốt bước kiểm tra/chạy template và các lệnh cần cài trước khi thực hiện.
