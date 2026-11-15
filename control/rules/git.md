@@ -1,9 +1,21 @@
 # Git & Branching
 
-**Default for solo development:** `main` + short-lived `feature/*`, `fix/*`, optional PR review. Use `develop` only when learning GitFlow or when you actually need integration separation.
+**AOI branch model (decided by the user on 2026-11-15):**
 
-**GitFlow exercise:** `main` (release), `develop` (integration), `feature/*` (from develop), `release/*` (from develop, merged to main AND back to develop), `hotfix/*` (from main, merged to main AND back to develop). A `staging` deployment environment does not require a `staging` branch.
+| Branch | Purpose | Created from | Merges into |
+|---|---|---|---|
+| `main` | Production releases | | |
+| `staging` | Pre-release testing | `main` | `main` |
+| `develop` | Integration | `main` | `staging` |
+| `feature/<name>` | One feature or change | `develop` | `develop` |
+| `hotfix/<name>` | Urgent production fix | `main` | `main`, then `develop` (and `staging` if a release is in progress) |
 
+- Never commit directly to `main`, `staging` or `develop`; work on `feature/*` or `hotfix/*` unless the user says otherwise.
+- Promotion order: `develop` -> `staging` -> `main`. The user has not yet confirmed whether promotion uses pull requests or direct merges.
+- Check the current branch before every commit.
+- Creating branches, merging and pushing each need the user's approval.
+
+**General rules:**
 - Never force-push shared/protected branches without explicit permission.
 - Do not cherry-pick broadly to simulate synchronization: cherry-pick **selects particular commits**; merge integrates branch history.
 - Keep PRs narrowly scoped; use descriptive branches and Conventional Commit style when practical.
