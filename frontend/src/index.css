@@ -110,6 +110,94 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* AOI prototype tokens: active only while a prototype page is mounted */
+:root:has(.aoi-proto) {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #0a0a0a;
+  --muted: #fafafa;
+  --muted-foreground: #737373;
+  --accent: #f5f5f5;
+  --accent-foreground: #0a0a0a;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #2563eb;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes aoi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes aoi-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.aoi-proto {
+  --aoi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aoi-rise {
+  animation: aoi-rise 0.5s var(--aoi-ease) both;
+}
+
+.aoi-pop {
+  animation: aoi-pop 0.5s var(--aoi-ease) both;
+}
+
+/* Children enter one after another */
+.aoi-stagger > * {
+  animation: aoi-rise 0.55s var(--aoi-ease) both;
+}
+.aoi-stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.aoi-stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.aoi-stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.aoi-stagger > :nth-child(5) {
+  animation-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aoi-proto *,
+  .aoi-proto *::before,
+  .aoi-proto *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
