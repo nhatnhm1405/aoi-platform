@@ -4,6 +4,32 @@
 
 For local development, run PostgreSQL and Mailpit with Docker Compose, and run the FastAPI and Vite development servers locally.
 
+### Prepare Local Environment Files
+
+From the repository root, copy the examples only when the local files do not already exist.
+
+Bash:
+
+```bash
+test -f .env || cp .env.example .env
+test -f frontend/.env || cp frontend/.env.example frontend/.env
+```
+
+PowerShell:
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item -LiteralPath .env.example -Destination .env
+}
+if (-not (Test-Path -LiteralPath frontend/.env)) {
+    Copy-Item -LiteralPath frontend/.env.example -Destination frontend/.env
+}
+```
+
+The examples contain public development placeholders. Set your own `SECRET_KEY`, `FIRST_SUPERUSER_PASSWORD`, and `POSTGRES_PASSWORD` in the local `.env`. Keep the password in `DATABASE_URL` consistent with `POSTGRES_PASSWORD`; URL-encode it if it contains reserved URL characters. Never put secrets in `VITE_*` variables because they are included in browser code.
+
+Git tracks the two `.env.example` files and ignores local `.env` files and variants such as `.env.local`. Existing local files are preserved. CI test workflows create their disposable configuration from the examples after checkout.
+
 Start the supporting services:
 
 ```bash
@@ -99,7 +125,7 @@ docker compose watch
 
 ## The `.env` File
 
-The tracked `.env` file contains local development defaults, passwords, and other configuration. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names.
+The ignored `.env` file contains your local configuration. Create it from the tracked `.env.example` as described above. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names. The frontend has its own ignored `frontend/.env`, created from `frontend/.env.example`.
 
 Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
 

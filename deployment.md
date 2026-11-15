@@ -42,9 +42,9 @@ You can generate secure values for `SECRET_KEY` and `FIRST_SUPERUSER_PASSWORD` w
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-## Configure Continuous Deployment
+## Configure Manual Deployment
 
-The included `.github/workflows/deploy.yml` workflow builds the frontend, prepares the database, and deploys the application whenever changes are pushed to `master`. You can also run it manually from the **Actions** tab.
+The included `.github/workflows/deploy.yml` workflow builds the frontend, prepares the database, and deploys the application only when manually triggered. In the **Actions** tab, select **Deploy**, choose the `main` branch, and select **Run workflow**. Pushing to `main` does not trigger this deployment workflow.
 
 Log in to FastAPI Cloud and configure the [deploy token](https://fastapicloud.com/docs/advanced-features/deploy-tokens/) and application ID as GitHub repository secrets:
 
