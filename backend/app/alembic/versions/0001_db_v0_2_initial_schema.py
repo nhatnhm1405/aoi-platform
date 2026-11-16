@@ -1,7 +1,7 @@
 """DB v0.2 initial schema
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-11-16 08:30:37.661293
 
 """
