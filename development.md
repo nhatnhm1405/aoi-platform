@@ -129,6 +129,16 @@ The ignored `.env` file contains your local configuration. Create it from the tr
 
 Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
 
+## Branch Guard Hook
+
+Commits on `main`, `staging` and `develop` are not allowed (see `control/rules/git.md`). The private repository cannot use GitHub branch protection, so a local Git hook enforces it. Install it once per clone (it also covers worktrees of that clone):
+
+```bash
+cp scripts/hooks/pre-commit .git/hooks/pre-commit
+```
+
+Installing `prek` (below) also writes `.git/hooks/pre-commit`. If you install it, check afterwards that a commit on `develop` is still blocked.
+
 ## Pre-commit Hooks and Code Linting
 
 The project uses [prek](https://prek.j178.dev/), a modern alternative to [pre-commit](https://pre-commit.com/), for code linting and formatting.

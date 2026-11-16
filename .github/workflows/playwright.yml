@@ -21,18 +21,25 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     # Set job outputs to values from filter step
     outputs:
       changed: ${{ steps.filter.outputs.changed }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        fetch-depth: 2
+        # Full history so paths-filter never has to fetch (the repo is private
+        # and credentials are not persisted, so a fetch would fail).
+        fetch-depth: 0
         persist-credentials: false
-    # For pull requests it's not necessary to checkout the code but for the main branch it is
     - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
       id: filter
       with:
+        # On push, compare with the previous commit of the same branch
+        # instead of the default branch. Ignored for pull requests.
+        base: ${{ github.ref_name }}
         filters: |
           changed:
             - backend/**

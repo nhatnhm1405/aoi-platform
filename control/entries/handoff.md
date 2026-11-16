@@ -10,19 +10,26 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `4233bb4` | Đã merge `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff` (merge `--no-ff`). Đã push. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff` | | Đã merge, chỉ có ở local. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+| `develop` | `52f3852` | Đã merge `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections` (merge `--no-ff` ở local). Đã push. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+| `feature/5-sprint0-setup` | | Sprint 0 (issue #5), PR vào `develop`. |
 
 - Mô hình nhánh và quy tắc: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mọi việc làm trên `feature/*` hoặc `hotfix/*`, mỗi lần tạo nhánh, merge, push đều xin duyệt.
 - Lịch sử 15/11 trên `main`: bỏ tracking 2 `.env` và thêm `.env.example` (placeholder); CI dùng `main`, deploy chỉ chạy thủ công; prototype frontend; control kit và `CLAUDE.md`.
 - Trên `develop` thêm: CI chạy trên cả `staging`/`develop`; mô hình nhánh trong `rules/git.md` và project context; `biome-ignore` cho 3 `!important` reduced-motion trong `index.css`; pin hash action, giới hạn quyền, tắt persist-credentials trong `control/.github/workflows/validate-control.yml`; ignore `.claude/launch.json`.
-- Việc tách mục Frontend/Backend và kết quả kiểm tra prototype 16/11 nằm trên `feature/handoff-fe-be-sections`; chưa merge về `develop`.
+
+### Sprint 0 (16/11, issue #5)
+
+- Quy trình: 1 issue = 1 nhánh `feature/<số issue>-<tên>` = 1 PR vào `develop` có `Closes #N`. Người dùng review và merge trên GitHub. Từ Sprint 0 trở đi không merge ở local nữa.
+- GitHub đã tạo: labels `type:feature|bug|chore|docs|spike`, `area:backend|frontend|ai|db|infra`; milestones M0 Setup, M1 Auth and roles, M2 HR console, M3 Candidate interview room, M4 AI evaluation and results, M5 Release; issue #5 trên board `aoi-project` (Priority, Size, Status là field của board).
+- Trong PR: issue template (feature, bug), PR template; xóa workflow chỉ dành cho template (add-to-project, issue-manager, bump-pre-commit-hooks, smokeshow, prepare-release, create-draft-release cùng config pr-submit, latest-changes); sửa Playwright CI; hook `scripts/hooks/pre-commit` chặn commit trên `main`/`staging`/`develop` (đã cài vào `.git/hooks/` máy này, đã thử chặn trên `develop`).
+- Repo private gói free nên không bật được branch protection (API 403); hook local là lớp chặn duy nhất.
 
 ## 2. CI thực tế trên GitHub
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
-- `develop` (`7e2a5fc`; chưa kiểm tra CI cho `4233bb4`): Test Backend, Test Docker Compose, **Zizmor pass**; Playwright fail.
-- Lỗi Playwright: bước `dorny/paths-filter` chạy `git fetch ... origin main develop` → exit 128. Chưa điều tra nguyên nhân, chưa sửa. Không liên quan code prototype.
+- `develop` (`52f3852`): Test Backend, Test Docker Compose, Zizmor pass; Playwright fail.
+- Nguyên nhân lỗi Playwright (đã xác minh qua log): repo private và checkout tắt persist-credentials, nên `dorny/paths-filter` không `git fetch origin main develop` được ("could not read Username"). Sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`. Kết quả CI xem ở PR Sprint 0.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
 ## 3. Frontend
