@@ -29,7 +29,23 @@ The API is available at `http://localhost:8000`, with automatic interactive docs
 
 Run backend commands from `./backend/` with `uv run`. Make sure your editor uses the Python interpreter at `.venv/bin/python` in the project root.
 
-Modify or add SQLModel models for data and SQL tables in `./backend/app/models.py`, API endpoints in `./backend/app/api/`, CRUD (Create, Read, Update, Delete) utils in `./backend/app/crud.py`.
+## Layer convention
+
+Backend code under `./backend/app/` is split into five layers. A request goes down the list; each layer only calls the one below it.
+
+| Layer | Folder | Responsibility |
+| --- | --- | --- |
+| Router | `api/routes/` | Declare endpoints, read the request, call one service method, return the result. No queries, no business rules. |
+| Schema | `schemas/` | Request and response bodies (`*Create`, `*Update`, `*Public`) and shared `*Base` classes. Never imports from `models/`. |
+| Model | `models/` | SQLModel classes with `table=True`, one file per table. Import every table in `models/__init__.py` so Alembic sees it. |
+| Service | `services/` | Business rules and permission checks. Receives repositories through its constructor and raises `HTTPException` for rule violations. Never touches a `Session`. |
+| Repository | `repositories/` | The only layer that uses the database `Session`: queries, `save`, `delete`. No business rules. |
+
+Dependency injection is wired in `api/deps.py`: `get_db` provides the `Session`, which builds a repository, which builds a service. Routers declare the service they need (for example `user_service: UserServiceDep`). In tests, replace any of these with `app.dependency_overrides[...]`.
+
+To add a feature, create a model, a schema, a repository and a service, add `get_*_repository` / `get_*_service` providers in `api/deps.py`, then write the router. Tests for a service live in `tests/services/`, tests for endpoints in `tests/api/routes/`.
+
+The health check (`GET /api/v1/utils/health-check/`) runs `SELECT 1` through `SystemRepository` and returns `503` when PostgreSQL is unreachable.
 
 ## VS Code
 
