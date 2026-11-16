@@ -75,18 +75,16 @@ Cập nhật: 16/11/2026 (Asia/Saigon).
 
 Các khác biệt cũ (Vbee, ViStreamASR, candidate xem báo cáo AI…) đã được giải quyết bởi DB v0.2, kiến trúc v2 và MoSCoW; không còn áp dụng. Điểm còn mở xem handoff.md mục 4.6. Không tự sửa tài liệu thiết kế trong task khác.
 
-## 6. Task backend đang hướng tới
+## 6. Task backend
 
-Task ban đầu: “Backend Project Initialization”.
+Task ban đầu “Backend Project Initialization” đã hoàn tất trên nền template (kiểm chứng 16/11, chi tiết ở handoff mục 4.3):
+1. FastAPI chạy được: `fastapi run` cổng 8000, `/docs` mở được (issue #7).
+2. Phân lớp Router, Schema, Model, Service, Repository, DI ở `api/deps.py` (issue #7).
+3. Kết nối PostgreSQL xác minh bằng `SELECT 1` trong health check: 200 khi DB chạy, 503 khi dừng DB (issue #7).
+4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
+5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Tiêu chí mong muốn:
-1. FastAPI chạy được.
-2. Source phân lớp Router, Schema, Model, Service, Repository.
-3. Kết nối PostgreSQL được xác minh bằng truy vấn thực tế.
-4. Có cấu hình môi trường và `.env.example` an toàn để đưa vào Git.
-5. Có API health check.
-
-Hiện người dùng đang chuẩn bị repo/context trên nền template; chưa duyệt thay code để hoàn tất các tiêu chí trên. Cây backend tự dựng ở trao đổi trước chỉ là đề xuất, chưa được chốt và không dùng để ghi đè template.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9). Việc backend tiếp theo đi theo issue trên GitHub (M0 còn #10, rồi M1 Auth and roles), mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 

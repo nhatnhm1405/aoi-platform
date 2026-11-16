@@ -88,9 +88,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.2 Task đang hướng tới
 
-- "Backend Project Initialization", tiêu chí: FastAPI chạy được; phân lớp Router/Schema/Model/Service/Repository; xác minh kết nối PostgreSQL bằng truy vấn thực; `.env.example` an toàn; API health check.
-- Người dùng chưa duyệt thay code để hoàn tất các tiêu chí này. Cây backend đề xuất trước đây chưa được chốt, không dùng ghi đè template.
-- Môi trường: `.env.example` đã có và `.env` đã bỏ tracking (15/11).
+- "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
+- Tiếp theo theo issue: #10 (M0), rồi M1 Auth and roles.
 
 ### 4.3 Đã kiểm tra
 
@@ -136,8 +135,6 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
 - Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
 - Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
-- `project-context.md` mục 6 (dòng "chưa duyệt thay code để hoàn tất các tiêu chí") còn cũ so với #7; chưa sửa.
-
 ## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 
 - PR Dependabot: #3 frontend (TypeScript 6 → 7, @hookform/resolvers 6 → 7, major), #2 GitHub Actions, #1 Docker Playwright 1.64.1 → 1.65.0. Đều target `main`, chưa merge. Đã có PR Dependabot mới rebase sau ngày 15/11.
