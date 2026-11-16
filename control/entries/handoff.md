@@ -10,7 +10,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `76ca919` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI). Trước Sprint 0 các nhánh setup merge ở local. |
+| `develop` | `151f4b1` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9). Trước Sprint 0 các nhánh setup merge ở local. |
 | `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
@@ -29,7 +29,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ## 2. CI thực tế trên GitHub
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
-- `develop` (`76ca919`, sau merge #46, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, Playwright đều pass.
+- `develop` (`151f4b1`, sau merge #47, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, Playwright đều pass.
 - PR #46 (#9): toàn bộ check pass, gồm pre-commit, Test Backend, Docker Compose, Playwright (4 shard), Zizmor.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
@@ -93,7 +93,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.3 Đã kiểm tra
 
-- CI trên `develop` (`76ca919`): Test Backend pass (xem mục 2).
+- CI trên `develop` (`151f4b1`): Test Backend pass (xem mục 2).
 - Nhánh `feature/7-backend-layering` (16/11, nay đã trong `develop`), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app`, `ty check backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
 - Bật API thật (`fastapi run`, cổng 8000): `/docs` mở được; health check 200 khi DB chạy, 503 khi dừng DB, về 200 khi bật lại DB mà không restart API. Đăng nhập và các endpoint khác chưa thử tay trên Swagger; chỉ có pytest bao phủ.
 - Nhánh `feature/8-db-v02-models` (16/11), chạy trong Docker (uv image + PostgreSQL 18 riêng, mạng riêng, không đụng volume compose): `alembic upgrade head` → 11 bảng (10 + `alembic_version`) và 9 enum; `alembic check` không còn thay đổi; `downgrade base` còn 1 bảng và 0 enum; upgrade lại được; `pytest tests/` 54 passed (gồm test mới `tests/models/test_db_v02_models.py`: 1 dòng mỗi bảng, unique (email, position), tái dùng email sau xóa mềm, CHECK của phiên, unique email của user); `ruff check`, `ruff format --check`, `mypy app tests`, `ty check app` sạch; `bun run generate-client` và `bun run build` pass. Chưa chạy Playwright và `docker compose` đầy đủ ở local (CI trên PR sẽ chạy).
@@ -108,6 +108,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.5 Bước tiếp theo (Backend)
 
 - Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0: #7, #8, #9 đã merge 16/11; còn #10 (AI adapter Gemini và fake provider).
+- #10 (`type:spike`, `area:ai`, đang mở, chưa bắt đầu; kiểm tra 16/11): chưa có nhánh `feature/10-*`, backend chưa có code hay dependency Gemini/`genai`. Tiêu chí: interface STT, TTS, sinh câu hỏi, follow-up, đánh giá; bản Gemini đọc API key chỉ từ settings; bản fake chọn qua config, dùng cho mọi test; timeout và retry giới hạn; một giọng TTS mặc định; ghi chú spike (model Gemini, độ trễ, chi phí mỗi lượt). Ngoài phạm vi: logic luồng phỏng vấn. Tham chiếu kiến trúc v2 mục 4, 6, 8.
+- Cần người dùng duyệt riêng cho #10: thêm SDK Gemini vào dependency; gọi Gemini thật (cần API key) để đo độ trễ và chi phí cho ghi chú spike.
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
@@ -135,6 +137,8 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
 - Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
 - Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
+- Kiểm tra lại 16/11 (sau #47): cổng 5173 vẫn có tiến trình đang listen; chưa xác định từ checkout nào.
+
 ## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 
 - PR Dependabot: #3 frontend (TypeScript 6 → 7, @hookform/resolvers 6 → 7, major), #2 GitHub Actions, #1 Docker Playwright 1.64.1 → 1.65.0. Đều target `main`, chưa merge. Đã có PR Dependabot mới rebase sau ngày 15/11.
