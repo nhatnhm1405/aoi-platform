@@ -14,6 +14,7 @@
 - Promotion order: `develop` -> `staging` -> `main`. The user has not yet confirmed whether promotion uses pull requests or direct merges.
 - Check the current branch before every commit.
 - Creating branches, merging and pushing each need the user's approval.
+- Never delete branches, local or remote, even after they are merged (user decision, 2026-11-16).
 
 **General rules:**
 - Never force-push shared/protected branches without explicit permission.
