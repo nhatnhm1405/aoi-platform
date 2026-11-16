@@ -74,9 +74,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.1 Hiện trạng
 
-- Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp ở nhánh `feature/7-backend-layering` (issue #7, PR chờ review).
+- Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp (nhánh `feature/7-backend-layering`, giữ lại, không xóa) (issue #7, PR #43, CI pass hết, người dùng đã merge vào `develop` 16/11 ở `8ac846b`; issue đã đóng).
 - Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
-- Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Service raise `HTTPException` trực tiếp.
+- Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Repository dùng `list_page` (không đặt tên `list` vì che kiểu `list[...]` trong class, `ty` báo lỗi). Service raise `HTTPException` trực tiếp.
 - Dữ liệu mẫu chỉ có User và Item; chưa có bảng nghiệp vụ AOI (chỉ có bản nháp DBML trong repo tài liệu). Đăng nhập JWT có sẵn nhưng chưa có phân quyền Admin/HR/Candidate.
 - Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 
@@ -89,9 +89,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.3 Đã kiểm tra
 
 - CI trên `develop` (`8a4f9d7`): Test Backend pass (xem mục 2).
-- Nhánh `feature/7-backend-layering` (16/11), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
+- Nhánh `feature/7-backend-layering` (16/11, nay đã trong `develop`), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app`, `ty check backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
 - Bật API thật (`fastapi run`, cổng 8000): `/docs` mở được; health check 200 khi DB chạy, 503 khi dừng DB, về 200 khi bật lại DB mà không restart API. Đăng nhập và các endpoint khác chưa thử tay trên Swagger; chỉ có pytest bao phủ.
-- Chưa chạy bằng `docker compose` đầy đủ (image backend kèm frontend build).
+- CI trên PR #43: toàn bộ pass, gồm pre-commit (sau khi sửa lỗi `ty` bằng commit `843ea6c`), Test Backend, Docker Compose, Playwright, Zizmor.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
@@ -101,7 +101,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB; đã làm, PR chờ review), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB; đã làm và merge 16/11), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
