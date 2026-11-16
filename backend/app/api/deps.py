@@ -12,13 +12,11 @@ from app.core import security
 from app.core.config import settings
 from app.core.db import engine
 from app.models import User
-from app.repositories.item import ItemRepository
 from app.repositories.system import SystemRepository
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPayload
 from app.services.auth import AuthService
 from app.services.health import HealthService
-from app.services.item import ItemService
 from app.services.user import UserService
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -40,16 +38,11 @@ def get_user_repository(session: SessionDep) -> UserRepository:
     return UserRepository(session)
 
 
-def get_item_repository(session: SessionDep) -> ItemRepository:
-    return ItemRepository(session)
-
-
 def get_system_repository(session: SessionDep) -> SystemRepository:
     return SystemRepository(session)
 
 
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
-ItemRepositoryDep = Annotated[ItemRepository, Depends(get_item_repository)]
 SystemRepositoryDep = Annotated[SystemRepository, Depends(get_system_repository)]
 
 
@@ -65,16 +58,11 @@ def get_auth_service(user_service: UserServiceDep) -> AuthService:
     return AuthService(user_service)
 
 
-def get_item_service(item_repo: ItemRepositoryDep) -> ItemService:
-    return ItemService(item_repo)
-
-
 def get_health_service(system_repo: SystemRepositoryDep) -> HealthService:
     return HealthService(system_repo)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
-ItemServiceDep = Annotated[ItemService, Depends(get_item_service)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
 
 

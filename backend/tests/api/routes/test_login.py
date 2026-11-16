@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
-from app.models import User
+from app.models import User, UserRole
 from app.schemas.user import UserCreate
 from app.utils import generate_password_reset_token
 from tests.utils.user import user_authentication_headers, user_service_for
@@ -106,7 +106,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     assert r.json() == {"message": "Password updated successfully"}
 
     db.refresh(user)
-    verified, _ = verify_password(new_password, user.hashed_password)
+    verified, _ = verify_password(new_password, user.password_hash)
     assert verified
 
 
@@ -138,12 +138,17 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
     bcrypt_hash = bcrypt_hasher.hash(password)
     assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
 
-    user = User(email=email, hashed_password=bcrypt_hash, is_active=True)
+    user = User(
+        email=email,
+        password_hash=bcrypt_hash,
+        full_name="Test User",
+        role=UserRole.hr,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    assert user.hashed_password.startswith("$2")
+    assert user.password_hash.startswith("$2")
 
     login_data = {"username": email, "password": password}
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
@@ -154,9 +159,9 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
     db.refresh(user)
 
     # Verify the hash was upgraded to argon2
-    assert user.hashed_password.startswith("$argon2")
+    assert user.password_hash.startswith("$argon2")
 
-    verified, updated_hash = verify_password(password, user.hashed_password)
+    verified, updated_hash = verify_password(password, user.password_hash)
     assert verified
     # Should not need another update since it's already argon2
     assert updated_hash is None
@@ -172,12 +177,17 @@ def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) 
     assert argon2_hash.startswith("$argon2")
 
     # Create user with argon2 hash
-    user = User(email=email, hashed_password=argon2_hash, is_active=True)
+    user = User(
+        email=email,
+        password_hash=argon2_hash,
+        full_name="Test User",
+        role=UserRole.hr,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    original_hash = user.hashed_password
+    original_hash = user.password_hash
 
     login_data = {"username": email, "password": password}
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
@@ -187,5 +197,5 @@ def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) 
 
     db.refresh(user)
 
-    assert user.hashed_password == original_hash
-    assert user.hashed_password.startswith("$argon2")
+    assert user.password_hash == original_hash
+    assert user.password_hash.startswith("$argon2")

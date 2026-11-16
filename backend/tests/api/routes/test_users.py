@@ -242,7 +242,7 @@ def test_update_password_me(
     user_db = db.exec(user_query).first()
     assert user_db
     assert user_db.email == settings.FIRST_SUPERUSER
-    verified, _ = verify_password(new_password, user_db.hashed_password)
+    verified, _ = verify_password(new_password, user_db.password_hash)
     assert verified
 
     # Revert to the old password to keep consistency in test
@@ -259,7 +259,7 @@ def test_update_password_me(
 
     assert r.status_code == 200
     verified, _ = verify_password(
-        settings.FIRST_SUPERUSER_PASSWORD, user_db.hashed_password
+        settings.FIRST_SUPERUSER_PASSWORD, user_db.password_hash
     )
     assert verified
 
@@ -335,7 +335,7 @@ def test_register_user(client: TestClient, db: Session) -> None:
     assert user_db
     assert user_db.email == username
     assert user_db.full_name == full_name
-    verified, _ = verify_password(password, user_db.hashed_password)
+    verified, _ = verify_password(password, user_db.password_hash)
     assert verified
 
 
@@ -440,12 +440,11 @@ def test_delete_user_me(client: TestClient, db: Session) -> None:
     assert r.status_code == 200
     deleted_user = r.json()
     assert deleted_user["message"] == "User deleted successfully"
+    db.expire_all()
     result = db.exec(select(User).where(User.id == user_id)).first()
-    assert result is None
-
-    user_query = select(User).where(User.id == user_id)
-    user_db = db.execute(user_query).first()
-    assert user_db is None
+    assert result is not None
+    assert result.deleted_at is not None
+    assert result.is_active is False
 
 
 def test_delete_user_me_as_superuser(
@@ -475,8 +474,10 @@ def test_delete_user_super_user(
     assert r.status_code == 200
     deleted_user = r.json()
     assert deleted_user["message"] == "User deleted successfully"
+    db.expire_all()
     result = db.exec(select(User).where(User.id == user_id)).first()
-    assert result is None
+    assert result is not None
+    assert result.deleted_at is not None
 
 
 def test_delete_user_not_found(

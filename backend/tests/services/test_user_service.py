@@ -3,7 +3,7 @@ from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlmodel import Session
 
 from app.core.security import verify_password
-from app.models import User
+from app.models import User, UserRole
 from app.schemas.user import UserCreate, UserUpdate
 from tests.utils.user import user_service_for
 from tests.utils.utils import random_email, random_lower_string
@@ -15,7 +15,7 @@ def test_create_user(db: Session) -> None:
     user_in = UserCreate(email=email, password=password)
     user = user_service_for(db).create_user(user_in)
     assert user.email == email
-    assert hasattr(user, "hashed_password")
+    assert hasattr(user, "password_hash")
 
 
 def test_authenticate_user(db: Session) -> None:
@@ -92,7 +92,7 @@ def test_update_user(db: Session) -> None:
     user_2 = db.get(User, user.id)
     assert user_2
     assert user.email == user_2.email
-    verified, _ = verify_password(new_password, user_2.hashed_password)
+    verified, _ = verify_password(new_password, user_2.password_hash)
     assert verified
 
 
@@ -107,13 +107,18 @@ def test_authenticate_user_with_bcrypt_upgrades_to_argon2(db: Session) -> None:
     assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
 
     # Create user with bcrypt hash directly in the database
-    user = User(email=email, hashed_password=bcrypt_hash)
+    user = User(
+        email=email,
+        password_hash=bcrypt_hash,
+        full_name="Test User",
+        role=UserRole.hr,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
 
     # Verify the hash is bcrypt before authentication
-    assert user.hashed_password.startswith("$2")
+    assert user.password_hash.startswith("$2")
 
     # Authenticate - this should upgrade the hash to argon2
     authenticated_user = user_service_for(db).authenticate(
@@ -125,11 +130,9 @@ def test_authenticate_user_with_bcrypt_upgrades_to_argon2(db: Session) -> None:
     db.refresh(authenticated_user)
 
     # Verify the hash was upgraded to argon2
-    assert authenticated_user.hashed_password.startswith("$argon2")
+    assert authenticated_user.password_hash.startswith("$argon2")
 
-    verified, updated_hash = verify_password(
-        password, authenticated_user.hashed_password
-    )
+    verified, updated_hash = verify_password(password, authenticated_user.password_hash)
     assert verified
     # Should not need another update since it's already argon2
     assert updated_hash is None

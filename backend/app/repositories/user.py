@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from sqlmodel import Session, col, func, select
 
@@ -13,7 +14,12 @@ class UserRepository:
         return self.session.get(User, user_id)
 
     def get_by_email(self, email: str) -> User | None:
-        statement = select(User).where(User.email == email)
+        """Case-insensitive lookup; includes soft-deleted (deactivated) users."""
+        statement = (
+            select(User)
+            .where(func.lower(User.email) == email.lower())
+            .order_by(col(User.deleted_at).is_(None).desc())
+        )
         return self.session.exec(statement).first()
 
     def list_page(self, *, skip: int, limit: int) -> tuple[list[User], int]:
@@ -30,6 +36,10 @@ class UserRepository:
         self.session.refresh(user)
         return user
 
-    def delete(self, user: User) -> None:
-        self.session.delete(user)
-        self.session.commit()
+    def soft_delete(
+        self, user: User, *, deleted_by: uuid.UUID | None, at: datetime
+    ) -> None:
+        """Deactivate `user` (DB v0.2 soft delete); the row is kept."""
+        user.deleted_at = at
+        user.deleted_by = deleted_by
+        self.save(user)

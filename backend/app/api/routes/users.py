@@ -1,5 +1,5 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
@@ -9,6 +9,7 @@ from app.api.deps import (
     get_current_active_superuser,
 )
 from app.core.config import settings
+from app.models import User
 from app.schemas.common import Message
 from app.schemas.user import (
     UpdatePassword,
@@ -36,14 +37,17 @@ def read_users(user_service: UserServiceDep, skip: int = 0, limit: int = 100) ->
     return user_service.list_users(skip=skip, limit=limit)
 
 
-@router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
-)
-def create_user(*, user_service: UserServiceDep, user_in: UserCreate) -> Any:
+@router.post("/", response_model=UserPublic)
+def create_user(
+    *,
+    user_service: UserServiceDep,
+    user_in: UserCreate,
+    admin: Annotated[User, Depends(get_current_active_superuser)],
+) -> Any:
     """
     Create new user.
     """
-    user = user_service.create_user_checked(user_in)
+    user = user_service.create_user_checked(user_in, created_by=admin.id)
     if settings.emails_enabled and user_in.email:
         email_data = generate_new_account_email(
             email_to=user_in.email, username=user_in.email, password=user_in.password
@@ -110,21 +114,18 @@ def read_user_by_id(
     return user_service.get_user_for(user_id, current_user)
 
 
-@router.patch(
-    "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
-    response_model=UserPublic,
-)
+@router.patch("/{user_id}", response_model=UserPublic)
 def update_user(
     *,
     user_service: UserServiceDep,
     user_id: uuid.UUID,
     user_in: UserUpdate,
+    admin: Annotated[User, Depends(get_current_active_superuser)],
 ) -> Any:
     """
     Update a user.
     """
-    return user_service.update_user_by_id(user_id, user_in)
+    return user_service.update_user_by_id(user_id, user_in, updated_by=admin.id)
 
 
 @router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
