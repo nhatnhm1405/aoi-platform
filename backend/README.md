@@ -37,7 +37,7 @@ Backend code under `./backend/app/` is split into five layers. A request goes do
 | --- | --- | --- |
 | Router | `api/routes/` | Declare endpoints, read the request, call one service method, return the result. No queries, no business rules. |
 | Schema | `schemas/` | Request and response bodies (`*Create`, `*Update`, `*Public`) and shared `*Base` classes. Never imports from `models/`. |
-| Model | `models/` | SQLModel classes with `table=True`, one file per table. Import every table in `models/__init__.py` so Alembic sees it. |
+| Model | `models/` | SQLModel classes with `table=True`, one file per table, matching DB v0.2 (`__tablename__` is explicit). Audit columns come from `AuditMixin` / `AuditRequiredCreatorMixin` in `models/base.py`; enums live in `models/enums.py`. Import every table in `models/__init__.py` so Alembic sees it. |
 | Service | `services/` | Business rules and permission checks. Receives repositories through its constructor and raises `HTTPException` for rule violations. Never touches a `Session`. |
 | Repository | `repositories/` | The only layer that uses the database `Session`: queries, `save`, `delete`. No business rules. |
 

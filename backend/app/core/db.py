@@ -29,6 +29,7 @@ def init_db(session: Session) -> None:
         user_in = UserCreate(
             email=settings.FIRST_SUPERUSER,
             password=settings.FIRST_SUPERUSER_PASSWORD,
+            full_name="Admin",
             is_superuser=True,
         )
         user = user_service.create_user(user_in)
