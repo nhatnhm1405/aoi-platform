@@ -32,7 +32,7 @@ class UserService:
         return self.user_repo.get_by_email(email)
 
     def list_users(self, *, skip: int, limit: int) -> UsersPublic:
-        users, count = self.user_repo.list(skip=skip, limit=limit)
+        users, count = self.user_repo.list_page(skip=skip, limit=limit)
         return UsersPublic(
             data=[UserPublic.model_validate(user) for user in users], count=count
         )

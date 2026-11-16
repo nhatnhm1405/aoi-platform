@@ -12,7 +12,7 @@ class ItemRepository:
     def get(self, item_id: uuid.UUID) -> Item | None:
         return self.session.get(Item, item_id)
 
-    def list(
+    def list_page(
         self, *, skip: int, limit: int, owner_id: uuid.UUID | None = None
     ) -> tuple[list[Item], int]:
         """List items, newest first. `owner_id=None` returns every owner's items."""

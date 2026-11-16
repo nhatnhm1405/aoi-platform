@@ -16,7 +16,7 @@ class UserRepository:
         statement = select(User).where(User.email == email)
         return self.session.exec(statement).first()
 
-    def list(self, *, skip: int, limit: int) -> tuple[list[User], int]:
+    def list_page(self, *, skip: int, limit: int) -> tuple[list[User], int]:
         count = self.session.exec(select(func.count()).select_from(User)).one()
         statement = (
             select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)

@@ -14,7 +14,9 @@ class ItemService:
 
     def list_items(self, current_user: User, *, skip: int, limit: int) -> ItemsPublic:
         owner_id = None if current_user.is_superuser else current_user.id
-        items, count = self.item_repo.list(skip=skip, limit=limit, owner_id=owner_id)
+        items, count = self.item_repo.list_page(
+            skip=skip, limit=limit, owner_id=owner_id
+        )
         return ItemsPublic(
             data=[ItemPublic.model_validate(item) for item in items], count=count
         )
