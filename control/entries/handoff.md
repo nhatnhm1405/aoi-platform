@@ -10,9 +10,10 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `52f3852` | Đã merge `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections` (merge `--no-ff` ở local). Đã push. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
-| `feature/5-sprint0-setup` | | Sprint 0 (issue #5), PR vào `develop`. |
+| `develop` | `8a4f9d7` | Default branch trên GitHub. Đã merge PR #6 (`feature/5-sprint0-setup`) và PR #29 (`feature/handoff-mvp-scope`), trước đó các nhánh setup merge ở local. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+
+- Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
 - Mô hình nhánh và quy tắc: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mọi việc làm trên `feature/*` hoặc `hotfix/*`, mỗi lần tạo nhánh, merge, push đều xin duyệt.
 - Lịch sử 15/11 trên `main`: bỏ tracking 2 `.env` và thêm `.env.example` (placeholder); CI dùng `main`, deploy chỉ chạy thủ công; prototype frontend; control kit và `CLAUDE.md`.
@@ -28,8 +29,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ## 2. CI thực tế trên GitHub
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
-- `develop` (`52f3852`): Test Backend, Test Docker Compose, Zizmor pass; Playwright fail.
-- Nguyên nhân lỗi Playwright (đã xác minh qua log): repo private và checkout tắt persist-credentials, nên `dorny/paths-filter` không `git fetch origin main develop` được ("could not read Username"). Sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`. Kết quả CI xem ở PR Sprint 0.
+- `develop` (`8a4f9d7`, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, **Playwright** đều pass.
+- Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
 ## 3. Frontend
@@ -86,30 +87,36 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.3 Đã kiểm tra
 
-- CI trên `develop` (`7e2a5fc`): Test Backend pass (xem mục 2).
+- CI trên `develop` (`8a4f9d7`): Test Backend pass (xem mục 2).
 - Chưa chạy backend, database, migration hay pytest trên máy local.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
-- Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
+- Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
 - Chưa có bảng AOI, phân quyền, AI hay tác vụ nền.
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Thiết kế DB/API theo DB v0.2, làm UC Must trước theo thứ tự ở `AOI-use-case-moscow.md` mục 6.
-- Xin duyệt phạm vi "Backend Project Initialization" rồi mới tạo nhánh `feature/*` và code.
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
+- Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
 
-Các file trong `AOI - AI Online Interview Platform/docs/` (local, không có Git):
+Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/docs/aoi-spec-v2/` (repo Git local, chưa commit, không có remote). Các file cũ hơn vẫn ở `docs/`.
+
+- **Mới `AOI-api-spec-v0.1.md` (16/11):** đặc tả API MVP: quy ước (JWT cho Admin/HR, header `X-Session-Token` cho candidate, lỗi theo `code`), ma trận quyền (Admin quản lý tài khoản và chỉ đọc nghiệp vụ, HR toàn quyền nghiệp vụ), endpoint gắn MoSCoW và số issue, luồng candidate theo lượt, kết thúc phiên (kiểm tra trễ + vòng lặp `asyncio` 60 giây), đánh giá nền, mã lỗi. Không cần thêm bảng/cột ngoài DB v0.2.
+- **Quyết định người dùng chốt 16/11 khi viết spec:** DB v0.2 là nguồn đúng khi mâu thuẫn; bỏ endpoint candidate tự kết thúc sớm; bỏ đăng ký công khai và quên mật khẩu; phiên không có câu trả lời thì không tạo `evaluations`; 12 quy tắc ở mục 7 của spec (vị trí `closed` chặn thêm ứng viên/phiên, chặn xóa khi đang dùng, `question_count` ≤ số câu đã chọn, chỉ kết luận phiên `completed`, ân hạn 30 giây sau `ends_at` cho lượt đang mở, khởi động lại thì đánh giá `processing` chuyển `failed`...).
+- **`business-rules-and-flows.md`:** chuyển từ `docs/` vào `aoi-spec-v2/`; thêm ghi chú đầu file rằng đây là nghiệp vụ đầy đủ, phạm vi MVP xem MoSCoW mục 5 và API spec mục 7. Thân bài giữ nguyên. Đã sửa link tương đối trong file và trong `docs/use-case-diagrams-agent-prompt.md`.
 
 - **Mới `AOI-use-case-moscow.md`:** MoSCoW cho UC-01..38, căn cứ DB v0.2 và kiến trúc v2. Kết quả: 18 Must, 12 Should, 3 Could, 1 Won't (UC-24 lịch sử kết luận); UC-01, 03, 38 gộp vào UC khác, UC-37 là yêu cầu chung. Mục 5 liệt kê 14 quy tắc trong `business-rules-and-flows.md` bị cắt khỏi MVP (lần ứng tuyển, lý do hủy, lý do kết thúc, sự cố phiên, "Không đủ dữ liệu", lịch sử kết luận...).
 - **`uc-description.md`:** thêm cột MoSCoW; viết lại mô tả 28 UC cho khớp MVP (tên UC và cột Quan hệ giữ nguyên). Sơ đồ `AOI-use-cases.drawio` chưa cập nhật theo.
 - **`AOI-architecture-mvp-v2-details.md`:** viết lại theo nhãn sơ đồ v2 và DB v0.2: `interview_turns` là checkpoint, trạng thái đánh giá trong `evaluations`, bỏ trạng thái "tạm dừng phiên", CV lưu trên volume của container backend.
 - **`AOI-system-architecture-mvp-v2.drawio`:** thêm mũi tên Business APIs → AI services (cho UC-09). Đã kiểm tra XML hợp lệ, chưa mở bằng draw.io.
 - Quy tắc thời gian: theo DB v0.2, đã bắt đầu trong khung giờ thì được làm đủ thời lượng (khác `business-rules-and-flows.md` mục 9).
-- Đề xuất của agent, người dùng chưa xác nhận: CV lưu trên volume backend; LLM lỗi khi phỏng vấn thì bỏ câu hỏi thêm, dùng nguyên văn câu gốc; khởi động lại server thì đánh giá đang `processing` chuyển `failed`; UC-09 (AI đề xuất câu hỏi) xếp Should thay vì Must.
+- Đã chốt: LLM lỗi khi phỏng vấn thì bỏ câu hỏi thêm, dùng nguyên văn câu gốc (issue #24); khởi động lại thì đánh giá `processing` chuyển `failed` (API spec mục 7). Còn là đề xuất ghi trong tài liệu, chưa được người dùng xác nhận riêng: CV lưu trên volume backend; UC-09 xếp Should thay vì Must.
+- `AOI-system-architecture-mvp-v2.drawio` có hai bản khác nhau: `docs/` (sửa 10:04) và `docs/aoi-spec-v2/` (09:36). Chưa chọn bản chính.
+- `project-context.md` mục 4–5 còn trỏ `docs/business-rules-and-flows.md` và mô tả tài liệu theo bản cũ; chưa sửa.
 
 ## 5. Môi trường máy hiện tại
 
@@ -129,7 +136,6 @@ Các file trong `AOI - AI Online Interview Platform/docs/` (local, không có Gi
 ## 7. Bước tiếp theo chung
 
 - Hỏi người dùng: promote `develop` → `staging` → `main` dùng PR hay merge trực tiếp.
-- Điều tra lỗi Playwright `paths-filter` (exit 128), nếu được duyệt.
 - Mọi thay đổi tuân thủ `control/AGENTS.md` và `control/rules/git.md`.
 
 ## 8. Prompt khi đổi account hoặc công cụ khác
