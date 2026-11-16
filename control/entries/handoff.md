@@ -85,13 +85,24 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
-- Khác biệt tài liệu cần đối chiếu với repo tài liệu (`docs/` bản v2/v0.2) trước khi làm DB/API: STT/TTS (Vbee API và ViStreamASR self-hosted), quyền candidate (xem báo cáo/Q&A AI hay không), phạm vi MVP (CV, ngân hàng câu hỏi), quy tắc lượt phỏng vấn và thang điểm. Chưa đọc nội dung các bản v2/v0.2.
-- Chưa có bảng AOI, phân quyền, WebSocket, AI hay worker.
+- Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
+- Chưa có bảng AOI, phân quyền, AI hay tác vụ nền.
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Đọc tài liệu v2/v0.2 trong repo tài liệu khi bắt đầu task backend/DB.
+- Thiết kế DB/API theo DB v0.2, làm UC Must trước theo thứ tự ở `AOI-use-case-moscow.md` mục 6.
 - Xin duyệt phạm vi "Backend Project Initialization" rồi mới tạo nhánh `feature/*` và code.
+
+### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
+
+Các file trong `AOI - AI Online Interview Platform/docs/` (local, không có Git):
+
+- **Mới `AOI-use-case-moscow.md`:** MoSCoW cho UC-01..38, căn cứ DB v0.2 và kiến trúc v2. Kết quả: 18 Must, 12 Should, 3 Could, 1 Won't (UC-24 lịch sử kết luận); UC-01, 03, 38 gộp vào UC khác, UC-37 là yêu cầu chung. Mục 5 liệt kê 14 quy tắc trong `business-rules-and-flows.md` bị cắt khỏi MVP (lần ứng tuyển, lý do hủy, lý do kết thúc, sự cố phiên, "Không đủ dữ liệu", lịch sử kết luận...).
+- **`uc-description.md`:** thêm cột MoSCoW; viết lại mô tả 28 UC cho khớp MVP (tên UC và cột Quan hệ giữ nguyên). Sơ đồ `AOI-use-cases.drawio` chưa cập nhật theo.
+- **`AOI-architecture-mvp-v2-details.md`:** viết lại theo nhãn sơ đồ v2 và DB v0.2: `interview_turns` là checkpoint, trạng thái đánh giá trong `evaluations`, bỏ trạng thái "tạm dừng phiên", CV lưu trên volume của container backend.
+- **`AOI-system-architecture-mvp-v2.drawio`:** thêm mũi tên Business APIs → AI services (cho UC-09). Đã kiểm tra XML hợp lệ, chưa mở bằng draw.io.
+- Quy tắc thời gian: theo DB v0.2, đã bắt đầu trong khung giờ thì được làm đủ thời lượng (khác `business-rules-and-flows.md` mục 9).
+- Đề xuất của agent, người dùng chưa xác nhận: CV lưu trên volume backend; LLM lỗi khi phỏng vấn thì bỏ câu hỏi thêm, dùng nguyên văn câu gốc; khởi động lại server thì đánh giá đang `processing` chuyển `failed`; UC-09 (AI đề xuất câu hỏi) xếp Should thay vì Must.
 
 ## 5. Môi trường máy hiện tại
 
