@@ -10,7 +10,7 @@ Before starting a task, read these two files in order:
 1. [Project context](entries/project-context.md): project scope, durable decisions, conventions, documentation differences, and unresolved questions.
 2. [Handoff](entries/handoff.md): latest task, completed changes, actual validation, and next steps.
 
-Verify this information against the current source and Git state. If a required file is missing or documents disagree, report the gap; do not invent prior context or silently settle unresolved decisions. The local `docs/` directory is Git-ignored and may not exist in another checkout.
+Verify this information against the current source and Git state. If a required file is missing or documents disagree, report the gap; do not invent prior context or silently settle unresolved decisions. The code repo has no `docs/` directory; specs live in the separate local docs repo, latest in `docs/aoi-spec-v2/` (see `entries/project-context.md` section 5).
 
 The user requires approval before **every state-changing action**, including creating/editing/deleting/copying/moving files, installing dependencies, starting services, running migrations, and changing Git or deployment state. Read-only inspection is allowed, excluding secret values. A discussion or a proposed plan is not approval. Once the user authorizes a concrete scope, carry out that scope without asking again for its individual steps; obtain approval before extending it.
 
