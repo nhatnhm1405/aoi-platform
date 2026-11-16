@@ -22,6 +22,8 @@ extend-exclude = [
     "backend/app/frontend/",
     "frontend/dist/",
     "frontend/public/assets/images/",
+    # Vietnamese project notes; the English spell checker flags words like "thay".
+    "control/entries/",
 ]
 
 [tool.typos.default]
