@@ -136,7 +136,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
 - Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
 - Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
-- `project-context.md` mục 7 còn ghi "đổi branding thành AOI, gỡ Items mẫu" là chưa được phép; thực tế đã làm ở #8/#9. Chưa sửa file đó.
+- `project-context.md` mục 6 (dòng "chưa duyệt thay code để hoàn tất các tiêu chí") còn cũ so với #7; chưa sửa.
 
 ## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 

@@ -93,8 +93,8 @@ Hiện người dùng đang chuẩn bị repo/context trên nền template; chư
 - Chạy template, cài dependency, khởi tạo database hoặc áp dụng migration.
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
-- Đổi README/tên hiển thị/branding thành AOI (issue #9; Items mẫu đã gỡ ở #8).
-- Refactor phân lớp, bổ sung phân quyền, bảng AOI, WebSocket, AI hoặc worker.
+- Đổi logo/favicon và tên template trong README, tài liệu dev/deploy, `.vscode/launch.json` (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
+- Bổ sung phân quyền, API nghiệp vụ AOI, WebSocket, AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8).
 - Tạo thêm file hướng dẫn ở root ngoài `CLAUDE.md` đã duyệt, chép kit vào `.agents/`/`.claude/`, chạy installer, commit/push/merge/tag/deploy.
 
 ## 8. Tiếp tục bằng account hoặc công cụ khác
