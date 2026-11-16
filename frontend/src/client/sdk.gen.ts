@@ -274,6 +274,8 @@ export class UtilsService {
     
     /**
      * Health Check
+     *
+     * Run `SELECT 1` against PostgreSQL. Returns 503 when the database is unreachable.
      */
     public static healthCheck<ThrowOnError extends boolean = true>(options?: Options<utilsHealthCheckData, ThrowOnError>) {
         return (options?.client ?? client).get<utilsHealthCheckResponses, unknown, ThrowOnError>({

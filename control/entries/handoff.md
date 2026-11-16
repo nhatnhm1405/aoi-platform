@@ -74,10 +74,11 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.1 Hiện trạng
 
-- Chưa có công việc nào riêng cho AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`.
-- Stack: Python >=3.14, FastAPI, SQLModel, Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv. Model/schema gộp trong `app/models.py`, CRUD trong `app/crud.py`, route ở `app/api/routes/`.
+- Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp ở nhánh `feature/7-backend-layering` (issue #7, PR chờ review).
+- Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
+- Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Service raise `HTTPException` trực tiếp.
 - Dữ liệu mẫu chỉ có User và Item; chưa có bảng nghiệp vụ AOI (chỉ có bản nháp DBML trong repo tài liệu). Đăng nhập JWT có sẵn nhưng chưa có phân quyền Admin/HR/Candidate.
-- Health check: `GET /api/v1/utils/health-check/` trả `true`, không truy vấn PostgreSQL.
+- Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 
 ### 4.2 Task đang hướng tới
 
@@ -88,7 +89,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.3 Đã kiểm tra
 
 - CI trên `develop` (`8a4f9d7`): Test Backend pass (xem mục 2).
-- Chưa chạy backend, database, migration hay pytest trên máy local.
+- Nhánh `feature/7-backend-layering` (16/11), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
+- Bật API thật (`fastapi run`, cổng 8000): `/docs` mở được; health check 200 khi DB chạy, 503 khi dừng DB, về 200 khi bật lại DB mà không restart API. Đăng nhập và các endpoint khác chưa thử tay trên Swagger; chỉ có pytest bao phủ.
+- Chưa chạy bằng `docker compose` đầy đủ (image backend kèm frontend build).
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
@@ -98,7 +101,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB; đã làm, PR chờ review), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
@@ -116,7 +119,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - Quy tắc thời gian: theo DB v0.2, đã bắt đầu trong khung giờ thì được làm đủ thời lượng (khác `business-rules-and-flows.md` mục 9).
 - Đã chốt: LLM lỗi khi phỏng vấn thì bỏ câu hỏi thêm, dùng nguyên văn câu gốc (issue #24); khởi động lại thì đánh giá `processing` chuyển `failed` (API spec mục 7). Còn là đề xuất ghi trong tài liệu, chưa được người dùng xác nhận riêng: CV lưu trên volume backend; UC-09 xếp Should thay vì Must.
 - `AOI-system-architecture-mvp-v2.drawio` có hai bản khác nhau: `docs/` (sửa 10:04) và `docs/aoi-spec-v2/` (09:36). Chưa chọn bản chính.
-- `project-context.md` mục 4–5 còn trỏ `docs/business-rules-and-flows.md` và mô tả tài liệu theo bản cũ; chưa sửa.
+- 16/11: đã xóa bản copy `aoi-platform/docs/` (vào Thùng rác, không có file nào chỉ có ở đó); `project-context.md` mục 1, 4, 5 và `AGENTS.md` đã trỏ sang `aoi-spec-v2/` (trong nhánh `feature/7-backend-layering`).
 
 ## 5. Môi trường máy hiện tại
 

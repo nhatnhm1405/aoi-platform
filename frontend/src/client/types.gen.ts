@@ -45,6 +45,20 @@ export type HTTPValidationError = {
 };
 
 /**
+ * HealthStatus
+ */
+export type HealthStatus = {
+    /**
+     * Status
+     */
+    status: 'ok' | 'error';
+    /**
+     * Database
+     */
+    database: 'ok' | 'unavailable';
+};
+
+/**
  * ItemCreate
  */
 export type ItemCreate = {
@@ -763,11 +777,9 @@ export type utilsHealthCheckData = {
 
 export type utilsHealthCheckResponses = {
     /**
-     * Response Utils-Health Check
-     *
      * Successful Response
      */
-    200: boolean;
+    200: HealthStatus;
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];

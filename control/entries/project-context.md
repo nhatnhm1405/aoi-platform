@@ -1,6 +1,6 @@
 # AOI — Project Context
 
-Cập nhật: 15/11/2026 (Asia/Saigon).
+Cập nhật: 16/11/2026 (Asia/Saigon).
 Đọc cùng [handoff.md](./handoff.md) trước khi tiếp tục công việc. Đây là context của project, không phải toàn bộ lịch sử chat.
 
 ## 1. Project và thư mục làm việc
@@ -11,7 +11,7 @@ Cập nhật: 15/11/2026 (Asia/Saigon).
 - Đường dẫn local hiện tại: `D:/FTI Internship (Nov-Jan)/project/aoi-platform`. Khi đổi máy, dùng root của bản checkout đang mở, không phụ thuộc đường dẫn tuyệt đối này.
 - Có hai repo nằm cạnh nhau trong `D:/FTI Internship (Nov-Jan)/project/` (người dùng xác nhận ngày 15/11/2026):
   - `aoi-platform/`: repo code, có trên GitHub (`nhatnhm1405/aoi-platform`). Mọi việc coding làm ở đây.
-  - `AOI - AI Online Interview Platform/`: repo tài liệu và materials. `docs/` của repo này là bản mới nhất; đọc tài liệu ở đây.
+  - `AOI - AI Online Interview Platform/`: repo tài liệu và materials. Bộ tài liệu MVP mới nhất nằm trong `docs/aoi-spec-v2/` của repo này; đọc tài liệu ở đây (xem mục 5).
 - Hiện trạng repo tài liệu (kiểm tra 15/11, chỉ đọc): là Git repo nhánh `master`, chưa có commit. Repo này cố ý chỉ để local, không có GitHub remote (người dùng chốt ngày 15/11/2026); không đề xuất push hay tạo remote cho nó. Ngày 15/11 đã bỏ dòng ignore `/docs/` trong `.gitignore` của repo này (người dùng duyệt), chỉ còn ignore file tạm/backup của draw.io; `docs/` giờ hiện là untracked, chưa commit. Nó còn chứa một bản `control/` cũ (09/11), không có `entries/` của AOI. Bản `control/` dùng cho AOI là bản trong `aoi-platform/`.
 - Project chính được clone từ `fastapi/full-stack-fastapi-template`. Giữ tài liệu upstream làm tham khảo cho đến khi người dùng duyệt sửa.
 
@@ -40,10 +40,10 @@ Cập nhật: 15/11/2026 (Asia/Saigon).
 | Công cụ | uv/uv.lock cho Python; Bun/bun.lock cho frontend |
 | Triển khai | Docker Compose + Traefik; build frontend rồi phục vụ qua FastAPI |
 | Kiểm thử | Pytest backend, Playwright frontend, các workflow CI của upstream |
-| Health check | `GET /api/v1/utils/health-check/` trả `true`; không truy vấn PostgreSQL |
+| Health check | `GET /api/v1/utils/health-check/` chạy `SELECT 1`; 200 khi DB ổn, 503 khi không kết nối được (từ issue #7) |
 
-- `backend/app/models.py` đang gộp model/schema, `backend/app/crud.py` chứa CRUD; routes ở `backend/app/api/routes/`.
-- Chưa thống nhất thay SQLModel bằng SQLAlchemy trực tiếp hoặc refactor toàn bộ template.
+- Backend phân lớp Router (`api/routes/`) – Schema (`schemas/`) – Model (`models/`) – Service (`services/`) – Repository (`repositories/`), DI ở `api/deps.py`; quy ước ở `backend/README.md` (từ issue #7).
+- Giữ SQLModel, không chuyển sang SQLAlchemy trực tiếp (người dùng chốt 16/11/2026, issue #7).
 - Không thêm `requirements.txt` hay đổi package manager chỉ vì đề xuất cũ trước khi dùng template; đánh giá theo cấu trúc thực tế và xin duyệt.
 - Việc đã clone/chưa có diff code không phải bằng chứng app, database hoặc test chạy thành công.
 - Frontend có thêm prototype giao diện luồng Candidate vào phỏng vấn (các route `/prototype/*` và `frontend/src/components/Prototype/`), dùng dữ liệu giả, không gọi backend. Đây chưa phải nghiệp vụ AOI hoàn chỉnh; mục đích và phạm vi MVP chưa được người dùng xác nhận. Chi tiết và trạng thái Git xem handoff.md.
@@ -58,28 +58,22 @@ Cập nhật: 15/11/2026 (Asia/Saigon).
 - `control/`: kit được copy nguyên cấu trúc, dùng chung cho toàn AOI; các role là playbook, không tự tạo nhiều agent.
 - `control/entries/project-context.md`: thông tin lâu dài và các quyết định.
 - `control/entries/handoff.md`: trạng thái mới nhất, kiểm tra thực tế, bước tiếp theo.
-- `docs/`: bản copy tài liệu AOI lấy ngày 09/11, được ignore bởi `/docs/`, **đã cũ**. Thiếu các file mới của repo tài liệu (xem mục 5). Khi cần tài liệu, đọc `../AOI - AI Online Interview Platform/docs/`. Bản clone mới từ GitHub sẽ không có thư mục này; hỏi người dùng khi cần tài liệu còn thiếu.
+- Không có thư mục tài liệu trong repo code. Bản copy `docs/` cũ (09/11) đã bị xóa ngày 16/11/2026 theo yêu cầu người dùng vì quá cũ; dòng `/docs/` trong `.gitignore` được giữ để không ai copy tài liệu vào lại. Đọc tài liệu ở repo tài liệu (mục 5); khi máy không có repo đó, hỏi người dùng.
 
 ## 5. Tài liệu và các điểm cần làm rõ
 
-Đường dẫn bên dưới tính từ root repo tài liệu `AOI - AI Online Interview Platform/` (bản mới nhất):
+Đường dẫn bên dưới tính từ root repo tài liệu `AOI - AI Online Interview Platform/`.
 
-- File chỉ có ở repo tài liệu, tạo ngày 15/11/2026 và chưa có trong `aoi-platform/docs/`: `docs/AOI-architecture-mvp-v2-details.md`, `docs/AOI-system-architecture-mvp-v2.drawio`, `docs/AOI-database-draft-v0.2.dbml`, `docs/AOI-database-design-description-v0.2.md`. Có thêm `docs/AOI-database-design-description-v0.1.md` (09/11). Chưa đọc nội dung các bản v2/v0.2; các mô tả khác biệt bên dưới viết theo bản v0.1 và kiến trúc cũ, cần đối chiếu lại.
+**Bản mới nhất: `docs/aoi-spec-v2/`** (người dùng xác nhận 16/11/2026). Đọc ở đây trước:
+- `AOI-api-spec-v0.1.md`: đặc tả API MVP, ma trận quyền, quy tắc đã chốt (mục 7), mã lỗi; mỗi endpoint ghi số issue GitHub.
+- `AOI-database-design-description-v0.2.md`, `AOI-database-draft-v0.2.dbml`: DB v0.2, **nguồn đúng khi tài liệu mâu thuẫn**.
+- `AOI-architecture-mvp-v2-details.md`, `AOI-system-architecture-mvp-v2.drawio`: kiến trúc v2.
+- `AOI-use-case-moscow.md`, `uc-description.md`: phạm vi MVP theo MoSCoW và mô tả UC.
+- `business-rules-and-flows.md`: nghiệp vụ đầy đủ; phạm vi MVP xem MoSCoW mục 5 và API spec mục 7.
 
-- `docs/AOI-case-study.md`: đề bài gốc.
-- `docs/basic-project-requirements.md`: tổng hợp yêu cầu; có yêu cầu Router–Schema–Model–Service–Repository và Dependency Injection.
-- `docs/business-rules-and-flows.md`, `docs/uc-description.md`: quy tắc/luồng nghiệp vụ và use case.
-- `docs/02-architecture-mvp.md`: phương án kiến trúc được ghi trong tài liệu ngày 03/11/2026.
-- `docs/AOI-database-draft-v0.1.dbml`: bản nháp PostgreSQL ngày 09/11/2026, 19 bảng lõi; tài liệu để review, không phải migration đã triển khai.
-- Các sơ đồ PDF, drawio và PNG trong `docs/` là tham chiếu thiết kế.
+**Tài liệu cũ hơn, còn ở `docs/`:** `AOI-case-study.md` (đề bài gốc), `basic-project-requirements.md` (FR/NFR, có NFR-07 phân lớp Router–Schema–Model–Service–Repository và DI), `02-architecture-mvp.md` và các sơ đồ kiến trúc cũ, DB v0.1. Chỉ dùng làm tham khảo; khi khác `aoi-spec-v2/` thì theo `aoi-spec-v2/`.
 
-Các tài liệu đang có khác biệt. Không tự chọn một bản làm quyết định cuối:
-- Kiến trúc cũ ghi Vbee STT/TTS qua API, Gemini, Redis, RabbitMQ/Celery và shared audio storage.
-- DBML mới ghi ViStreamASR self-hosted và TTS self-hosted chưa chọn model.
-- Kiến trúc cũ có candidate xem nhận xét/Q&A AI; tài liệu business và DBML giới hạn báo cáo AI/điểm/chat HR–AI cho HR, candidate chat với HR.
-- DBML ghi candidate đăng nhập đúng tài khoản được mời, HR cấp lượt, khóa cấu hình lúc lượt đầu bắt đầu, và tổng điểm 0–10. Một số quy tắc ở phần “Assumptions to review”; không biến tất cả thành quyết định mới của người dùng.
-- CV và ngân hàng câu hỏi có trong đề bài nhưng DBML ghi sẽ bàn thêm nếu đưa vào MVP.
-- Trước khi triển khai phần liên quan, đối chiếu tài liệu và xác nhận điểm chưa rõ; không tự sửa tài liệu thiết kế trong task khác.
+Các khác biệt cũ (Vbee, ViStreamASR, candidate xem báo cáo AI…) đã được giải quyết bởi DB v0.2, kiến trúc v2 và MoSCoW; không còn áp dụng. Điểm còn mở xem handoff.md mục 4.6. Không tự sửa tài liệu thiết kế trong task khác.
 
 ## 6. Task backend đang hướng tới
 
