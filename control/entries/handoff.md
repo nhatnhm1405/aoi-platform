@@ -2,6 +2,7 @@
 
 Cập nhật: 16/11/2026 (Asia/Saigon).
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
+Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
 
 ## 1. Trạng thái nhánh (kiểm tra 16/11)
 
@@ -9,54 +10,108 @@ Cập nhật: 16/11/2026 (Asia/Saigon).
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `7e2a5fc` | Đã merge `feature/branching-setup` và `feature/ignore-launch-json` (merge `--no-ff`). Đã push. |
-| `feature/branching-setup`, `feature/ignore-launch-json` | | Đã merge, chỉ có ở local. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+| `develop` | `4233bb4` | Đã merge `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff` (merge `--no-ff`). Đã push. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff` | | Đã merge, chỉ có ở local. **Không xóa nhánh nào** (người dùng chốt 16/11). |
 
 - Mô hình nhánh và quy tắc: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mọi việc làm trên `feature/*` hoặc `hotfix/*`, mỗi lần tạo nhánh, merge, push đều xin duyệt.
 - Lịch sử 15/11 trên `main`: bỏ tracking 2 `.env` và thêm `.env.example` (placeholder); CI dùng `main`, deploy chỉ chạy thủ công; prototype frontend; control kit và `CLAUDE.md`.
 - Trên `develop` thêm: CI chạy trên cả `staging`/`develop`; mô hình nhánh trong `rules/git.md` và project context; `biome-ignore` cho 3 `!important` reduced-motion trong `index.css`; pin hash action, giới hạn quyền, tắt persist-credentials trong `control/.github/workflows/validate-control.yml`; ignore `.claude/launch.json`.
+- Việc tách mục Frontend/Backend và kết quả kiểm tra prototype 16/11 nằm trên `feature/handoff-fe-be-sections`; chưa merge về `develop`.
 
 ## 2. CI thực tế trên GitHub
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
-- `develop` (`7e2a5fc`): Test Backend, Test Docker Compose, **Zizmor pass**; Playwright fail.
+- `develop` (`7e2a5fc`; chưa kiểm tra CI cho `4233bb4`): Test Backend, Test Docker Compose, **Zizmor pass**; Playwright fail.
 - Lỗi Playwright: bước `dorny/paths-filter` chạy `git fetch ... origin main develop` → exit 128. Chưa điều tra nguyên nhân, chưa sửa. Không liên quan code prototype.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
-## 3. Prototype frontend
+## 3. Frontend
+
+### 3.1 Hiện trạng
+
+- Stack: React 19, TypeScript, Vite, TanStack Router/Query, Tailwind v4, Radix/shadcn, bun. Client API sinh bằng `@hey-api/openapi-ts`.
+- Phần template: login/signup/recover/reset password, `_layout` (index, items, admin, settings) cần đăng nhập. Chưa có phân quyền HR/Candidate; tiêu đề trang còn "FastAPI Template". Test Playwright trong `frontend/tests/` đều của template, chưa có test cho prototype.
+- Phần AOI duy nhất là prototype Candidate (3.2). Chưa có console HR/Admin.
+
+### 3.2 Prototype Candidate
 
 - Mock giao diện luồng Candidate vào phỏng vấn, dữ liệu giả, không gọi backend. Mục đích suy ra từ code; phiên làm prototype không để lại handoff.
 - File: `frontend/src/routes/prototype.tsx`, `frontend/src/routes/prototype/{index,join.$token,confirm,check,interview,complete}.tsx`, `frontend/src/components/Prototype/{mock.ts,parts.tsx,VoiceOrb.tsx}`; token màu và keyframes trong `index.css`.
 - Luồng: `/prototype` → `/prototype/join/demo` → `confirm` → `check` → `interview` → `complete`. Token `demo` hợp lệ, `expired` hết hạn, khác là không hợp lệ.
-- Đã kiểm tra: `bunx tsc -p tsconfig.build.json --noEmit` pass; `bunx biome check` (không `--write`) trên file prototype và `index.css` sạch.
-- Biome toàn frontend trên Windows báo 66 lỗi format, tất cả do CRLF (`core.autocrlf=true`); blob trong Git là LF.
-- Chưa xác minh: `vite build`, chạy trên trình duyệt, test Playwright.
+- Giới hạn: "ghi âm" chỉ là timer, transcript và câu hỏi là giả; state phỏng vấn chỉ trong `useState`, reload ở `interview` quay về câu 1.
 
-## 4. Môi trường máy hiện tại
+### 3.3 Đã kiểm tra
+
+- Tĩnh: `bunx tsc -p tsconfig.build.json --noEmit` pass; `bunx biome check` (không `--write`) trên file prototype và `index.css` sạch.
+- Biome toàn frontend trên Windows báo 66 lỗi format, tất cả do CRLF (`core.autocrlf=true`); blob trong Git là LF.
+- Kiểm tra 16/11 (nhánh `develop`, `bun run build` và `bun run dev`, Browser pane của Claude):
+  - `bun run build` (`tsc` + `vite build`) pass, 1,24 giây.
+  - Dev server localhost:5173: `/prototype` chuyển đúng sang `join/demo`; `join/expired` và `join/xyz` hiện đúng thông báo; `confirm`, `complete` hiện đúng.
+  - `check`: khi camera/mic bị chặn, ba dòng thiết bị hiện và có nút Retry.
+  - `interview`: chạy hết câu 1 (Answer → Stop → transcript → Submit → câu 2), đồng hồ và tiến độ cập nhật.
+  - Console không có lỗi.
+
+### 3.4 Chưa xác minh
+
+- Camera/mic thật (Browser pane chặn): preview camera, thanh mức mic, nút Start interview khi thiết bị OK.
+- Chế độ Text của `interview`, vòng đủ 8 câu rồi sang `complete`, giao diện mobile.
+- Test Playwright; chưa có test cho prototype.
+
+### 3.5 Bước tiếp theo (Frontend)
+
+- Hỏi người dùng mục đích prototype và có thuộc phạm vi MVP không.
+- Thử `/prototype/check` và chế độ Text trên Chrome thật để hoàn tất kiểm tra prototype.
+
+## 4. Backend
+
+### 4.1 Hiện trạng
+
+- Chưa có công việc nào riêng cho AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`.
+- Stack: Python >=3.14, FastAPI, SQLModel, Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv. Model/schema gộp trong `app/models.py`, CRUD trong `app/crud.py`, route ở `app/api/routes/`.
+- Dữ liệu mẫu chỉ có User và Item; chưa có bảng nghiệp vụ AOI (chỉ có bản nháp DBML trong repo tài liệu). Đăng nhập JWT có sẵn nhưng chưa có phân quyền Admin/HR/Candidate.
+- Health check: `GET /api/v1/utils/health-check/` trả `true`, không truy vấn PostgreSQL.
+
+### 4.2 Task đang hướng tới
+
+- "Backend Project Initialization", tiêu chí: FastAPI chạy được; phân lớp Router/Schema/Model/Service/Repository; xác minh kết nối PostgreSQL bằng truy vấn thực; `.env.example` an toàn; API health check.
+- Người dùng chưa duyệt thay code để hoàn tất các tiêu chí này. Cây backend đề xuất trước đây chưa được chốt, không dùng ghi đè template.
+- Môi trường: `.env.example` đã có và `.env` đã bỏ tracking (15/11).
+
+### 4.3 Đã kiểm tra
+
+- CI trên `develop` (`7e2a5fc`): Test Backend pass (xem mục 2).
+- Chưa chạy backend, database, migration hay pytest trên máy local.
+
+### 4.4 Chưa xác minh hoặc chưa làm
+
+- uv chưa có trên máy; chưa cài dependency Python.
+- Khác biệt tài liệu cần đối chiếu với repo tài liệu (`docs/` bản v2/v0.2) trước khi làm DB/API: STT/TTS (Vbee API và ViStreamASR self-hosted), quyền candidate (xem báo cáo/Q&A AI hay không), phạm vi MVP (CV, ngân hàng câu hỏi), quy tắc lượt phỏng vấn và thang điểm. Chưa đọc nội dung các bản v2/v0.2.
+- Chưa có bảng AOI, phân quyền, WebSocket, AI hay worker.
+
+### 4.5 Bước tiếp theo (Backend)
+
+- Đọc tài liệu v2/v0.2 trong repo tài liệu khi bắt đầu task backend/DB.
+- Xin duyệt phạm vi "Backend Project Initialization" rồi mới tạo nhánh `feature/*` và code.
+
+## 5. Môi trường máy hiện tại
 
 - Bun có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có. uv chưa có. Chưa cài Zizmor.
 - `.env`, `frontend/.env` local bị ignore, không nằm trong commit nào. `.env` trong commit đầu tiên chỉ có giá trị mặc định của template.
 - Đã xóa `project/.claude/` (chỉ chứa `launch.json` do phiên frontend tạo, nằm ngoài repo).
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
+- Dev server frontend (cổng 5173) được chạy nền ngày 16/11, có thể còn chạy.
 
-## 5. Dependency (kiểm tra 09/11, chưa làm lại)
+## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 
 - PR Dependabot: #3 frontend (TypeScript 6 → 7, @hookform/resolvers 6 → 7, major), #2 GitHub Actions, #1 Docker Playwright 1.64.1 → 1.65.0. Đều target `main`, chưa merge. Đã có PR Dependabot mới rebase sau ngày 15/11.
 - Dependabot Alerts API trả 403 (alerts đang tắt); không kết luận được là không có lỗ hổng.
 - Đề xuất (chưa duyệt): chạy ổn baseline trước, review từng PR, không merge nhóm major khi chưa kiểm tra tương thích.
+- Chưa chạy deploy; deploy chỉ có trigger thủ công, chưa cấu hình runner/secrets.
 
-## 6. Chưa xác minh hoặc chưa làm
-
-- Chưa chạy app, database, migration hay test local.
-- Deploy chỉ có trigger thủ công; chưa cấu hình runner/secrets, chưa chạy.
-- Khác biệt tài liệu (STT/TTS, quyền candidate, phạm vi MVP) chưa đối chiếu với bản v2/v0.2 trong repo tài liệu.
-
-## 7. Bước tiếp theo
+## 7. Bước tiếp theo chung
 
 - Hỏi người dùng: promote `develop` → `staging` → `main` dùng PR hay merge trực tiếp.
 - Điều tra lỗi Playwright `paths-filter` (exit 128), nếu được duyệt.
-- Hỏi người dùng mục đích prototype và có thuộc phạm vi MVP không.
-- Đọc tài liệu v2/v0.2 trong repo tài liệu khi bắt đầu task backend/DB.
 - Mọi thay đổi tuân thủ `control/AGENTS.md` và `control/rules/git.md`.
 
 ## 8. Prompt khi đổi account hoặc công cụ khác
