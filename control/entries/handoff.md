@@ -77,7 +77,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp (nhánh `feature/7-backend-layering`, giữ lại, không xóa) (issue #7, PR #43, CI pass hết, người dùng đã merge vào `develop` 16/11 ở `8ac846b`; issue đã đóng).
 - Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
 - Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Repository dùng `list_page` (không đặt tên `list` vì che kiểu `list[...]` trong class, `ty` báo lỗi). Service raise `HTTPException` trực tiếp.
-- Dữ liệu mẫu chỉ có User và Item; chưa có bảng nghiệp vụ AOI (chỉ có bản nháp DBML trong repo tài liệu). Đăng nhập JWT có sẵn nhưng chưa có phân quyền Admin/HR/Candidate.
+- Issue #8 (nhánh `feature/8-db-v02-models`, PR chờ review): 10 bảng và 9 enum DB v0.2 là model SQLModel (`models/`, mixin audit ở `models/base.py`, enum ở `models/enums.py`); một migration `0001` thay 5 migration của template (DB local cũ phải tạo lại). Template Items đã gỡ cả backend và frontend (chuyển từ #9 sang #8, người dùng duyệt 16/11; đã sửa tiêu chí và comment trên issue).
+- `users` theo DB v0.2 (`password_hash`, `role` admin/hr, audit, unique `lower(email)` cho dòng chưa xóa). API user vẫn giữ `is_superuser`/`is_active`: `is_superuser` = `role == admin`, `is_active` = `deleted_at IS NULL`; xóa user là xóa mềm; `full_name` bỏ trống thì lấy email. Viết lại API theo `role` để sang M1. Chưa có phân quyền Admin/HR/Candidate thật.
 - Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 
 ### 4.2 Task đang hướng tới
@@ -91,6 +92,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - CI trên `develop` (`8a4f9d7`): Test Backend pass (xem mục 2).
 - Nhánh `feature/7-backend-layering` (16/11, nay đã trong `develop`), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app`, `ty check backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
 - Bật API thật (`fastapi run`, cổng 8000): `/docs` mở được; health check 200 khi DB chạy, 503 khi dừng DB, về 200 khi bật lại DB mà không restart API. Đăng nhập và các endpoint khác chưa thử tay trên Swagger; chỉ có pytest bao phủ.
+- Nhánh `feature/8-db-v02-models` (16/11), chạy trong Docker (uv image + PostgreSQL 18 riêng, mạng riêng, không đụng volume compose): `alembic upgrade head` → 11 bảng (10 + `alembic_version`) và 9 enum; `alembic check` không còn thay đổi; `downgrade base` còn 1 bảng và 0 enum; upgrade lại được; `pytest tests/` 54 passed (gồm test mới `tests/models/test_db_v02_models.py`: 1 dòng mỗi bảng, unique (email, position), tái dùng email sau xóa mềm, CHECK của phiên, unique email của user); `ruff check`, `ruff format --check`, `mypy app tests`, `ty check app` sạch; `bun run generate-client` và `bun run build` pass. Chưa chạy Playwright và `docker compose` đầy đủ ở local (CI trên PR sẽ chạy).
 - CI trên PR #43: toàn bộ pass, gồm pre-commit (sau khi sửa lỗi `ty` bằng commit `843ea6c`), Test Backend, Docker Compose, Playwright, Zizmor.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
@@ -101,7 +103,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (phân lớp, health check có DB; đã làm và merge 16/11), #8 (model DB v0.2 và migration đầu), #9 (bỏ Items, đổi tên AOI), #10 (AI adapter Gemini và fake provider).
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (đã merge 16/11), #8 (model DB v0.2 và migration đầu; PR chờ review), #9 (đổi tên/branding AOI; phần bỏ Items đã làm ở #8), #10 (AI adapter Gemini và fake provider).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)

@@ -36,7 +36,7 @@ Cập nhật: 16/11/2026 (Asia/Saigon).
 | Database | PostgreSQL; Alembic đã có trong `backend/app/alembic/` |
 | Frontend | React + TypeScript + Vite, TanStack, Tailwind/shadcn |
 | Đăng nhập | JWT, quản lý user/superuser, khôi phục mật khẩu, email; chưa có đầy đủ phân quyền AOI Admin/HR/Candidate |
-| Dữ liệu mẫu | User và Item; chưa có các bảng nghiệp vụ AOI trong database thực tế (chỉ có bản nháp DBML) |
+| Dữ liệu | 10 bảng và 9 enum của DB v0.2 đã có model và migration đầu (issue #8); template Items đã bỏ. Chưa có API/nghiệp vụ cho các bảng AOI ngoài `users` |
 | Công cụ | uv/uv.lock cho Python; Bun/bun.lock cho frontend |
 | Triển khai | Docker Compose + Traefik; build frontend rồi phục vụ qua FastAPI |
 | Kiểm thử | Pytest backend, Playwright frontend, các workflow CI của upstream |
@@ -93,7 +93,7 @@ Hiện người dùng đang chuẩn bị repo/context trên nền template; chư
 - Chạy template, cài dependency, khởi tạo database hoặc áp dụng migration.
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
-- Đổi README/tên hiển thị/branding thành AOI, gỡ Items mẫu.
+- Đổi README/tên hiển thị/branding thành AOI (issue #9; Items mẫu đã gỡ ở #8).
 - Refactor phân lớp, bổ sung phân quyền, bảng AOI, WebSocket, AI hoặc worker.
 - Tạo thêm file hướng dẫn ở root ngoài `CLAUDE.md` đã duyệt, chép kit vào `.agents/`/`.claude/`, chạy installer, commit/push/merge/tag/deploy.
 
