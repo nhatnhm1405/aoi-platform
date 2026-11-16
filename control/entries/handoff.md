@@ -10,8 +10,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `8a4f9d7` | Default branch trên GitHub. Đã merge PR #6 (`feature/5-sprint0-setup`) và PR #29 (`feature/handoff-mvp-scope`), trước đó các nhánh setup merge ở local. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+| `develop` | `76ca919` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI). Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -29,7 +29,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ## 2. CI thực tế trên GitHub
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
-- `develop` (`8a4f9d7`, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, **Playwright** đều pass.
+- `develop` (`76ca919`, sau merge #46, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, Playwright đều pass.
+- PR #46 (#9): toàn bộ check pass, gồm pre-commit, Test Backend, Docker Compose, Playwright (4 shard), Zizmor.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
@@ -38,7 +39,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 3.1 Hiện trạng
 
 - Stack: React 19, TypeScript, Vite, TanStack Router/Query, Tailwind v4, Radix/shadcn, bun. Client API sinh bằng `@hey-api/openapi-ts`.
-- Phần template: login/signup/recover/reset password, `_layout` (index, items, admin, settings) cần đăng nhập. Chưa có phân quyền HR/Candidate; tiêu đề trang còn "FastAPI Template". Test Playwright trong `frontend/tests/` đều của template, chưa có test cho prototype.
+- Phần template: login/signup/recover/reset password, `_layout` (index, admin, settings; Items đã gỡ ở #8) cần đăng nhập. Chưa có phân quyền HR/Candidate. Test Playwright trong `frontend/tests/` đều của template, chưa có test cho prototype. Signup và recover password vẫn còn dù API spec đã bỏ; để M1.
+- Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
+- Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `README.md`, `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
 - Phần AOI duy nhất là prototype Candidate (3.2). Chưa có console HR/Admin.
 
 ### 3.2 Prototype Candidate
@@ -58,6 +61,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - `check`: khi camera/mic bị chặn, ba dòng thiết bị hiện và có nút Retry.
   - `interview`: chạy hết câu 1 (Answer → Stop → transcript → Submit → câu 2), đồng hồ và tiến độ cập nhật.
   - Console không có lỗi.
+- Nhánh `feature/9-rename-aoi` (16/11, nay trong `develop`): `tsc -p tsconfig.build.json --noEmit`, `vite build` pass; `biome check` trên file đã sửa sạch; sinh lại client (`openapi.json` từ backend trong Docker uv image, rồi `openapi-ts`) không đổi nội dung; grep "FastAPI Template"/"Full Stack FastAPI" trong `frontend/src` và `index.html` không còn. Dev server: `/login` tiêu đề "Log In - AOI", footer "AOI - 2026"; `/signup` "Sign Up - AOI"; console không lỗi. Trang trong `_layout` chưa xem vì backend không chạy.
 
 ### 3.4 Chưa xác minh
 
@@ -67,6 +71,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 3.5 Bước tiếp theo (Frontend)
 
+- Đề xuất issue cho logo/favicon AOI và cho tài liệu còn tên template (mục 3.1); chỉ tạo khi người dùng đồng ý.
 - Hỏi người dùng mục đích prototype và có thuộc phạm vi MVP không.
 - Thử `/prototype/check` và chế độ Text trên Chrome thật để hoàn tất kiểm tra prototype.
 
@@ -77,19 +82,18 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp (nhánh `feature/7-backend-layering`, giữ lại, không xóa) (issue #7, PR #43, CI pass hết, người dùng đã merge vào `develop` 16/11 ở `8ac846b`; issue đã đóng).
 - Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
 - Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Repository dùng `list_page` (không đặt tên `list` vì che kiểu `list[...]` trong class, `ty` báo lỗi). Service raise `HTTPException` trực tiếp.
-- Issue #8 (nhánh `feature/8-db-v02-models`, PR chờ review): 10 bảng và 9 enum DB v0.2 là model SQLModel (`models/`, mixin audit ở `models/base.py`, enum ở `models/enums.py`); một migration `0001` thay 5 migration của template (DB local cũ phải tạo lại). Template Items đã gỡ cả backend và frontend (chuyển từ #9 sang #8, người dùng duyệt 16/11; đã sửa tiêu chí và comment trên issue).
+- Issue #8 (nhánh `feature/8-db-v02-models`, PR #45, người dùng merge vào `develop` 16/11 ở `b673907`; issue đã đóng): 10 bảng và 9 enum DB v0.2 là model SQLModel (`models/`, mixin audit ở `models/base.py`, enum ở `models/enums.py`); một migration `0001` thay 5 migration của template (DB local cũ phải tạo lại). Template Items đã gỡ cả backend và frontend (chuyển từ #9 sang #8, người dùng duyệt 16/11; đã sửa tiêu chí và comment trên issue).
 - `users` theo DB v0.2 (`password_hash`, `role` admin/hr, audit, unique `lower(email)` cho dòng chưa xóa). API user vẫn giữ `is_superuser`/`is_active`: `is_superuser` = `role == admin`, `is_active` = `deleted_at IS NULL`; xóa user là xóa mềm; `full_name` bỏ trống thì lấy email. Viết lại API theo `role` để sang M1. Chưa có phân quyền Admin/HR/Candidate thật.
 - Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 
 ### 4.2 Task đang hướng tới
 
-- "Backend Project Initialization", tiêu chí: FastAPI chạy được; phân lớp Router/Schema/Model/Service/Repository; xác minh kết nối PostgreSQL bằng truy vấn thực; `.env.example` an toàn; API health check.
-- Người dùng chưa duyệt thay code để hoàn tất các tiêu chí này. Cây backend đề xuất trước đây chưa được chốt, không dùng ghi đè template.
-- Môi trường: `.env.example` đã có và `.env` đã bỏ tracking (15/11).
+- "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
+- Tiếp theo theo issue: #10 (M0), rồi M1 Auth and roles.
 
 ### 4.3 Đã kiểm tra
 
-- CI trên `develop` (`8a4f9d7`): Test Backend pass (xem mục 2).
+- CI trên `develop` (`76ca919`): Test Backend pass (xem mục 2).
 - Nhánh `feature/7-backend-layering` (16/11, nay đã trong `develop`), chạy trong Docker (`ghcr.io/astral-sh/uv:python3.14-bookworm` nối vào PostgreSQL 18 của compose, không cài uv lên máy): `alembic upgrade head` + `initial_data` chạy được; `pytest tests/` 60 passed (gồm 2 test health check mới); `ruff check`, `ruff format --check`, `mypy backend/app`, `ty check backend/app` sạch; `alembic check` không phát hiện thay đổi bảng; `bunx tsc -p tsconfig.build.json --noEmit` pass sau khi sinh lại client.
 - Bật API thật (`fastapi run`, cổng 8000): `/docs` mở được; health check 200 khi DB chạy, 503 khi dừng DB, về 200 khi bật lại DB mà không restart API. Đăng nhập và các endpoint khác chưa thử tay trên Swagger; chỉ có pytest bao phủ.
 - Nhánh `feature/8-db-v02-models` (16/11), chạy trong Docker (uv image + PostgreSQL 18 riêng, mạng riêng, không đụng volume compose): `alembic upgrade head` → 11 bảng (10 + `alembic_version`) và 9 enum; `alembic check` không còn thay đổi; `downgrade base` còn 1 bảng và 0 enum; upgrade lại được; `pytest tests/` 54 passed (gồm test mới `tests/models/test_db_v02_models.py`: 1 dòng mỗi bảng, unique (email, position), tái dùng email sau xóa mềm, CHECK của phiên, unique email của user); `ruff check`, `ruff format --check`, `mypy app tests`, `ty check app` sạch; `bun run generate-client` và `bun run build` pass. Chưa chạy Playwright và `docker compose` đầy đủ ở local (CI trên PR sẽ chạy).
@@ -99,11 +103,11 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
-- Chưa có bảng AOI, phân quyền, AI hay tác vụ nền.
+- Đã có bảng DB v0.2 (#8) nhưng chưa có API nghiệp vụ, phân quyền, AI hay tác vụ nền.
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2, bắt đầu từ M0: #7 (đã merge 16/11), #8 (model DB v0.2 và migration đầu; PR chờ review), #9 (đổi tên/branding AOI; phần bỏ Items đã làm ở #8), #10 (AI adapter Gemini và fake provider).
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0: #7, #8, #9 đã merge 16/11; còn #10 (AI adapter Gemini và fake provider).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
@@ -129,8 +133,8 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - `.env`, `frontend/.env` local bị ignore, không nằm trong commit nào. `.env` trong commit đầu tiên chỉ có giá trị mặc định của template.
 - Đã xóa `project/.claude/` (chỉ chứa `launch.json` do phiên frontend tạo, nằm ngoài repo).
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
-- Dev server frontend (cổng 5173) được chạy nền ngày 16/11, có thể còn chạy.
-
+- Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
+- Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
 ## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 
 - PR Dependabot: #3 frontend (TypeScript 6 → 7, @hookform/resolvers 6 → 7, major), #2 GitHub Actions, #1 Docker Playwright 1.64.1 → 1.65.0. Đều target `main`, chưa merge. Đã có PR Dependabot mới rebase sau ngày 15/11.
