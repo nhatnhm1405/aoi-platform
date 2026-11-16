@@ -13,7 +13,7 @@ Cập nhật: 15/11/2026 (Asia/Saigon). Các mục có nhãn "09/11" là kết q
 - Kiểm tra trước khi commit: quét mẫu bí mật trong file mới → không thấy; `.env.example` chỉ có placeholder.
 - Phiên frontend riêng đã làm prototype không cập nhật handoff; mục 0.1 viết từ việc đọc code.
 - Sau đó người dùng chốt mô hình nhánh (xem `control/rules/git.md`). `develop` và `staging` tạo từ `main` tại `bd4940c`, đã push.
-- Nhánh `feature/branching-setup` (từ `develop`) gồm 4 commit: CI chạy thêm trên `staging`/`develop`; ghi mô hình nhánh vào `rules/git.md` và project context; thêm `biome-ignore` cho 3 `!important`; cập nhật handoff này. Merge về `develop` và push cần người dùng duyệt.
+- Nhánh `feature/branching-setup` (từ `develop`) gồm 5 commit: CI chạy thêm trên `staging`/`develop`; pin hash action, giới hạn quyền và tắt persist-credentials trong `control/.github/workflows/validate-control.yml` để Zizmor hết báo lỗi; ghi mô hình nhánh vào `rules/git.md` và project context; thêm `biome-ignore` cho 3 `!important`; cập nhật handoff này. Merge về `develop` và push cần người dùng duyệt.
 
 ### 0.1 Prototype frontend (mới, không có trong handoff 09/11)
 
