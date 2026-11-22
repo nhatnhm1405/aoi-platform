@@ -3,8 +3,10 @@ from typing import Literal, Self
 
 from pydantic import (
     EmailStr,
+    Field,
     HttpUrl,
     PostgresDsn,
+    SecretStr,
     computed_field,
     field_validator,
     model_validator,
@@ -60,6 +62,24 @@ class Settings(BaseSettings):
     @property
     def emails_enabled(self) -> bool:
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
+
+    # AI services (issue #10). "fake" needs no key and is used by all tests.
+    AI_PROVIDER: Literal["fake", "gemini"] = "fake"
+    AI_TIMEOUT_SECONDS: float = Field(default=20.0, gt=0)
+    AI_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
+    # Backend only; never returned by any endpoint.
+    GEMINI_API_KEY: SecretStr | None = None
+    # Chosen in the issue #10 spike (gemini-2.5-flash is closed to new keys).
+    GEMINI_TEXT_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
+    # One default voice for the MVP (no voice selection).
+    GEMINI_TTS_VOICE: str = "Kore"
+
+    @model_validator(mode="after")
+    def _require_gemini_key(self) -> Self:
+        if self.AI_PROVIDER == "gemini" and not self.GEMINI_API_KEY:
+            raise ValueError("GEMINI_API_KEY is required when AI_PROVIDER=gemini")
+        return self
 
     EMAIL_TEST_USER: EmailStr = "test@example.com"
     FIRST_SUPERUSER: EmailStr
