@@ -69,8 +69,9 @@ class Settings(BaseSettings):
     AI_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
     # Backend only; never returned by any endpoint.
     GEMINI_API_KEY: SecretStr | None = None
-    GEMINI_TEXT_MODEL: str = "gemini-2.5-flash"
-    GEMINI_TTS_MODEL: str = "gemini-2.5-flash-preview-tts"
+    # Chosen in the issue #10 spike (gemini-2.5-flash is closed to new keys).
+    GEMINI_TEXT_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
     # One default voice for the MVP (no voice selection).
     GEMINI_TTS_VOICE: str = "Kore"
 
