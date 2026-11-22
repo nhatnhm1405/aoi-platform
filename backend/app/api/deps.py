@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from functools import lru_cache
 from typing import Annotated
 
 import jwt
@@ -15,6 +16,8 @@ from app.models import User
 from app.repositories.system import SystemRepository
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPayload
+from app.services.ai import AIService
+from app.services.ai.factory import build_ai_service
 from app.services.auth import AuthService
 from app.services.health import HealthService
 from app.services.user import UserService
@@ -64,6 +67,15 @@ def get_health_service(system_repo: SystemRepositoryDep) -> HealthService:
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
+
+
+@lru_cache
+def get_ai_service() -> AIService:
+    """One AI client per process, chosen by `AI_PROVIDER`."""
+    return build_ai_service(settings)
+
+
+AIServiceDep = Annotated[AIService, Depends(get_ai_service)]
 
 
 def get_current_user(user_service: UserServiceDep, token: TokenDep) -> User:

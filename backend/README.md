@@ -47,6 +47,12 @@ To add a feature, create a model, a schema, a repository and a service, add `get
 
 The health check (`GET /api/v1/utils/health-check/`) runs `SELECT 1` through `SystemRepository` and returns `503` when PostgreSQL is unreachable.
 
+### AI services
+
+`services/ai/` is the only code that calls an AI provider (issue #10). Other services take an `AIService` (`AIServiceDep` in `api/deps.py`) for speech to text, text to speech, question suggestion and rephrasing, follow-up decisions and evaluation, and handle `AIUnavailableError` (provider failed after a limited retry) and `AIInvalidResponseError` (wrong structure). They never import the Gemini SDK.
+
+`AI_PROVIDER` picks the implementation: `fake` (default) answers instantly and offline, and is what all tests use; `gemini` needs `GEMINI_API_KEY` in your local `.env`. The key stays in the backend and is never returned to the browser. `AI_TIMEOUT_SECONDS` and `AI_MAX_RETRIES` bound each call; the model names and the single TTS voice are `GEMINI_*` settings in `core/config.py`. Each Gemini call logs its latency and token counts (never the prompt or answer).
+
 ## VS Code
 
 There are already configurations in place to run the backend through the VS Code debugger, so that you can use breakpoints, pause and explore variables, etc.
