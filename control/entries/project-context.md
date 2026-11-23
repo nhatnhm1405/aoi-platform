@@ -35,7 +35,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 | Backend | Python >=3.14, FastAPI, Pydantic Settings, SQLModel, Psycopg |
 | Database | PostgreSQL; Alembic đã có trong `backend/app/alembic/` |
 | Frontend | React + TypeScript + Vite, TanStack, Tailwind/shadcn |
-| Đăng nhập | JWT, quản lý user/superuser, khôi phục mật khẩu, email; chưa có đầy đủ phân quyền AOI Admin/HR/Candidate |
+| Đăng nhập | JWT, quản lý user/superuser, khôi phục mật khẩu, email; backend kiểm tra vai trò Admin/HR bằng `require_role` (issue #11); chưa có Candidate (M3) |
 | Dữ liệu | 10 bảng và 9 enum của DB v0.2 đã có model và migration đầu (issue #8); template Items đã bỏ. Chưa có API/nghiệp vụ cho các bảng AOI ngoài `users` |
 | Công cụ | uv/uv.lock cho Python; Bun/bun.lock cho frontend |
 | Triển khai | Docker Compose + Traefik; build frontend rồi phục vụ qua FastAPI |
@@ -44,6 +44,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 | AI | `backend/app/services/ai/` là chỗ duy nhất gọi AI (Gemini qua SDK `google-genai`; TTS là VieNeu-TTS chạy tại chỗ, cần GPU NVIDIA; đổi về Gemini bằng `AI_TTS_PROVIDER=gemini`, issue #55): STT, TTS, đề xuất/diễn đạt câu hỏi, hỏi thêm, chấm điểm (issue #10). `AI_PROVIDER=fake` mặc định, dùng cho mọi test; `gemini` cần `GEMINI_API_KEY` trong `.env`. Mới chỉ endpoint demo `/dev/ai/*` dùng (chỉ bật ở môi trường development, issue #51) |
 
 - Backend phân lớp Router (`api/routes/`) – Schema (`schemas/`) – Model (`models/`) – Service (`services/`) – Repository (`repositories/`), DI ở `api/deps.py`; quy ước ở `backend/README.md` (từ issue #7).
+- Endpoint mới khai báo vai trò bằng `require_role(...)`; Admin không bao gồm quyền HR (API spec mục 2). Lỗi mới dùng `AppError` với `code` theo API spec mục 8 (issue #11).
 - Giữ SQLModel, không chuyển sang SQLAlchemy trực tiếp (người dùng chốt 16/11/2026, issue #7).
 - Code nghiệp vụ chỉ gọi AI qua `AIService` (`AIServiceDep`), không import SDK Gemini (issue #10, theo kiến trúc v2 mục 4).
 - Model Gemini mặc định chọn qua spike #10 (22/11/2026): `gemini-3.5-flash-lite` cho STT/LLM, `gemini-3.8-flash-lite-tts` cho TTS, một giọng `Kore`. `gemini-2.5-flash` không dùng được với key mới. Model là setting, đổi được không cần sửa code; số liệu đo ở comment trên issue #10.
@@ -91,7 +92,7 @@ Task ban đầu “Backend Project Initialization” đã hoàn tất trên nề
 4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
 5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Việc tiếp theo đi theo issue trên GitHub: M1 Auth and roles (#11, #12, #13, #30). Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Đang làm M1 Auth and roles: #11 đã code xong 23/11 (chờ merge), tiếp theo #12, #13, #30. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 
@@ -99,7 +100,7 @@ Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), l�
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
 - Đổi logo/favicon và tên template trong README, tài liệu dev/deploy, `.vscode/launch.json` (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
-- Bổ sung phân quyền, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
+- Bổ sung phân quyền ngoài #11, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
 - Gọi Gemini hoặc Vbee thật (tốn hạn mức, gửi dữ liệu ra ngoài) ngoài phạm vi đã duyệt; không in, chép hay commit giá trị `GEMINI_API_KEY`, `VBEE_APP_ID`, `VBEE_TOKEN`.
 - Tải thêm model AI chạy tại chỗ (ngoài VieNeu-TTS đã duyệt trong #53) khi chưa được duyệt; không tải gì vào ổ C, dùng `D:/App`.
 - Tạo thêm file hướng dẫn ở root ngoài `CLAUDE.md` đã duyệt, chép kit vào `.agents/`/`.claude/`, chạy installer, commit/push/merge/tag/deploy.
