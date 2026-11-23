@@ -10,9 +10,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `7b0523d` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11). Trước Sprint 0 các nhánh setup merge ở local. |
-| `feature/55-vieneu-main-tts` | xem PR của #55 | Issue #55 (VieNeu-TTS là TTS chính), PR vào `develop` **đang mở**, chờ người dùng review và merge. Gồm cả bản cập nhật handoff này. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
+| `develop` | `5a3773a` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11). Trước Sprint 0 các nhánh setup merge ở local. |
+| `chore/handoff-after-55` | xem PR | Chỉ cập nhật handoff và context sau #55, tổng kết M0. Chờ người dùng review và merge. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -35,6 +35,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - PR #49 (#10, 22/11): 15/15 check pass trên commit cuối `fbc00d2`. Chưa xem CI của `develop` sau merge (`3a217da`).
 - PR #52 (#51, 23/11): lần chạy đầu trên `a2a9f01` mọi check pass trừ pre-commit. Hook `typos` báo nhầm hai từ tiếng Việt trong `Prototype/mock.ts`; đã đổi câu hỏi mẫu. PR đã merge vào `develop` ở `3041b1f`.
 - PR #54 (#53, 23/11): 13/13 check pass, merge vào `develop` ở `7b0523d`.
+- PR #56 (#55, 23/11): 13/13 check pass, merge vào `develop` ở `5a3773a`.
+- `develop` (`5a3773a`, 23/11): Test Backend, Test Docker Compose, Zizmor, Conflict detector pass; Playwright fail ở lần 1 do 1 test chập chờn của template: `user-settings.spec.ts:224` "Selected mode is preserved across sessions" hết 30 giây chờ nút `dark-mode`, chạy lại trong cùng lượt thì đạt, nhưng CI dùng `--fail-on-flaky-tests`. PR #56 không sửa frontend; 4 lần chạy trước trên `develop` đều pass. Chạy lại lần 2 đạt (23/11) nên mọi check đã xanh; chưa sửa test, có thể lỗi lại.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
@@ -104,7 +106,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Endpoint demo `POST /api/v1/dev/ai/speak` và `/turn` chỉ đăng ký khi `FASTAPI_ENV=development`; không thuộc API spec.
 
 - Issue #53 (nhánh `feature/53-vieneu-tts`, PR #54, merge vào `develop` 23/11 ở `7b0523d`): thử VieNeu-TTS cho demo Live.
-- Issue #55 (nhánh `feature/55-vieneu-main-tts`, PR đang mở): **người dùng chốt 23/11 dùng VieNeu-TTS làm TTS chính**, thay "Gemini cho TTS" ở kiến trúc v2. Gemini vẫn làm STT, câu hỏi, chấm điểm.
+- Issue #55 (nhánh `feature/55-vieneu-main-tts`, PR #56, merge vào `develop` 23/11 ở `5a3773a`): **người dùng chốt 23/11 dùng VieNeu-TTS làm TTS chính**, thay "Gemini cho TTS" ở kiến trúc v2. Gemini vẫn làm STT, câu hỏi, chấm điểm.
   - `AI_TTS_PROVIDER` (`vieneu` mặc định từ #55 / `gemini`; đổi xong phải khởi động lại backend), `VIENEU_URL`, `VIENEU_VOICE` (mặc định "Hải Đăng"); chỉ có tác dụng khi `AI_PROVIDER=gemini`. `VieNeuAIService` (`services/ai/vieneu.py`) chỉ thay TTS, việc khác chuyển cho Gemini. Giới hạn 8 giây / thử lại 1, riêng lỗi không kết nối được thì không thử lại; lỗi thì hiện chữ, không tự chuyển sang Gemini.
   - `compose.vieneu.yml` (cần GPU NVIDIA) là file thêm vào `compose.yml`, `compose.override.yml`; backend nối hai mạng, không cần `docker network connect`. Không có file này thì phần còn lại vẫn chạy. Dùng file ở `D:/App/VieNeu` (`VIENEU_HOME`), không tải gì, mạng không có internet, không khởi động nếu sai phiên bản model hoặc sai bất kỳ gói nào trong 102 gói ở `scripts/vieneu_requirements.txt` (ghim phiên bản, chưa ghim mã băm).
   - `scripts/vieneu_server.py`: máy chủ nhỏ tự viết, tạo cả câu một lần và gộp các yêu cầu đến cùng lúc. Máy chủ có sẵn của VieNeu phát theo thời gian thực nên chậm hơn (1,1–3,6 giây mỗi câu).
@@ -112,7 +114,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
-- PR #52 (#51) và #54 (#53) đã merge. VieNeu-TTS làm TTS chính (#55) chờ merge, rồi M1 Auth and roles.
+- **M0 Setup xong (23/11):** 10/10 issue đã đóng (#5, #7, #8, #9, #10, #39, #41, #51, #53, #55), milestone đóng theo yêu cầu người dùng. Riêng tiêu chí "vòng mic thật" của #55 chưa đạt (mục 4.4).
+- Tiếp theo M1 Auth and roles: #11 vai trò và phân quyền, #12 đăng nhập theo vai trò, #13 quản lý tài khoản HR, #30 khóa và khôi phục tài khoản.
 
 ### 4.3 Đã kiểm tra
 
@@ -145,6 +148,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Nhánh `feature/55-vieneu-main-tts` (23/11, trong Docker như #10): `pytest tests/` 140 passed, coverage tổng 96%, `services/ai/*` 100%; `scripts/lint.sh`, `mypy app tests`, `typos` 1.51.1 sạch. Không sửa frontend.
 - Chạy thật qua Compose (23/11, project tạm `aoi55`, đã xóa DB và backend tạm; backend dùng image uv thay cho image build, key Gemini giả): backend nhận đủ ba biến TTS và gọi được VieNeu; danh sách gói sai thì VieNeu không khởi động, CRLF thì vẫn nhận. Khởi động 81 giây; một câu 0,3–1,3 giây (10/10); 5 câu cùng lúc 1,2–1,6 giây; 12 câu 1,3–2,6 giây (12/12); VieNeu tắt 3,8–4,0 giây, gọi một lần.
+- Vòng Live của người dùng sau khi VieNeu là mặc định (23/11, log backend demo): 11 lượt có chữ, **đều dùng câu trả lời mẫu** (số token âm thanh khớp độ dài câu mẫu); VieNeu không lỗi lần nào, câu hỏi 0,6–1,2 giây; STT 1,9–2,4 giây; tổng STT, câu hỏi và TTS mỗi lượt 3,5–4,8 giây.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
@@ -153,12 +157,13 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Đã có bảng DB v0.2 (#8) và lớp AI services (#10) nhưng chưa có API nghiệp vụ, phân quyền hay tác vụ nền.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
-- #55: người dùng báo ổn và cho mở PR (23/11), nhưng log backend demo không có lượt phỏng vấn nào nên **vòng Live bằng mic thật với VieNeu chưa có số liệu**. Chưa thử: cài lại môi trường VieNeu trên máy khác, Traefik khi backend ở hai mạng (chưa có image), `docker compose up` đầy đủ với image backend build, máy chủ có GPU khác; chưa đánh giá riêng cách đọc từ tiếng Anh.
+- #55: **vòng Live bằng mic thật với VieNeu chưa kiểm chứng.** Người dùng báo "thử và đã oke" (23/11), nhưng trong log chỉ một lượt không dùng câu mẫu (86.444 byte, khoảng 2,7 giây) và lớp chặn im lặng bỏ qua lượt đó. Không biết lúc đó có nói hay không; nếu có thì là lỗi của `may_contain_speech`. Nên thử lại trước khi làm #23, #25.
+- #55 chưa thử: cài lại môi trường VieNeu trên máy khác, Traefik khi backend ở hai mạng (chưa có image), `docker compose up` đầy đủ với image backend build, máy chủ có GPU khác; chưa đánh giá riêng cách đọc từ tiếng Anh.
 - STT tiếng Việt thật còn nghe sai thuật ngữ. Hỏi thêm chạy đủ 2 lần ở mọi câu gốc, kể cả khi trả lời "chưa biết".
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. Sau khi PR của #55 merge thì sang M1.
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0 đã xong, việc tiếp theo là M1 (mục 4.2).
 - Máy chủ thật chưa biết có GPU NVIDIA không (#55 để ngoài phạm vi). Không có GPU thì ứng viên chỉ thấy chữ, trừ khi đặt `AI_TTS_PROVIDER=gemini` (gói trả phí).
 - Sơ đồ còn ghi Gemini cho TTS, chưa sửa: `aoi-spec-v2/AOI-system-architecture-mvp-v2.drawio` (ô "Gemini"), `docs/AOI-system-architecture-mvp.drawio` (ô "Gemini API").
 - Đề xuất issue, chưa tạo: gửi kèm câu hỏi làm ngữ cảnh cho STT; giảm hỏi thêm khi ứng viên nói không biết; tạo sẵn TTS cho câu hỏi ngân hàng; phát âm thanh dần trong trình duyệt; giảm vẽ lại liên tục của `VoiceOrb` khi đang chờ.
@@ -186,7 +191,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 ## 5. Môi trường máy hiện tại
 
 - Bun có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có. uv chưa có. Chưa cài Zizmor.
-- Đang chạy cho #55 (23/11), dọn khi xong: container `aoi55-api` (127.0.0.1:8000, mount `.env` chỉ đọc), `aoi55-vieneu-1` và mạng `aoi55_vieneu`, dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`. Đã dừng, chưa xóa: `aoi53-api`, `aoi-vieneu-vieneu-1`, mạng `aoi-vieneu`.
+- Đã dọn 23/11: container và mạng demo của #53, #55, dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`. Không có container nào của dự án đang chạy. Bật lại VieNeu theo `backend/README.md`.
 - File VieNeu ở `D:/App/VieNeu` (`gpu-venv` 7,4 GB, `cpu-venv` 0,9 GB, `hf` 1,1 GB, script đo `test.py`, `e2e.py`). Đĩa Docker đã chuyển sang `D:\App\Docker` (23/11). **Không tải thêm gì vào ổ C** (người dùng yêu cầu 23/11); dùng `D:/App`.
 - Docker Desktop được bật 22/11 để chạy kiểm tra #10. Còn hai volume cache `aoi10-venv`, `aoi10-uvcache` (venv và cache của uv), xóa được bất cứ lúc nào; container và mạng tạm đã xóa.
 - `.env` của checkout chính có `AI_PROVIDER=gemini` và `GEMINI_API_KEY` (gói miễn phí, người dùng tự thêm 22/11), cùng `VBEE_APP_ID`, `VBEE_TOKEN` (23/11, chỉ để thử; token không ghi ngày hết hạn, người dùng nên xóa app trên Vbee nếu không dùng). Agent không in hay chép giá trị. Chạy pytest local với file này thì test `test_tests_run_with_the_fake_provider` sẽ fail; khi test local đặt `AI_PROVIDER=fake`. CI không bị ảnh hưởng vì dùng `.env.example`.

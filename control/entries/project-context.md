@@ -91,7 +91,7 @@ Task ban đầu “Backend Project Initialization” đã hoàn tất trên nề
 4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
 5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) ở PR đang chờ merge. Việc tiếp theo đi theo issue trên GitHub: M1 Auth and roles. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Việc tiếp theo đi theo issue trên GitHub: M1 Auth and roles (#11, #12, #13, #30). Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 
@@ -124,7 +124,7 @@ Mở root project và gửi:
 
 ## Nhánh chính, deploy và dependency
 
-- Default branch trên GitHub (nhatnhm1405/aoi-platform) là `develop`; local `origin/HEAD` -> `origin/develop` (kiểm tra 22/11/2026). `main` vẫn là nhánh production. Ngày 22/11 không còn PR Dependabot nào mở; ngày 23/11 PR #52 (#51) và #54 (#53) đã merge, PR của #55 đang mở.
+- Default branch trên GitHub (nhatnhm1405/aoi-platform) là `develop`; local `origin/HEAD` -> `origin/develop` (kiểm tra 22/11/2026). `main` vẫn là nhánh production. Ngày 22/11 không còn PR Dependabot nào mở; ngày 23/11 PR #52 (#51), #54 (#53) và #56 (#55) đã merge.
 - Mô hình nhánh (người dùng chốt 15/11/2026): `main` (production), `staging`, `develop`, `feature/*` tách từ `develop`, `hotfix/*` tách từ `main`. Không commit trực tiếp lên `main`/`staging`/`develop`. Thứ tự: `develop` -> `staging` -> `main`; chưa chốt dùng PR hay merge trực tiếp. Chi tiết ở `control/rules/git.md`.
 - `develop` và `staging` được tạo từ `main` tại `bd4940c` và đã push lên GitHub ngày 15/11.
 - CI: filter `push` của playwright, test-backend, test-docker-compose, zizmor và filter `pull_request_target` của guard-dependencies gồm `main`, `staging`, `develop`; deploy.yml chỉ có workflow_dispatch. deployment.md ghi cách chạy deploy thủ công.
