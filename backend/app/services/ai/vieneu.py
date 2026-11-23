@@ -1,7 +1,4 @@
-"""Text to speech by a local VieNeu-TTS service; every other step is delegated.
-
-Spike (issue #53): chosen with `AI_TTS_PROVIDER=vieneu`, Gemini is the default.
-"""
+"""Text to speech by a local VieNeu-TTS service; every other step is delegated."""
 
 import logging
 import time
@@ -34,7 +31,10 @@ def _is_retryable(exc: httpx.HTTPError) -> bool:
     if isinstance(exc, httpx.HTTPStatusError):
         status = exc.response.status_code
         return status == TOO_MANY_REQUESTS or status >= 500
-    return isinstance(exc, httpx.TransportError)
+    # A service that cannot be reached is off: trying again only makes people wait.
+    return isinstance(exc, httpx.TransportError) and not isinstance(
+        exc, httpx.ConnectError | httpx.ConnectTimeout
+    )
 
 
 class VieNeuAIService(AIService):

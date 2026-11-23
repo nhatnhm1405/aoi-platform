@@ -10,9 +10,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `3041b1f` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11). Trước Sprint 0 các nhánh setup merge ở local. |
-| `feature/53-vieneu-tts` | xem PR của #53 | Issue #53 (spike VieNeu-TTS), PR vào `develop` **đang mở**, chờ người dùng review và merge. Gồm cả bản cập nhật handoff này. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
+| `develop` | `7b0523d` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11). Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/55-vieneu-main-tts` | xem PR của #55 | Issue #55 (VieNeu-TTS là TTS chính), PR vào `develop` **đang mở**, chờ người dùng review và merge. Gồm cả bản cập nhật handoff này. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -34,6 +34,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - PR #46 (#9): toàn bộ check pass, gồm pre-commit, Test Backend, Docker Compose, Playwright (4 shard), Zizmor.
 - PR #49 (#10, 22/11): 15/15 check pass trên commit cuối `fbc00d2`. Chưa xem CI của `develop` sau merge (`3a217da`).
 - PR #52 (#51, 23/11): lần chạy đầu trên `a2a9f01` mọi check pass trừ pre-commit. Hook `typos` báo nhầm hai từ tiếng Việt trong `Prototype/mock.ts`; đã đổi câu hỏi mẫu. PR đã merge vào `develop` ở `3041b1f`.
+- PR #54 (#53, 23/11): 13/13 check pass, merge vào `develop` ở `7b0523d`.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
@@ -102,15 +103,16 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Thêm tiêu chí về im lặng vào #51: `may_contain_speech` (`services/ai/audio.py`) chặn WAV 16-bit im lặng, chỉ có ồn đều hoặc quá ngắn trước khi gọi Gemini; `transcribe` trả chuỗi rỗng (spec: `STT_EMPTY`). Định dạng khác (webm...) và tiếng ồn to, không đều vẫn tới Gemini.
   - Endpoint demo `POST /api/v1/dev/ai/speak` và `/turn` chỉ đăng ký khi `FASTAPI_ENV=development`; không thuộc API spec.
 
-- Issue #53 (nhánh `feature/53-vieneu-tts`, PR đang mở): thử VieNeu-TTS cho demo Live. Không đổi quyết định Gemini cho TTS.
-  - `AI_TTS_PROVIDER` (`gemini` mặc định / `vieneu`), `VIENEU_URL`, `VIENEU_VOICE` (mặc định "Hải Đăng"); chỉ có tác dụng khi `AI_PROVIDER=gemini`. `VieNeuAIService` (`services/ai/vieneu.py`) chỉ thay TTS, việc khác chuyển cho Gemini. Giới hạn 8 giây / thử lại 1; lỗi thì hiện chữ, không tự chuyển sang Gemini.
-  - `compose.vieneu.yml` (chỉ cho development, cần GPU NVIDIA): dùng file ở `D:/App/VieNeu` (`VIENEU_HOME`), không tải gì, mạng không có internet, không khởi động nếu sai phiên bản model hoặc gói `vieneu`. Các gói khác trong venv chưa có lock file. Không đụng `compose.yml`.
+- Issue #53 (nhánh `feature/53-vieneu-tts`, PR #54, merge vào `develop` 23/11 ở `7b0523d`): thử VieNeu-TTS cho demo Live.
+- Issue #55 (nhánh `feature/55-vieneu-main-tts`, PR đang mở): **người dùng chốt 23/11 dùng VieNeu-TTS làm TTS chính**, thay "Gemini cho TTS" ở kiến trúc v2. Gemini vẫn làm STT, câu hỏi, chấm điểm.
+  - `AI_TTS_PROVIDER` (`vieneu` mặc định từ #55 / `gemini`; đổi xong phải khởi động lại backend), `VIENEU_URL`, `VIENEU_VOICE` (mặc định "Hải Đăng"); chỉ có tác dụng khi `AI_PROVIDER=gemini`. `VieNeuAIService` (`services/ai/vieneu.py`) chỉ thay TTS, việc khác chuyển cho Gemini. Giới hạn 8 giây / thử lại 1, riêng lỗi không kết nối được thì không thử lại; lỗi thì hiện chữ, không tự chuyển sang Gemini.
+  - `compose.vieneu.yml` (cần GPU NVIDIA) là file thêm vào `compose.yml`, `compose.override.yml`; backend nối hai mạng, không cần `docker network connect`. Không có file này thì phần còn lại vẫn chạy. Dùng file ở `D:/App/VieNeu` (`VIENEU_HOME`), không tải gì, mạng không có internet, không khởi động nếu sai phiên bản model hoặc sai bất kỳ gói nào trong 102 gói ở `scripts/vieneu_requirements.txt` (ghim phiên bản, chưa ghim mã băm).
   - `scripts/vieneu_server.py`: máy chủ nhỏ tự viết, tạo cả câu một lần và gộp các yêu cầu đến cùng lúc. Máy chủ có sẵn của VieNeu phát theo thời gian thực nên chậm hơn (1,1–3,6 giây mỗi câu).
 
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
-- PR #52 (#51) đã merge. Spike TTS mã nguồn mở (#53) chờ merge, rồi M1 Auth and roles.
+- PR #52 (#51) và #54 (#53) đã merge. VieNeu-TTS làm TTS chính (#55) chờ merge, rồi M1 Auth and roles.
 
 ### 4.3 Đã kiểm tra
 
@@ -141,21 +143,25 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - GPU Intel bận khi mở trang Live là do Chrome vẽ màn hình; VieNeu chỉ dùng GPU NVIDIA.
   - Lượt chạy của agent gặp Gemini 429 một lần ở bước hỏi thêm; buổi phỏng vấn vẫn xong nhờ phương án dự phòng.
 
+- Nhánh `feature/55-vieneu-main-tts` (23/11, trong Docker như #10): `pytest tests/` 140 passed, coverage tổng 96%, `services/ai/*` 100%; `scripts/lint.sh`, `mypy app tests`, `typos` 1.51.1 sạch. Không sửa frontend.
+- Chạy thật qua Compose (23/11, project tạm `aoi55`, đã xóa DB và backend tạm; backend dùng image uv thay cho image build, key Gemini giả): backend nhận đủ ba biến TTS và gọi được VieNeu; danh sách gói sai thì VieNeu không khởi động, CRLF thì vẫn nhận. Khởi động 81 giây; một câu 0,3–1,3 giây (10/10); 5 câu cùng lúc 1,2–1,6 giây; 12 câu 1,3–2,6 giây (12/12); VieNeu tắt 3,8–4,0 giây, gọi một lần.
+
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
-- Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
+- Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
 - Đã có bảng DB v0.2 (#8) và lớp AI services (#10) nhưng chưa có API nghiệp vụ, phân quyền hay tác vụ nền.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
-- #53: chưa thử vòng Live bằng mic thật (người dùng ở chỗ đông người, dùng câu trả lời mẫu); chưa đánh giá riêng cách đọc từ tiếng Anh; chưa chạy trên máy chủ có GPU khác.
+- #55: người dùng báo ổn và cho mở PR (23/11), nhưng log backend demo không có lượt phỏng vấn nào nên **vòng Live bằng mic thật với VieNeu chưa có số liệu**. Chưa thử: cài lại môi trường VieNeu trên máy khác, Traefik khi backend ở hai mạng (chưa có image), `docker compose up` đầy đủ với image backend build, máy chủ có GPU khác; chưa đánh giá riêng cách đọc từ tiếng Anh.
 - STT tiếng Việt thật còn nghe sai thuật ngữ. Hỏi thêm chạy đủ 2 lần ở mọi câu gốc, kể cả khi trả lời "chưa biết".
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. Sau khi PR của #53 merge thì sang M1.
-- **Chọn nhà cung cấp TTS (người dùng quyết định, chưa chốt):** agent đề xuất giữ Gemini mặc định tới khi biết máy chủ thật có GPU NVIDIA không; có thì dùng VieNeu-TTS, không thì giữ Gemini (gói trả phí) hoặc tạo sẵn audio câu hỏi ngân hàng. Dùng VieNeu thật khác quyết định "Gemini cho TTS" ở kiến trúc v2, phải ghi lại khi chốt.
-- Đề xuất issue, chưa tạo: gửi kèm câu hỏi làm ngữ cảnh cho STT; giảm hỏi thêm khi ứng viên nói không biết; tạo sẵn TTS cho câu hỏi ngân hàng; phát âm thanh dần trong trình duyệt; không thử lại khi không kết nối được VieNeu (giảm khoảng một nửa 8,3 giây); giảm vẽ lại liên tục của `VoiceOrb` khi đang chờ.
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. Sau khi PR của #55 merge thì sang M1.
+- Máy chủ thật chưa biết có GPU NVIDIA không (#55 để ngoài phạm vi). Không có GPU thì ứng viên chỉ thấy chữ, trừ khi đặt `AI_TTS_PROVIDER=gemini` (gói trả phí).
+- Sơ đồ còn ghi Gemini cho TTS, chưa sửa: `aoi-spec-v2/AOI-system-architecture-mvp-v2.drawio` (ô "Gemini"), `docs/AOI-system-architecture-mvp.drawio` (ô "Gemini API").
+- Đề xuất issue, chưa tạo: gửi kèm câu hỏi làm ngữ cảnh cho STT; giảm hỏi thêm khi ứng viên nói không biết; tạo sẵn TTS cho câu hỏi ngân hàng; phát âm thanh dần trong trình duyệt; giảm vẽ lại liên tục của `VoiceOrb` khi đang chờ.
 - Trước khi dùng với ứng viên thật: chuyển key sang gói trả phí (quyền riêng tư, hạn mức).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
@@ -169,6 +175,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 
 - **Mới `AOI-use-case-moscow.md`:** MoSCoW cho UC-01..38, căn cứ DB v0.2 và kiến trúc v2. Kết quả: 18 Must, 12 Should, 3 Could, 1 Won't (UC-24 lịch sử kết luận); UC-01, 03, 38 gộp vào UC khác, UC-37 là yêu cầu chung. Mục 5 liệt kê 14 quy tắc trong `business-rules-and-flows.md` bị cắt khỏi MVP (lần ứng tuyển, lý do hủy, lý do kết thúc, sự cố phiên, "Không đủ dữ liệu", lịch sử kết luận...).
 - **`uc-description.md`:** thêm cột MoSCoW; viết lại mô tả 28 UC cho khớp MVP (tên UC và cột Quan hệ giữ nguyên). Sơ đồ `AOI-use-cases.drawio` chưa cập nhật theo.
+- **23/11 (#55):** `AOI-architecture-mvp-v2-details.md` (AI services, mục 6, bước lượt, triển khai ba container) và `AOI-api-spec-v0.1.md` (dòng lỗi 502) đã ghi VieNeu-TTS; chưa commit vì repo tài liệu chỉ để local.
 - **`AOI-architecture-mvp-v2-details.md`:** viết lại theo nhãn sơ đồ v2 và DB v0.2: `interview_turns` là checkpoint, trạng thái đánh giá trong `evaluations`, bỏ trạng thái "tạm dừng phiên", CV lưu trên volume của container backend.
 - **`AOI-system-architecture-mvp-v2.drawio`:** thêm mũi tên Business APIs → AI services (cho UC-09). Đã kiểm tra XML hợp lệ, chưa mở bằng draw.io.
 - Quy tắc thời gian: theo DB v0.2, đã bắt đầu trong khung giờ thì được làm đủ thời lượng (khác `business-rules-and-flows.md` mục 9).
@@ -179,7 +186,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 ## 5. Môi trường máy hiện tại
 
 - Bun có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có. uv chưa có. Chưa cài Zizmor.
-- Đang chạy cho #53 (23/11), dọn khi xong: container `aoi53-api` (127.0.0.1:8000, mount `.env` chỉ đọc, `AI_TTS_PROVIDER=vieneu`), `aoi-vieneu-vieneu-1` và mạng `aoi-vieneu`, dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`.
+- Đang chạy cho #55 (23/11), dọn khi xong: container `aoi55-api` (127.0.0.1:8000, mount `.env` chỉ đọc), `aoi55-vieneu-1` và mạng `aoi55_vieneu`, dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`. Đã dừng, chưa xóa: `aoi53-api`, `aoi-vieneu-vieneu-1`, mạng `aoi-vieneu`.
 - File VieNeu ở `D:/App/VieNeu` (`gpu-venv` 7,4 GB, `cpu-venv` 0,9 GB, `hf` 1,1 GB, script đo `test.py`, `e2e.py`). Đĩa Docker đã chuyển sang `D:\App\Docker` (23/11). **Không tải thêm gì vào ổ C** (người dùng yêu cầu 23/11); dùng `D:/App`.
 - Docker Desktop được bật 22/11 để chạy kiểm tra #10. Còn hai volume cache `aoi10-venv`, `aoi10-uvcache` (venv và cache của uv), xóa được bất cứ lúc nào; container và mạng tạm đã xóa.
 - `.env` của checkout chính có `AI_PROVIDER=gemini` và `GEMINI_API_KEY` (gói miễn phí, người dùng tự thêm 22/11), cùng `VBEE_APP_ID`, `VBEE_TOKEN` (23/11, chỉ để thử; token không ghi ngày hết hạn, người dùng nên xóa app trên Vbee nếu không dùng). Agent không in hay chép giá trị. Chạy pytest local với file này thì test `test_tests_run_with_the_fake_provider` sẽ fail; khi test local đặt `AI_PROVIDER=fake`. CI không bị ảnh hưởng vì dùng `.env.example`.

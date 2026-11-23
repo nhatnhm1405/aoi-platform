@@ -1,4 +1,4 @@
-"""Small speech service for compose.vieneu.yml (issue #53, development only).
+"""Small speech service for compose.vieneu.yml.
 
 Runs inside the VieNeu container, not in the backend. Same request as the
 project's own server (`POST /v1/audio/speech`), but it generates the whole

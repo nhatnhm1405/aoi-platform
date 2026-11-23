@@ -65,6 +65,9 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       AI_PROVIDER: ${AI_PROVIDER:-fake}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_TTS_PROVIDER: ${AI_TTS_PROVIDER:-vieneu}
+      VIENEU_URL: ${VIENEU_URL:-http://vieneu:8000}
+      VIENEU_VOICE: ${VIENEU_VOICE:-Hải Đăng}
 
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]

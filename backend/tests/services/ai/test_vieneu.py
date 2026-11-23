@@ -75,8 +75,8 @@ def test_speech_is_pcm_wrapped_in_wav() -> None:
     [
         httpx.Response(429),
         httpx.Response(503),
-        httpx.ConnectError("service is off"),
         httpx.ReadTimeout("too slow"),
+        httpx.RemoteProtocolError("connection lost"),
     ],
 )
 def test_transient_failure_is_retried_once(
@@ -89,12 +89,25 @@ def test_transient_failure_is_retried_once(
     assert sleeps == [0.5]
 
 
-def test_service_off_is_unavailable_after_retries() -> None:
-    handler, bodies = _answers(*[httpx.ConnectError("service is off")] * 2)
+def test_repeated_failure_is_unavailable_after_the_retry() -> None:
+    handler, bodies = _answers(*[httpx.Response(503)] * 2)
     service, _ = _service(handler)
     with pytest.raises(AIUnavailableError):
         service.synthesize_speech("Hello?")
     assert len(bodies) == 2
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [httpx.ConnectError("service is off"), httpx.ConnectTimeout("no answer")],
+)
+def test_service_off_is_not_retried(failure: Exception) -> None:
+    handler, bodies = _answers(failure)
+    service, sleeps = _service(handler)
+    with pytest.raises(AIUnavailableError):
+        service.synthesize_speech("Hello?")
+    assert len(bodies) == 1
+    assert sleeps == []
 
 
 def test_unknown_voice_is_not_retried() -> None:
@@ -164,15 +177,16 @@ def _gemini_settings(**update: Any) -> Any:
     )
 
 
-def test_gemini_speaks_by_default() -> None:
-    assert type(settings).model_fields["AI_TTS_PROVIDER"].default == "gemini"
+def test_gemini_speaks_when_chosen() -> None:
     service = build_ai_service(_gemini_settings())
     assert isinstance(service, GeminiAIService)
     assert service.tts_provider == "gemini"
 
 
-def test_vieneu_speaks_when_chosen() -> None:
-    service = build_ai_service(_gemini_settings(AI_TTS_PROVIDER="vieneu"))
+def test_vieneu_speaks_by_default() -> None:
+    default = type(settings).model_fields["AI_TTS_PROVIDER"].default
+    assert default == "vieneu"
+    service = build_ai_service(_gemini_settings(AI_TTS_PROVIDER=default))
     assert isinstance(service, VieNeuAIService)
     assert service.tts_provider == "vieneu"
 

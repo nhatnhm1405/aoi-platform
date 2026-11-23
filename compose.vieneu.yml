@@ -1,6 +1,6 @@
-# VieNeu-TTS for the Live demo (issue #53). Development only, needs an NVIDIA GPU.
-# Usage and setup: "VieNeu-TTS" in backend/README.md.
-name: aoi-vieneu
+# Adds VieNeu-TTS, which reads the questions aloud, to compose.yml. Needs an NVIDIA
+# GPU, so it is a separate file: without it the rest still starts and the questions
+# are shown as text. Usage and setup: "VieNeu-TTS" in backend/README.md.
 
 services:
   vieneu:
@@ -15,7 +15,9 @@ services:
         check pnnbao-ump--VieNeu-TTS-v3-Turbo 61b85e3d937fbbacb387714180e8182823512523
         check OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano 6aa02b01e445cc585582cf0ba480bc3ea6c8dd68
         check OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano-ONNX ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae
-        [ -d /venv/lib/python3.12/site-packages/vieneu-3.8.5.dist-info ] || { echo "vieneu 3.8.5 not found"; exit 1; }
+        tr -d '\r' < /requirements.txt | LC_ALL=C sort > /tmp/expected
+        /venv/bin/python -m pip --disable-pip-version-check freeze --all | LC_ALL=C sort > /tmp/installed
+        diff /tmp/expected /tmp/installed || { echo "unexpected packages"; exit 1; }
         exec /venv/bin/python /server.py
     environment:
       HF_HOME: /hf
@@ -28,6 +30,7 @@ services:
       - ${VIENEU_HOME:-D:/App/VieNeu}/gpu-venv:/venv:ro
       - ${VIENEU_HOME:-D:/App/VieNeu}/hf:/hf:ro
       - ./scripts/vieneu_server.py:/server.py:ro
+      - ./scripts/vieneu_requirements.txt:/requirements.txt:ro
     gpus: all
     networks:
       - vieneu
@@ -38,7 +41,14 @@ services:
       retries: 3
       start_period: 180s
 
+  backend:
+    networks:
+      - default
+      - vieneu
+    labels:
+      # The backend is on two networks, the proxy only on this one
+      - traefik.docker.network=${COMPOSE_PROJECT_NAME}_default
+
 networks:
   vieneu:
-    name: aoi-vieneu
     internal: true
