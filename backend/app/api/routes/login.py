@@ -8,8 +8,9 @@ from app.api.deps import (
     AuthServiceDep,
     CurrentUser,
     UserServiceDep,
-    get_current_active_superuser,
+    require_role,
 )
+from app.models import UserRole
 from app.schemas.auth import NewPassword, Token
 from app.schemas.common import Message
 from app.schemas.user import UserPublic
@@ -75,7 +76,7 @@ def reset_password(auth_service: AuthServiceDep, body: NewPassword) -> Message:
 
 @router.post(
     "/password-recovery-html-content/{email}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(require_role(UserRole.admin))],
     response_class=HTMLResponse,
 )
 def recover_password_html_content(email: str, user_service: UserServiceDep) -> Any:

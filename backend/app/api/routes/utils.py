@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Response
 from pydantic.networks import EmailStr
 
-from app.api.deps import HealthServiceDep, get_current_active_superuser
+from app.api.deps import HealthServiceDep, require_role
+from app.models import UserRole
 from app.schemas.common import Message
 from app.schemas.health import HealthStatus
 from app.utils import generate_test_email, send_email
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/utils", tags=["utils"])
 
 @router.post(
     "/test-email/",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(require_role(UserRole.admin))],
     status_code=201,
 )
 def test_email(email_to: EmailStr) -> Message:
