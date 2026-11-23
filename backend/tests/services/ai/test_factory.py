@@ -44,7 +44,11 @@ def test_gemini_requires_api_key() -> None:
 
 def test_gemini_provider_is_built_from_settings() -> None:
     config = settings.model_copy(
-        update={"AI_PROVIDER": "gemini", "GEMINI_API_KEY": SecretStr("test-key")}
+        update={
+            "AI_PROVIDER": "gemini",
+            "AI_TTS_PROVIDER": "gemini",
+            "GEMINI_API_KEY": SecretStr("test-key"),
+        }
     )
     assert isinstance(build_ai_service(config), GeminiAIService)
 

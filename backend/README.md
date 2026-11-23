@@ -53,18 +53,28 @@ The health check (`GET /api/v1/utils/health-check/`) runs `SELECT 1` through `Sy
 
 `AI_PROVIDER` picks the implementation: `fake` (default) answers instantly and offline, and is what all tests use; `gemini` needs `GEMINI_API_KEY` in your local `.env`. The key stays in the backend and is never returned to the browser. Timeouts and retries are set per operation (`AI_STT_*`, `AI_QUESTION_*` for rephrasing and follow-ups, `AI_TTS_*`, and `AI_TIMEOUT_SECONDS` / `AI_MAX_RETRIES` for the rest). WAV audio without speech is never sent: `transcribe` returns an empty text, because the model invents words for silence; the model names and the single TTS voice are `GEMINI_*` settings in `core/config.py`. Each Gemini call logs its latency and token counts (never the prompt or answer).
 
-#### VieNeu-TTS (spike, development only)
+#### VieNeu-TTS
 
-`AI_TTS_PROVIDER=vieneu` (with `AI_PROVIDER=gemini`) sends speech to a local [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) service instead of Gemini; speech to text and questions stay on Gemini. It needs an NVIDIA GPU and Docker. When the service fails or is off, the question is shown as text, with no switch back to Gemini.
+With `AI_PROVIDER=gemini`, questions are read aloud by a [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) service on our own machine (issue #55); speech to text, questions and evaluation stay on Gemini. It needs an NVIDIA GPU with about 2 GB of free memory, and Docker. When the service fails or is off, the question is shown as text: there is no switch back to Gemini, and a service that cannot be reached is not tried again. To let Gemini speak instead, set `AI_TTS_PROVIDER=gemini` and restart the backend.
 
-`VIENEU_HOME` (default `D:/App/VieNeu`) must hold `gpu-venv/` (a Linux Python 3.12 venv with `vieneu[cuda]==3.8.5` and `transformers==4.57.6`) and `hf/` (the Hugging Face cache). `compose.vieneu.yml` checks these versions, downloads nothing, and puts the service on a network without internet:
+`compose.vieneu.yml` adds the service to the normal stack. Without that file everything else starts as before:
 
 ```console
-$ docker compose -f compose.vieneu.yml up -d --wait
-$ docker network connect aoi-vieneu <backend container>
+$ docker compose -f compose.yml -f compose.override.yml -f compose.vieneu.yml up -d --wait
 ```
 
-The service runs `scripts/vieneu_server.py` and takes about 85 s to start. The backend reaches it at `VIENEU_URL` (default `http://vieneu:8000`) and asks for `VIENEU_VOICE`.
+The service runs `scripts/vieneu_server.py`, takes about 85 s to start, and is on a network without internet. The backend reaches it at `VIENEU_URL` (default `http://vieneu:8000`) and asks for the voice `VIENEU_VOICE`.
+
+`VIENEU_HOME` (default `D:/App/VieNeu`) must hold `gpu-venv/` (7.4 GB, the Python packages) and `hf/` (1.1 GB, the models). Nothing is downloaded at start, and the service refuses to start when a package differs from `scripts/vieneu_requirements.txt` or a model from the revisions in `compose.vieneu.yml`. The easiest way to set up another machine is to copy both folders. To rebuild them instead (not tried yet: versions are pinned, file hashes are not), with the image named in `compose.vieneu.yml`:
+
+```console
+$ docker run --rm -it -v "$VIENEU_HOME/gpu-venv:/venv" -v "$VIENEU_HOME/hf:/hf" -v ./scripts/vieneu_requirements.txt:/requirements.txt:ro -e HF_HOME=/hf <image> bash
+# python -m venv /venv && /venv/bin/pip install -r /requirements.txt
+# get() { /venv/bin/hf download "$1/$2" --revision "$3" && mkdir -p "/hf/hub/models--$1--$2/refs" && printf %s "$3" > "/hf/hub/models--$1--$2/refs/main"; }
+# get pnnbao-ump VieNeu-TTS-v3-Turbo 61b85e3d937fbbacb387714180e8182823512523
+# get OpenMOSS-Team MOSS-Audio-Tokenizer-Nano 6aa02b01e445cc585582cf0ba480bc3ea6c8dd68
+# get OpenMOSS-Team MOSS-Audio-Tokenizer-Nano-ONNX ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae
+```
 
 ## VS Code
 

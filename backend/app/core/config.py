@@ -83,9 +83,9 @@ class Settings(BaseSettings):
     GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
     # One default voice for the MVP (no voice selection).
     GEMINI_TTS_VOICE: str = "Kore"
-    # Who speaks when AI_PROVIDER=gemini. "vieneu" is the spike of issue #53 and
-    # needs the local service of compose.vieneu.yml.
-    AI_TTS_PROVIDER: Literal["gemini", "vieneu"] = "gemini"
+    # Who speaks when AI_PROVIDER=gemini. "vieneu" needs the service of
+    # compose.vieneu.yml.
+    AI_TTS_PROVIDER: Literal["gemini", "vieneu"] = "vieneu"
     VIENEU_URL: str = "http://vieneu:8000"
     VIENEU_VOICE: str = "Hải Đăng"
 

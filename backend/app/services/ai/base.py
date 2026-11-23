@@ -3,7 +3,7 @@
 Interview flow, evaluation and business APIs depend on `AIService`, never on
 a provider SDK. Implementations: `FakeAIService` (default, used by tests) and
 `GeminiAIService`, picked with `AI_PROVIDER`; `VieNeuAIService` replaces the speech
-of Gemini when `AI_TTS_PROVIDER=vieneu`.
+of Gemini unless `AI_TTS_PROVIDER=gemini`.
 """
 
 from abc import ABC, abstractmethod
