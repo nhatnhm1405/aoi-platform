@@ -1,0 +1,44 @@
+# VieNeu-TTS for the Live demo (issue #53). Development only, needs an NVIDIA GPU.
+# Usage and setup: "VieNeu-TTS" in backend/README.md.
+name: aoi-vieneu
+
+services:
+  vieneu:
+    # python:3.12-slim
+    image: python@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+    # Refuse to start with any other package or model version.
+    command:
+      - sh
+      - -ec
+      - |
+        check() { [ "$$(cat "/hf/hub/models--$$1/refs/main")" = "$$2" ] || { echo "unexpected version of $$1"; exit 1; }; }
+        check pnnbao-ump--VieNeu-TTS-v3-Turbo 61b85e3d937fbbacb387714180e8182823512523
+        check OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano 6aa02b01e445cc585582cf0ba480bc3ea6c8dd68
+        check OpenMOSS-Team--MOSS-Audio-Tokenizer-Nano-ONNX ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae
+        [ -d /venv/lib/python3.12/site-packages/vieneu-3.8.5.dist-info ] || { echo "vieneu 3.8.5 not found"; exit 1; }
+        exec /venv/bin/python /server.py
+    environment:
+      HF_HOME: /hf
+      # Only the files already downloaded; the network has no internet either.
+      HF_HUB_OFFLINE: 1
+      TRANSFORMERS_OFFLINE: 1
+      PYTHONDONTWRITEBYTECODE: 1
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - ${VIENEU_HOME:-D:/App/VieNeu}/gpu-venv:/venv:ro
+      - ${VIENEU_HOME:-D:/App/VieNeu}/hf:/hf:ro
+      - ./scripts/vieneu_server.py:/server.py:ro
+    gpus: all
+    networks:
+      - vieneu
+    healthcheck:
+      test: ["CMD", "/venv/bin/python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+networks:
+  vieneu:
+    name: aoi-vieneu
+    internal: true

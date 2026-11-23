@@ -353,12 +353,24 @@ function LiveInterview({ switcher }: { switcher: ReactNode }) {
             phase={phase}
             busy={phase === "speaking" || phase === "thinking"}
             answerTime={answerTime}
-            reviewText={`Answer recorded (${formatTime(live.recordedSeconds)}). Submit to transcribe it.`}
+            reviewText={
+              live.sampleText ??
+              `Answer recorded (${formatTime(live.recordedSeconds)}). Submit to transcribe it.`
+            }
             onRecord={() => void live.record()}
             onStop={live.stop}
             onRetry={live.retry}
             onSubmit={() => void live.submit()}
           />
+        )}
+        {phase === "listening" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void live.prepareSample()}
+          >
+            Use sample answer
+          </Button>
         )}
         {live.message && (
           <p className="text-center text-sm text-destructive">{live.message}</p>

@@ -92,6 +92,7 @@ def test_speak_returns_wav_and_timing(client: TestClient, use_ai: Any) -> None:
         assert wav.getnframes() > 0
     assert body["timing"]["step"] == "synthesize_speech"
     assert body["timing"]["ok"] is True
+    assert body["tts_provider"] == "fake"
 
 
 def test_speak_failure_keeps_text_only(client: TestClient, use_ai: Any) -> None:

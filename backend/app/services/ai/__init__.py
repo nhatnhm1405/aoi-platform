@@ -1,4 +1,4 @@
-"""AI services: the only layer that calls an AI provider (Gemini).
+"""AI services: the only layer that calls an AI provider.
 
 Other services depend on `AIService` and catch `AIUnavailableError` /
 `AIInvalidResponseError`; they never import a provider SDK.

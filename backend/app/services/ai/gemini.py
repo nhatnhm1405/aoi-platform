@@ -101,6 +101,8 @@ def _is_retryable(exc: Exception) -> bool:
 
 
 class GeminiAIService(AIService):
+    tts_provider = "gemini"
+
     def __init__(
         self,
         client: genai.Client,

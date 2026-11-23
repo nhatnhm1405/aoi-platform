@@ -29,6 +29,8 @@ class DemoSpeechResult(SQLModel):
     # None when TTS failed: the page then shows the question as text only.
     audio_base64: str | None
     mime_type: str | None
+    # Who was asked to speak: "gemini", "vieneu" or "fake".
+    tts_provider: str
     timing: StepTiming
 
 

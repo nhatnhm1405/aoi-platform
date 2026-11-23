@@ -2,7 +2,8 @@
 
 Interview flow, evaluation and business APIs depend on `AIService`, never on
 a provider SDK. Implementations: `FakeAIService` (default, used by tests) and
-`GeminiAIService`. Pick one with the `AI_PROVIDER` setting.
+`GeminiAIService`, picked with `AI_PROVIDER`; `VieNeuAIService` replaces the speech
+of Gemini when `AI_TTS_PROVIDER=vieneu`.
 """
 
 from abc import ABC, abstractmethod
@@ -29,6 +30,9 @@ class AIInvalidResponseError(AIError):
 
 
 class AIService(ABC):
+    # Who produces the speech, shown by the development demo.
+    tts_provider: str
+
     @abstractmethod
     def transcribe(self, audio: bytes, mime_type: str) -> str:
         """Speech to text. Returns the stripped transcript, `""` if no speech."""

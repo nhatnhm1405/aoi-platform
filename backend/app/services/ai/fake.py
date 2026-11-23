@@ -23,6 +23,8 @@ class FakeAIService(AIService):
     per base question (useful when testing the interview flow).
     """
 
+    tts_provider = "fake"
+
     def __init__(self, follow_up_question: str | None = None) -> None:
         self.follow_up_question = follow_up_question
 

@@ -64,7 +64,9 @@ export function TimingTable({ rows }: { rows: TimingRow[] }) {
                         key={step.step}
                         className={cn(!step.ok && "text-destructive")}
                       >
-                        {stepNames[step.step] ?? step.step} {seconds(step.ms)}
+                        {stepNames[step.step] ?? step.step}
+                        {row.ttsProvider ? ` (${row.ttsProvider})` : ""}{" "}
+                        {seconds(step.ms)}
                         {step.error ? ` · ${step.error}` : ""}
                       </span>
                     ))}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { DevAiService, type StepTiming } from "@/client"
-import { liveQuestions, MAX_FOLLOW_UPS } from "./mock"
+import { liveQuestions, liveSampleAnswers, MAX_FOLLOW_UPS } from "./mock"
 import { toWav16k } from "./wav"
 
 /**
@@ -28,6 +28,8 @@ export type TimingRow = {
   steps: StepTiming[]
   // Time spent on the server (AI calls), as reported by the API.
   serverMs?: number
+  // Who was asked to speak, for "tts" rows.
+  ttsProvider?: string
   // Time the person waited in the browser: conversion, upload, server.
   waitMs: number
   // From pressing Submit to hearing the next question (answer + TTS).
@@ -54,6 +56,8 @@ export function useLiveInterview() {
   const [message, setMessage] = useState<string | null>(null)
   const [rows, setRows] = useState<TimingRow[]>([])
   const [recordedSeconds, setRecordedSeconds] = useState(0)
+  // Text of the sample answer used instead of the microphone, if any.
+  const [sampleText, setSampleText] = useState<string | null>(null)
 
   const followUps = useRef(0)
   const history = useRef<HistoryTurn[]>([])
@@ -91,6 +95,7 @@ export function useLiveInterview() {
           label,
           steps: [data.timing],
           serverMs: data.timing.ms,
+          ttsProvider: data.tts_provider,
           waitMs,
           untilNextQuestionMs:
             answerWaitMs === undefined ? undefined : answerWaitMs + waitMs,
@@ -140,6 +145,7 @@ export function useLiveInterview() {
           track.stop()
         })
         recording.current = new Blob(chunks, { type: media.mimeType })
+        setSampleText(null)
         setRecordedSeconds(
           Math.round((performance.now() - recordStart.current) / 1000),
         )
@@ -155,6 +161,27 @@ export function useLiveInterview() {
   }, [])
 
   const stop = useCallback(() => recorder.current?.stop(), [])
+
+  // A quiet stand-in for the microphone: the sample text is turned into audio
+  // (not played), then submitted and transcribed like a recording.
+  const prepareSample = useCallback(async () => {
+    setMessage(null)
+    setPhase("thinking")
+    const text = liveSampleAnswers[baseIndex][followUps.current]
+    try {
+      const { data } = await DevAiService.aiSpeak({ body: { text } })
+      if (!data.audio_base64) throw new Error("no audio")
+      const audio = await fetch(
+        `data:${data.mime_type};base64,${data.audio_base64}`,
+      )
+      recording.current = await audio.blob()
+      setSampleText(text)
+      setPhase("review")
+    } catch (error) {
+      setMessage(`Sample answer unavailable: ${errorText(error)}`)
+      setPhase("listening")
+    }
+  }, [baseIndex])
 
   const retry = useCallback(() => {
     recording.current = null
@@ -195,7 +222,7 @@ export function useLiveInterview() {
             ? "STT failed: re-record"
             : data.transcript === ""
               ? "No speech heard: re-record"
-              : `${failed ? `${failed.step} failed, fallback used. ` : ""}Heard: ${data.transcript}`,
+              : `${sampleText ? "Sample answer. " : ""}${failed ? `${failed.step} failed, fallback used. ` : ""}Heard: ${data.transcript}`,
       })
 
       if (!data.transcript) {
@@ -242,7 +269,7 @@ export function useLiveInterview() {
       setMessage("The request failed. You can submit again or re-record.")
       setPhase("review")
     }
-  }, [addRow, baseIndex, isFollowUp, question, speak])
+  }, [addRow, baseIndex, isFollowUp, question, sampleText, speak])
 
   return {
     phase,
@@ -252,9 +279,11 @@ export function useLiveInterview() {
     message,
     rows,
     recordedSeconds,
+    sampleText,
     start,
     record,
     stop,
+    prepareSample,
     retry,
     submit,
   }
