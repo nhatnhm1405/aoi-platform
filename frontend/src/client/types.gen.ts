@@ -100,6 +100,10 @@ export type DemoSpeechResult = {
      * Mime Type
      */
     mime_type: string | null;
+    /**
+     * Tts Provider
+     */
+    tts_provider: string;
     timing: StepTiming;
 };
 

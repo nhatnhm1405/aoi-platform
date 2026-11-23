@@ -34,6 +34,31 @@ export const liveQuestions = [
   "Bạn dùng Git khi làm việc nhóm ra sao?",
 ]
 
+// Sample answers for trying Live mode without a microphone: for each bank
+// question, the first answer, then one for each follow-up.
+export const liveSampleAnswers = [
+  [
+    "Em làm một hệ thống đặt lịch khám bằng Spring Boot và PostgreSQL. Em phụ trách API đặt lịch và phần đăng nhập bằng JWT.",
+    "Khó nhất là hai người cùng đặt một giờ khám. Em dùng ràng buộc unique trong cơ sở dữ liệu và báo lỗi cho người đặt sau.",
+    "Nếu làm lại, em sẽ viết thêm test tích hợp và chia service nhỏ hơn.",
+  ],
+  [
+    "Interface mô tả những gì một lớp làm được, còn abstract class có thể có sẵn trạng thái và code dùng chung. Một lớp chỉ kế thừa một abstract class nhưng cài đặt được nhiều interface.",
+    "Em tạo interface cho lớp repository để dùng bản giả khi viết test.",
+    "Từ Java 8, interface có default method, nhưng vẫn không có biến của từng đối tượng.",
+  ],
+  [
+    "Em chia thành controller, service và repository. Controller nhận DTO có kiểm tra dữ liệu, service xử lý nghiệp vụ, còn lỗi được gom vào một lớp xử lý chung.",
+    "Em dùng mã 400 khi dữ liệu sai, 404 khi không tìm thấy và 409 khi bị xung đột.",
+    "Danh sách dài thì em phân trang và giới hạn số bản ghi mỗi trang.",
+  ],
+  [
+    "Mỗi việc em tạo một nhánh riêng từ develop, commit nhỏ, mở pull request và chờ người khác review rồi mới merge.",
+    "Khi có xung đột, em cập nhật develop vào nhánh của mình, sửa từng file rồi chạy lại test.",
+    "Em viết commit theo kiểu conventional commits để dễ xem lại lịch sử.",
+  ],
+]
+
 // Same default as INTERVIEW_MAX_FOLLOW_UPS in the API spec.
 export const MAX_FOLLOW_UPS = 2
 

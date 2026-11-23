@@ -53,6 +53,19 @@ The health check (`GET /api/v1/utils/health-check/`) runs `SELECT 1` through `Sy
 
 `AI_PROVIDER` picks the implementation: `fake` (default) answers instantly and offline, and is what all tests use; `gemini` needs `GEMINI_API_KEY` in your local `.env`. The key stays in the backend and is never returned to the browser. Timeouts and retries are set per operation (`AI_STT_*`, `AI_QUESTION_*` for rephrasing and follow-ups, `AI_TTS_*`, and `AI_TIMEOUT_SECONDS` / `AI_MAX_RETRIES` for the rest). WAV audio without speech is never sent: `transcribe` returns an empty text, because the model invents words for silence; the model names and the single TTS voice are `GEMINI_*` settings in `core/config.py`. Each Gemini call logs its latency and token counts (never the prompt or answer).
 
+#### VieNeu-TTS (spike, development only)
+
+`AI_TTS_PROVIDER=vieneu` (with `AI_PROVIDER=gemini`) sends speech to a local [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) service instead of Gemini; speech to text and questions stay on Gemini. It needs an NVIDIA GPU and Docker. When the service fails or is off, the question is shown as text, with no switch back to Gemini.
+
+`VIENEU_HOME` (default `D:/App/VieNeu`) must hold `gpu-venv/` (a Linux Python 3.12 venv with `vieneu[cuda]==3.8.5` and `transformers==4.57.6`) and `hf/` (the Hugging Face cache). `compose.vieneu.yml` checks these versions, downloads nothing, and puts the service on a network without internet:
+
+```console
+$ docker compose -f compose.vieneu.yml up -d --wait
+$ docker network connect aoi-vieneu <backend container>
+```
+
+The service runs `scripts/vieneu_server.py` and takes about 85 s to start. The backend reaches it at `VIENEU_URL` (default `http://vieneu:8000`) and asks for `VIENEU_VOICE`.
+
 ## VS Code
 
 There are already configurations in place to run the backend through the VS Code debugger, so that you can use breakpoints, pause and explore variables, etc.

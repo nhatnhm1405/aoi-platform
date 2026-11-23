@@ -54,6 +54,7 @@ class DevAIDemoService:
         return DemoSpeechResult(
             audio_base64=base64.b64encode(audio.data).decode() if audio else None,
             mime_type=audio.mime_type if audio else None,
+            tts_provider=self.ai.tts_provider,
             timing=timings[0],
         )
 

@@ -41,7 +41,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 | Triển khai | Docker Compose + Traefik; build frontend rồi phục vụ qua FastAPI |
 | Kiểm thử | Pytest backend, Playwright frontend, các workflow CI của upstream |
 | Health check | `GET /api/v1/utils/health-check/` chạy `SELECT 1`; 200 khi DB ổn, 503 khi không kết nối được (từ issue #7) |
-| AI | `backend/app/services/ai/` là chỗ duy nhất gọi Gemini (SDK `google-genai`): STT, TTS, đề xuất/diễn đạt câu hỏi, hỏi thêm, chấm điểm (issue #10). `AI_PROVIDER=fake` mặc định, dùng cho mọi test; `gemini` cần `GEMINI_API_KEY` trong `.env`. Mới chỉ endpoint demo `/dev/ai/*` dùng (chỉ bật ở môi trường development, issue #51) |
+| AI | `backend/app/services/ai/` là chỗ duy nhất gọi AI (Gemini qua SDK `google-genai`; TTS có thể đổi sang VieNeu-TTS chạy tại chỗ bằng `AI_TTS_PROVIDER=vieneu`, chỉ để thử, issue #53): STT, TTS, đề xuất/diễn đạt câu hỏi, hỏi thêm, chấm điểm (issue #10). `AI_PROVIDER=fake` mặc định, dùng cho mọi test; `gemini` cần `GEMINI_API_KEY` trong `.env`. Mới chỉ endpoint demo `/dev/ai/*` dùng (chỉ bật ở môi trường development, issue #51) |
 
 - Backend phân lớp Router (`api/routes/`) – Schema (`schemas/`) – Model (`models/`) – Service (`services/`) – Repository (`repositories/`), DI ở `api/deps.py`; quy ước ở `backend/README.md` (từ issue #7).
 - Giữ SQLModel, không chuyển sang SQLAlchemy trực tiếp (người dùng chốt 16/11/2026, issue #7).
@@ -49,7 +49,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 - Model Gemini mặc định chọn qua spike #10 (22/11/2026): `gemini-3.5-flash-lite` cho STT/LLM, `gemini-3.8-flash-lite-tts` cho TTS, một giọng `Kore`. `gemini-2.5-flash` không dùng được với key mới. Model là setting, đổi được không cần sửa code; số liệu đo ở comment trên issue #10.
 - Giới hạn AI theo từng việc (người dùng duyệt 23/11/2026, issue #51): STT 8 giây / thử lại 1, diễn đạt lại và hỏi thêm 5 giây / 1, TTS 8 giây / 1, chấm điểm và đề xuất câu hỏi 20 giây / 2. Gemini không nhận deadline dưới 10 giây, nên adapter gửi tối thiểu 10 và tự cắt sớm.
 - Câu trả lời WAV không có tiếng nói không được gửi cho AI, vì model bịa chữ khi im lặng; `transcribe` trả chuỗi rỗng (issue #51).
-- TTS vẫn là Gemini theo kiến trúc v2. Vbee đã thử 23/11: gói VIP của người dùng không có Realtime TTS. VieNeu-TTS (mã nguồn mở) mới ở mức tìm hiểu. Đổi nhà cung cấp là quyết định của người dùng và phải ghi lại.
+- TTS vẫn là Gemini theo kiến trúc v2. Vbee đã thử 23/11: gói VIP của người dùng không có Realtime TTS. VieNeu-TTS (mã nguồn mở, giọng Hải Đăng) đã thử 23/11 (issue #53): nhanh hơn Gemini, không có hạn mức, nhưng cần GPU NVIDIA; chưa chốt dùng. Đổi nhà cung cấp là quyết định của người dùng và phải ghi lại.
 - Gói miễn phí của Gemini: Google dùng dữ liệu để cải thiện sản phẩm. Trước khi dùng với ứng viên thật phải chuyển sang gói trả phí (đề xuất từ spike, chưa có quyết định về thời điểm).
 - Không thêm `requirements.txt` hay đổi package manager chỉ vì đề xuất cũ trước khi dùng template; đánh giá theo cấu trúc thực tế và xin duyệt.
 - Việc đã clone/chưa có diff code không phải bằng chứng app, database hoặc test chạy thành công.
@@ -91,7 +91,7 @@ Task ban đầu “Backend Project Initialization” đã hoàn tất trên nề
 4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
 5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) ở PR #52, đang chờ merge (23/11); merge xong thì hết M0. Việc tiếp theo đi theo issue trên GitHub: xem thử TTS mã nguồn mở (handoff mục 4.5), rồi M1 Auth and roles. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) ở PR đang chờ merge. Việc tiếp theo đi theo issue trên GitHub: M1 Auth and roles. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 
@@ -101,7 +101,7 @@ Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), l�
 - Đổi logo/favicon và tên template trong README, tài liệu dev/deploy, `.vscode/launch.json` (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
 - Bổ sung phân quyền, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
 - Gọi Gemini hoặc Vbee thật (tốn hạn mức, gửi dữ liệu ra ngoài) ngoài phạm vi đã duyệt; không in, chép hay commit giá trị `GEMINI_API_KEY`, `VBEE_APP_ID`, `VBEE_TOKEN`.
-- Tải hoặc chạy VieNeu-TTS hay model AI chạy tại chỗ khác khi chưa được duyệt.
+- Tải thêm model AI chạy tại chỗ (ngoài VieNeu-TTS đã duyệt trong #53) khi chưa được duyệt; không tải gì vào ổ C, dùng `D:/App`.
 - Tạo thêm file hướng dẫn ở root ngoài `CLAUDE.md` đã duyệt, chép kit vào `.agents/`/`.claude/`, chạy installer, commit/push/merge/tag/deploy.
 
 ## 8. Tiếp tục bằng account hoặc công cụ khác
@@ -124,7 +124,7 @@ Mở root project và gửi:
 
 ## Nhánh chính, deploy và dependency
 
-- Default branch trên GitHub (nhatnhm1405/aoi-platform) là `develop`; local `origin/HEAD` -> `origin/develop` (kiểm tra 22/11/2026). `main` vẫn là nhánh production. Ngày 22/11 không còn PR Dependabot nào mở; ngày 23/11 có PR #52 (#51) đang mở.
+- Default branch trên GitHub (nhatnhm1405/aoi-platform) là `develop`; local `origin/HEAD` -> `origin/develop` (kiểm tra 22/11/2026). `main` vẫn là nhánh production. Ngày 22/11 không còn PR Dependabot nào mở; ngày 23/11 PR #52 (#51) đã merge, PR của #53 đang mở.
 - Mô hình nhánh (người dùng chốt 15/11/2026): `main` (production), `staging`, `develop`, `feature/*` tách từ `develop`, `hotfix/*` tách từ `main`. Không commit trực tiếp lên `main`/`staging`/`develop`. Thứ tự: `develop` -> `staging` -> `main`; chưa chốt dùng PR hay merge trực tiếp. Chi tiết ở `control/rules/git.md`.
 - `develop` và `staging` được tạo từ `main` tại `bd4940c` và đã push lên GitHub ngày 15/11.
 - CI: filter `push` của playwright, test-backend, test-docker-compose, zizmor và filter `pull_request_target` của guard-dependencies gồm `main`, `staging`, `develop`; deploy.yml chỉ có workflow_dispatch. deployment.md ghi cách chạy deploy thủ công.
