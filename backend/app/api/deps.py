@@ -19,6 +19,7 @@ from app.schemas.auth import TokenPayload
 from app.services.ai import AIService
 from app.services.ai.factory import build_ai_service
 from app.services.auth import AuthService
+from app.services.dev_ai_demo import DevAIDemoService
 from app.services.health import HealthService
 from app.services.user import UserService
 
@@ -76,6 +77,13 @@ def get_ai_service() -> AIService:
 
 
 AIServiceDep = Annotated[AIService, Depends(get_ai_service)]
+
+
+def get_dev_ai_demo_service(ai: AIServiceDep) -> DevAIDemoService:
+    return DevAIDemoService(ai)
+
+
+DevAIDemoServiceDep = Annotated[DevAIDemoService, Depends(get_dev_ai_demo_service)]
 
 
 def get_current_user(user_service: UserServiceDep, token: TokenDep) -> User:
