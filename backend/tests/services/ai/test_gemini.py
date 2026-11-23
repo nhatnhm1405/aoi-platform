@@ -12,8 +12,9 @@ from google import genai
 from google.genai import errors, types
 
 from app.schemas.ai import EvaluationCriterion, TurnText
+from app.services.ai.audio import silent_wav
 from app.services.ai.base import AIInvalidResponseError, AIUnavailableError
-from app.services.ai.gemini import GeminiAIService
+from app.services.ai.gemini import CallLimits, GeminiAIService, GeminiLimits
 
 Outcome = types.GenerateContentResponse | Exception
 
@@ -46,7 +47,12 @@ def _service(
         text_model="text-model",
         tts_model="tts-model",
         tts_voice="Kore",
-        max_retries=max_retries,
+        limits=GeminiLimits(
+            stt=CallLimits(8, max_retries),
+            question=CallLimits(5, max_retries),
+            tts=CallLimits(8.5, max_retries),
+            default=CallLimits(20, max_retries),
+        ),
         sleep=sleeps.append,
     )
     return service, client.models, sleeps
@@ -107,6 +113,23 @@ def test_transcribe_empty_audio_does_not_call_gemini() -> None:
     assert models.calls == []
 
 
+def test_transcribe_silence_does_not_call_gemini() -> None:
+    service, models, _ = _service([])
+    assert service.transcribe(silent_wav(1300), "audio/wav") == ""
+    assert models.calls == []
+
+
+@pytest.mark.parametrize("marker", ["<noise>", "[silence]", "(no speech)"])
+def test_transcribe_marker_only_is_empty_transcript(marker: str) -> None:
+    service, _, _ = _service([_text(marker)])
+    assert service.transcribe(b"audio", "audio/webm") == ""
+
+
+def test_transcribe_keeps_brackets_inside_words() -> None:
+    service, _, _ = _service([_text("I use List<String> here")])
+    assert service.transcribe(b"audio", "audio/webm") == "I use List<String> here"
+
+
 def test_transcribe_no_text_is_empty_transcript() -> None:
     service, _, _ = _service([_text(None)])
     assert service.transcribe(b"audio", "audio/webm") == ""
@@ -146,6 +169,21 @@ def test_no_retry_when_max_retries_is_zero() -> None:
     with pytest.raises(AIUnavailableError):
         service.rephrase_question("Q?")
     assert len(models.calls) == 1
+
+
+def test_each_operation_has_its_own_limits() -> None:
+    service, models, _ = _service(
+        [_text("ok"), _text("ok"), _audio(b"mp3", "audio/mpeg"), _text("bad")]
+    )
+    service.transcribe(b"audio", "audio/webm")
+    service.rephrase_question("Q?")
+    service.synthesize_speech("Hello?")
+    with pytest.raises(AIInvalidResponseError):
+        service.suggest_questions("JD", 1)
+    options = [call["config"].http_options for call in models.calls]
+    assert [o.timeout for o in options] == [8000, 5000, 8500, 20000]
+    # Gemini refuses a server deadline under 10 s.
+    assert [o.headers["X-Server-Timeout"] for o in options] == ["10", "10", "10", "20"]
 
 
 # --- text to speech ---

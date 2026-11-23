@@ -26,6 +26,17 @@ export const questions = [
   "Describe how you test a UI component.",
 ]
 
+// Live mode (issue #51): fake Vietnamese bank questions sent to the real AI.
+export const liveQuestions = [
+  "Bạn hãy giới thiệu một dự án Java bạn đã làm và phần việc của bạn trong dự án đó.",
+  "Sự khác nhau giữa interface và abstract class trong Java là gì?",
+  "Bạn thiết kế một API REST bằng Spring Boot như thế nào?",
+  "Bạn dùng Git khi làm việc nhóm ra sao?",
+]
+
+// Same default as INTERVIEW_MAX_FOLLOW_UPS in the API spec.
+export const MAX_FOLLOW_UPS = 2
+
 export const mockTranscript =
   "In my last project I built a dashboard with React and TypeScript. I split the data layer with React Query and kept components small, which made testing much easier."
 

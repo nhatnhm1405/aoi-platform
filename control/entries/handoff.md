@@ -1,17 +1,18 @@
 # AOI — Handoff
 
-Cập nhật: 22/11/2026 (Asia/Saigon).
+Cập nhật: 23/11/2026 (Asia/Saigon).
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
 
-## 1. Trạng thái nhánh (kiểm tra 22/11)
+## 1. Trạng thái nhánh (kiểm tra 23/11)
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `3a217da` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11). Trước Sprint 0 các nhánh setup merge ở local. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
+| `develop` | `cec7964` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10). Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/51-ai-voice-demo` | xem PR #52 | Issue #51, PR #52 vào `develop` **đang mở**, chờ người dùng review và merge. Gồm cả bản cập nhật handoff này. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -32,6 +33,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - `develop` (`151f4b1`, sau merge #47, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, Playwright đều pass.
 - PR #46 (#9): toàn bộ check pass, gồm pre-commit, Test Backend, Docker Compose, Playwright (4 shard), Zizmor.
 - PR #49 (#10, 22/11): 15/15 check pass trên commit cuối `fbc00d2`. Chưa xem CI của `develop` sau merge (`3a217da`).
+- PR #52 (#51, 23/11): lần chạy đầu trên `a2a9f01` mọi check pass trừ pre-commit. Hook `typos` báo nhầm hai từ tiếng Việt trong `Prototype/mock.ts`; đã đổi câu hỏi mẫu. Kết quả lần chạy sau xem trên PR.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
@@ -50,7 +52,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Mock giao diện luồng Candidate vào phỏng vấn, dữ liệu giả, không gọi backend. Mục đích suy ra từ code; phiên làm prototype không để lại handoff.
 - File: `frontend/src/routes/prototype.tsx`, `frontend/src/routes/prototype/{index,join.$token,confirm,check,interview,complete}.tsx`, `frontend/src/components/Prototype/{mock.ts,parts.tsx,VoiceOrb.tsx}`; token màu và keyframes trong `index.css`.
 - Luồng: `/prototype` → `/prototype/join/demo` → `confirm` → `check` → `interview` → `complete`. Token `demo` hợp lệ, `expired` hết hạn, khác là không hợp lệ.
-- Giới hạn: "ghi âm" chỉ là timer, transcript và câu hỏi là giả; state phỏng vấn chỉ trong `useState`, reload ở `interview` quay về câu 1.
+- Từ #51, `interview` có công tắc Mock/Live. Live thu micro thật, gọi `/api/v1/dev/ai/*`, phát TTS thật và hiện bảng thời gian (file `useLiveInterview.ts`, `TimingTable.tsx`, `wav.ts`). Trình duyệt đổi ghi âm sang WAV 16 kHz mono. Không lưu gì; chỉ để đo, bỏ hoặc thay khi làm luồng phỏng vấn thật.
+- Giới hạn của Mock: "ghi âm" chỉ là timer, transcript và câu hỏi là giả; state phỏng vấn chỉ trong `useState`, reload ở `interview` quay về câu 1.
 
 ### 3.3 Đã kiểm tra
 
@@ -88,15 +91,21 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 - Issue #10 (nhánh `feature/10-ai-adapter`, PR #49, người dùng merge vào `develop` 22/11 ở `3a217da`): lớp AI services ở `backend/app/services/ai/`, là chỗ duy nhất gọi Gemini.
   - Interface `AIService` gồm `transcribe` (STT), `synthesize_speech` (TTS), `suggest_questions` (từ JD, UC-09), `rephrase_question`, `decide_follow_up`, `evaluate`. Hai lỗi để service khác bắt: `AIUnavailableError`, `AIInvalidResponseError`. Việc đổi sang mã HTTP 502 (`AI_UNAVAILABLE`, `STT_UNAVAILABLE`, `TTS_UNAVAILABLE`) để cho các issue endpoint.
-  - `GeminiAIService` (SDK `google-genai` 1.75.0): key chỉ từ settings (`SecretStr`); timeout mỗi lần gọi `AI_TIMEOUT_SECONDS` (20); thử lại `AI_MAX_RETRIES` (2) chỉ khi 5xx, 429, lỗi mạng hoặc timeout; LLM trả JSON có kiểm tra cấu trúc; TTS một giọng `Kore`, PCM bọc thành WAV; mỗi lần gọi ghi log độ trễ và số token, không ghi nội dung.
+  - `GeminiAIService` (SDK `google-genai` 1.75.0): key chỉ từ settings (`SecretStr`); timeout và số lần thử lại theo từng việc (#51, xem dưới); thử lại chỉ khi 5xx, 429, lỗi mạng hoặc timeout; LLM trả JSON có kiểm tra cấu trúc; TTS một giọng `Kore`, PCM bọc thành WAV; mỗi lần gọi ghi log độ trễ và số token, không ghi nội dung.
   - Model mặc định chốt sau spike: `gemini-3.5-flash-lite` (STT/LLM), `gemini-3.8-flash-lite-tts` (TTS). `gemini-2.5-flash` trả 404 với key mới.
-  - `FakeAIService` là mặc định (`AI_PROVIDER=fake`), không cần mạng; mọi test dùng bản này. `AIServiceDep` ở `api/deps.py`; chưa endpoint nào dùng.
+  - `FakeAIService` là mặc định (`AI_PROVIDER=fake`), không cần mạng; mọi test dùng bản này. `AIServiceDep` ở `api/deps.py`; mới chỉ endpoint demo của #51 dùng.
   - Cách hiểu "sinh câu hỏi" gồm diễn đạt lại câu gốc và đề xuất câu từ JD (ghi ở mục Deviations của PR).
+
+- Issue #51 (nhánh `feature/51-ai-voice-demo`, PR #52 đang mở): demo giọng nói và giới hạn AI. Quyết định người dùng duyệt 23/11:
+  - Giới hạn mỗi lần gọi: STT 8 giây / thử lại 1 (`AI_STT_*`); diễn đạt lại và hỏi thêm 5 giây / 1 (`AI_QUESTION_*`); TTS 8 giây / 1 (`AI_TTS_*`); chấm điểm và đề xuất câu hỏi 20 giây / 2 (`AI_TIMEOUT_SECONDS`, `AI_MAX_RETRIES`, giữ nguyên).
+  - Gemini từ chối (400) deadline dưới 10 giây và SDK mặc định gửi timeout làm deadline. Adapter gửi `X-Server-Timeout` tối thiểu 10 và tự cắt sớm ở phía mình.
+  - Thêm tiêu chí về im lặng vào #51: `may_contain_speech` (`services/ai/audio.py`) chặn WAV 16-bit im lặng, chỉ có ồn đều hoặc quá ngắn trước khi gọi Gemini; `transcribe` trả chuỗi rỗng (spec: `STT_EMPTY`). Định dạng khác (webm...) và tiếng ồn to, không đều vẫn tới Gemini.
+  - Endpoint demo `POST /api/v1/dev/ai/speak` và `/turn` chỉ đăng ký khi `FASTAPI_ENV=development`; không thuộc API spec.
 
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
-- M0 đã xong code (#7, #8, #9, #10). Tiếp theo: issue con demo giọng nói để đo thực tế (mục 4.5, chưa tạo), rồi M1 Auth and roles.
+- M0 xong khi PR #52 (#51) được merge. Người dùng muốn xem thử TTS mã nguồn mở trước (mục 4.5), rồi M1 Auth and roles.
 
 ### 4.3 Đã kiểm tra
 
@@ -111,26 +120,28 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Độ trễ (đã chạy nóng): diễn đạt lại 0,7–0,9 giây; TTS 2,8–4,2 giây cho khoảng 5,5 giây audio; STT 4,8–9,2 giây cho 10,9 giây audio; quyết định hỏi thêm 1,1–1,2 giây; chấm 5 lượt 1,5 giây; đề xuất 5 câu 3,3 giây. Lần gọi đầu khoảng 8 giây. Một lần "gửi câu trả lời" khoảng 6–11 giây.
   - STT tiếng Việt giống bản gốc 97,8–99,4% (sai thuật ngữ và dấu: "PostgreSQL" → "Postgre", "bảng" → "bằng").
   - Chi phí gói trả phí: một lượt khoảng 0,0013 USD (TTS khoảng 65%), một buổi khoảng 12 lượt cộng chấm điểm khoảng 0,016 USD; từ 01/01/2027 giá TTS gấp đôi, khoảng 0,026 USD mỗi buổi. Gói miễn phí: Google dùng dữ liệu để cải thiện sản phẩm.
+- Nhánh `feature/51-ai-voice-demo` (23/11, trong Docker như #10): `pytest tests/` 124 passed, coverage tổng 96%, `services/ai/*` 100%; `scripts/lint.sh`, `mypy app tests` sạch. Frontend: `tsc`, `biome check` trên file viết tay, `vite build` sạch.
+- Đo #51 (23/11, key gói miễn phí, nội dung giả; đầy đủ ở comment trên issue #51):
+  - Giọng thật tiếng Việt của người dùng (tới 42 giây): gửi câu trả lời 2,8–4,1 giây; TTS 2,5–3,8 giây; tới câu hỏi tiếp 5,2–7,1 giây. STT gần như không tăng theo độ dài.
+  - Giọng máy tiếng Anh: 60 giây 3,9–5,1 giây, 113 giây 4,7–7,0 giây (chưa tính TTS).
+  - Lỗi với giới hạn cũ: mất mạng 1,5 giây; máy chủ không phản hồi 61,6 giây mỗi việc. Lần 18,2 giây là do kết nối treo 15 giây rồi thử lại thành công.
+  - Im lặng: 8/8 đoạn bị Gemini bịa chữ khi chưa có lớp chặn; sau khi có lớp chặn thì không gọi Gemini. Người dùng đã thử micro thật và báo ổn (23/11).
+- Vbee TTS (23/11, chỉ gọi `api.vbee.vn`): mọi lần gọi realtime trả 400 "This feature is not supported in user package". Bảng giá Vbee: gói VIP của người dùng chỉ có Batch TTS; Realtime TTS chỉ ở VIP+ (1 luồng). Chưa thử batch, chưa có audio hay số đo.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM/TTS, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
 - Đã có bảng DB v0.2 (#8) và lớp AI services (#10) nhưng chưa có API nghiệp vụ, phân quyền hay tác vụ nền.
-- Chưa đo với giọng nói thật hay câu trả lời dài (1–2 phút); thời gian STT tăng theo độ dài audio.
-- Timeout và số lần thử lại chưa chốt. Với 20 giây và 2 lần, một lần gọi lỗi có thể chờ khoảng 61 giây; một lần "gửi câu trả lời" (3 lần gọi nối tiếp) khi Gemini trục trặc có thể tới khoảng 130 giây, vượt mức "khoảng 15 giây" của API spec.
+- Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
+- Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
+- STT tiếng Việt thật còn nghe sai thuật ngữ. Hỏi thêm chạy đủ 2 lần ở mọi câu gốc, kể cả khi trả lời "chưa biết".
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0 (#7, #8, #9, #10) đã merge.
-- **Issue con demo giọng nói (người dùng muốn làm 22/11, mới là bản nháp, chưa tạo trên GitHub):** "Spike: AI voice demo to measure real interview latency", nhãn `type:spike`, `area:ai`, `area:frontend`, milestone M0, liên quan #10. Nội dung:
-  - Endpoint demo chỉ bật khi `FASTAPI_ENV=development`: nhận audio, trả transcript, câu hỏi thêm hoặc câu tiếp, và thời gian từng bước.
-  - Trang demo dựa trên `/prototype/interview`: thu micro thật, phát TTS thật, hiện thời gian.
-  - Thử câu trả lời khoảng 10 giây, 1 phút, 2 phút và lúc Gemini lỗi; ghi kết quả lên issue, rồi chốt timeout và số lần thử lại cho từng loại việc.
-  - Ngoài phạm vi: phiên thật, DB, đăng nhập.
-  - Lưu ý: giọng thật gửi lên Gemini gói miễn phí, Google có thể dùng; endpoint demo không có trong API spec.
-  - Còn chờ người dùng duyệt nội dung và mức Priority trên board trước khi tạo.
-- Đề xuất của agent, chưa chốt: timeout và số lần thử lại riêng cho từng loại việc (STT lâu hơn vì phụ thuộc độ dài audio; diễn đạt lại và hỏi thêm ngắn hơn vì có dự phòng dùng câu gốc; chấm điểm chạy nền giữ dài). Con số chốt sau issue con.
+- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. Sau khi PR #52 merge thì M0 xong.
+- **TTS mã nguồn mở VieNeu-TTS (người dùng đề xuất 23/11, mới tìm hiểu, chưa tải hay chạy):** repo `pnnbao97/VieNeu-TTS`, gói `vieneu` 3.8.5, model v3 Turbo, giấy phép Apache-2.0 (codec MOSS và `sea-g2p` đi kèm cũng ghi Apache-2.0); v4 không mở. Có API kiểu OpenAI chạy tại chỗ. Cần đo trên máy này và nghe chất lượng trước. Dùng thật thì khác quyết định "Gemini cho TTS" ở kiến trúc v2, phải được người dùng chốt và ghi lại.
+- Đề xuất issue, chưa tạo: gửi kèm câu hỏi làm ngữ cảnh cho STT; giảm hỏi thêm khi ứng viên nói không biết; tạo sẵn TTS cho câu hỏi ngân hàng.
 - Trước khi dùng với ứng viên thật: chuyển key sang gói trả phí (quyền riêng tư, hạn mức).
 - Mỗi issue một nhánh `feature/<số>-<tên>` từ `develop`, xin duyệt trước khi tạo nhánh và code.
 
@@ -154,14 +165,14 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 ## 5. Môi trường máy hiện tại
 
 - Bun có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có. uv chưa có. Chưa cài Zizmor.
+- Đang chạy cho #51 (23/11), dọn khi xong: container `aoi51-api` (127.0.0.1:8000, mount `.env` chỉ đọc), dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`.
 - Docker Desktop được bật 22/11 để chạy kiểm tra #10. Còn hai volume cache `aoi10-venv`, `aoi10-uvcache` (venv và cache của uv), xóa được bất cứ lúc nào; container và mạng tạm đã xóa.
-- `.env` của checkout chính có `AI_PROVIDER=gemini` và `GEMINI_API_KEY` (gói miễn phí, người dùng tự thêm 22/11; agent không in hay chép giá trị). Chạy pytest local với file này thì test `test_tests_run_with_the_fake_provider` sẽ fail; khi test local đặt `AI_PROVIDER=fake`. CI không bị ảnh hưởng vì dùng `.env.example`.
+- `.env` của checkout chính có `AI_PROVIDER=gemini` và `GEMINI_API_KEY` (gói miễn phí, người dùng tự thêm 22/11), cùng `VBEE_APP_ID`, `VBEE_TOKEN` (23/11, chỉ để thử; token không ghi ngày hết hạn, người dùng nên xóa app trên Vbee nếu không dùng). Agent không in hay chép giá trị. Chạy pytest local với file này thì test `test_tests_run_with_the_fake_provider` sẽ fail; khi test local đặt `AI_PROVIDER=fake`. CI không bị ảnh hưởng vì dùng `.env.example`.
 - `.env`, `frontend/.env` local bị ignore, không nằm trong commit nào. `.env` trong commit đầu tiên chỉ có giá trị mặc định của template.
 - Đã xóa `project/.claude/` (chỉ chứa `launch.json` do phiên frontend tạo, nằm ngoài repo).
 - Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
 - Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
 - Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
-- Kiểm tra 22/11: cổng 5173 không còn tiến trình listen.
 
 ## 6. Dependency (kiểm tra 09/11, chưa làm lại)
 

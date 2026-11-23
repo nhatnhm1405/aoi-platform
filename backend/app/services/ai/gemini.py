@@ -1,8 +1,11 @@
 """Gemini implementation of `AIService`: STT, LLM and TTS through one API key."""
 
 import logging
+import math
+import re
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, Self
 
@@ -21,7 +24,12 @@ from app.schemas.ai import (
     TurnText,
 )
 from app.services.ai import prompts
-from app.services.ai.audio import WAV_MIME_TYPE, pcm_rate_from_mime, pcm_to_wav
+from app.services.ai.audio import (
+    WAV_MIME_TYPE,
+    may_contain_speech,
+    pcm_rate_from_mime,
+    pcm_to_wav,
+)
 from app.services.ai.base import (
     AIInvalidResponseError,
     AIService,
@@ -33,6 +41,27 @@ logger = logging.getLogger(__name__)
 
 RETRY_BASE_DELAY_SECONDS = 0.5
 TOO_MANY_REQUESTS = 429
+# Gemini rejects a shorter server deadline (400), which the SDK would send by
+# default. Shorter timeouts are enforced on our side only.
+MIN_SERVER_TIMEOUT_SECONDS = 10
+# A transcript that is only a marker such as "<noise>" holds no words.
+_MARKER_ONLY = re.compile(r"[<\[(][\w\s]*[>\])]")
+
+
+@dataclass(frozen=True)
+class CallLimits:
+    """Timeout of one attempt and how many times to try again."""
+
+    timeout_seconds: float
+    max_retries: int
+
+
+@dataclass(frozen=True)
+class GeminiLimits:
+    stt: CallLimits
+    question: CallLimits  # rephrasing and follow-up
+    tts: CallLimits
+    default: CallLimits  # evaluation and question suggestion
 
 
 # Structured outputs requested from Gemini (internal, mapped to app schemas).
@@ -79,32 +108,39 @@ class GeminiAIService(AIService):
         text_model: str,
         tts_model: str,
         tts_voice: str,
-        max_retries: int,
+        limits: GeminiLimits,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._client = client
         self._text_model = text_model
         self._tts_model = tts_model
         self._tts_voice = tts_voice
-        self._max_retries = max_retries
+        self._limits = limits
         self._sleep = sleep
 
     @classmethod
     def from_settings(cls, config: Settings) -> Self:
         if config.GEMINI_API_KEY is None:
             raise ValueError("GEMINI_API_KEY is not set")
-        client = genai.Client(
-            api_key=config.GEMINI_API_KEY.get_secret_value(),
-            http_options=types.HttpOptions(
-                timeout=int(config.AI_TIMEOUT_SECONDS * 1000)
-            ),
-        )
+        client = genai.Client(api_key=config.GEMINI_API_KEY.get_secret_value())
         return cls(
             client,
             text_model=config.GEMINI_TEXT_MODEL,
             tts_model=config.GEMINI_TTS_MODEL,
             tts_voice=config.GEMINI_TTS_VOICE,
-            max_retries=config.AI_MAX_RETRIES,
+            limits=GeminiLimits(
+                stt=CallLimits(
+                    config.AI_STT_TIMEOUT_SECONDS, config.AI_STT_MAX_RETRIES
+                ),
+                question=CallLimits(
+                    config.AI_QUESTION_TIMEOUT_SECONDS,
+                    config.AI_QUESTION_MAX_RETRIES,
+                ),
+                tts=CallLimits(
+                    config.AI_TTS_TIMEOUT_SECONDS, config.AI_TTS_MAX_RETRIES
+                ),
+                default=CallLimits(config.AI_TIMEOUT_SECONDS, config.AI_MAX_RETRIES),
+            ),
         )
 
     # --- AIService ---
@@ -112,8 +148,12 @@ class GeminiAIService(AIService):
     def transcribe(self, audio: bytes, mime_type: str) -> str:
         if not audio:
             return ""
+        if not may_contain_speech(audio):
+            logger.info("Gemini transcribe skipped: no speech in %d bytes", len(audio))
+            return ""
         response = self._generate(
             "transcribe",
+            self._limits.stt,
             self._text_model,
             [
                 types.Part.from_bytes(data=audio, mime_type=mime_type),
@@ -123,11 +163,13 @@ class GeminiAIService(AIService):
                 system_instruction=prompts.TRANSCRIBE_SYSTEM, temperature=0
             ),
         )
-        return (response.text or "").strip()
+        text = (response.text or "").strip()
+        return "" if _MARKER_ONLY.fullmatch(text) else text
 
     def synthesize_speech(self, text: str) -> SpeechAudio:
         response = self._generate(
             "synthesize_speech",
+            self._limits.tts,
             self._tts_model,
             text,
             types.GenerateContentConfig(
@@ -157,6 +199,7 @@ class GeminiAIService(AIService):
     ) -> list[SuggestedQuestion]:
         result = self._generate_json(
             "suggest_questions",
+            self._limits.default,
             prompts.SUGGEST_SYSTEM,
             prompts.suggest_user(job_description, count),
             _Questions,
@@ -176,6 +219,7 @@ class GeminiAIService(AIService):
     def rephrase_question(self, question: str) -> str:
         response = self._generate(
             "rephrase_question",
+            self._limits.question,
             self._text_model,
             question,
             types.GenerateContentConfig(
@@ -190,6 +234,7 @@ class GeminiAIService(AIService):
     def decide_follow_up(self, base_question: str, turns: list[TurnText]) -> str | None:
         result = self._generate_json(
             "decide_follow_up",
+            self._limits.question,
             prompts.FOLLOW_UP_SYSTEM,
             prompts.follow_up_user(base_question, turns),
             _FollowUp,
@@ -203,6 +248,7 @@ class GeminiAIService(AIService):
     ) -> EvaluationResult:
         result = self._generate_json(
             "evaluate",
+            self._limits.default,
             prompts.EVALUATE_SYSTEM,
             prompts.evaluate_user(turns, criteria),
             _Evaluation,
@@ -228,6 +274,7 @@ class GeminiAIService(AIService):
     def _generate_json[T: BaseModel](
         self,
         operation: str,
+        limits: CallLimits,
         system_instruction: str,
         contents: str,
         schema: type[T],
@@ -236,6 +283,7 @@ class GeminiAIService(AIService):
     ) -> T:
         response = self._generate(
             operation,
+            limits,
             self._text_model,
             contents,
             types.GenerateContentConfig(
@@ -255,16 +303,24 @@ class GeminiAIService(AIService):
     def _generate(
         self,
         operation: str,
+        limits: CallLimits,
         model: str,
         contents: types.ContentListUnion,
         config: types.GenerateContentConfig,
     ) -> types.GenerateContentResponse:
         """Call Gemini with a limited retry on transient errors.
 
-        The per-request timeout is set on the client (`AI_TIMEOUT_SECONDS`).
+        `limits` bounds each attempt and the number of retries.
         Only usage figures are logged, never prompts, answers or the key.
         """
-        attempts = self._max_retries + 1
+        server_timeout = max(
+            MIN_SERVER_TIMEOUT_SECONDS, math.ceil(limits.timeout_seconds)
+        )
+        config.http_options = types.HttpOptions(
+            timeout=int(limits.timeout_seconds * 1000),
+            headers={"X-Server-Timeout": str(server_timeout)},
+        )
+        attempts = limits.max_retries + 1
         for attempt in range(1, attempts + 1):
             started = time.perf_counter()
             try:

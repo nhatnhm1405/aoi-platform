@@ -5,6 +5,50 @@ export type ClientOptions = {
 };
 
 /**
+ * Body_dev-ai-turn
+ */
+export type Body_dev_ai_turn = {
+    /**
+     * Audio
+     *
+     * Recorded answer (WAV)
+     */
+    audio: Blob | File;
+    /**
+     * Question
+     *
+     * Question the candidate heard
+     */
+    question: string;
+    /**
+     * Base Question
+     *
+     * Bank question of this turn
+     */
+    base_question: string;
+    /**
+     * History
+     *
+     * JSON list of earlier turns of this base question
+     */
+    history?: string;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up?: boolean;
+    /**
+     * Can Follow Up
+     */
+    can_follow_up?: boolean;
+    /**
+     * Next Base Question
+     *
+     * Next bank question; empty when last
+     */
+    next_base_question?: string | null;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -32,6 +76,61 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * DemoSpeechRequest
+ */
+export type DemoSpeechRequest = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * DemoSpeechResult
+ */
+export type DemoSpeechResult = {
+    /**
+     * Audio Base64
+     */
+    audio_base64: string | null;
+    /**
+     * Mime Type
+     */
+    mime_type: string | null;
+    timing: StepTiming;
+};
+
+/**
+ * DemoTurnResult
+ */
+export type DemoTurnResult = {
+    /**
+     * Transcript
+     */
+    transcript: string | null;
+    /**
+     * Next Question
+     */
+    next_question: string | null;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Used Original Question
+     */
+    used_original_question: boolean;
+    /**
+     * Timings
+     */
+    timings: Array<StepTiming>;
+    /**
+     * Total Ms
+     */
+    total_ms: number;
 };
 
 /**
@@ -102,6 +201,28 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * StepTiming
+ */
+export type StepTiming = {
+    /**
+     * Step
+     */
+    step: 'transcribe' | 'decide_follow_up' | 'rephrase_question' | 'synthesize_speech';
+    /**
+     * Ms
+     */
+    ms: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Error
+     */
+    error?: string | null;
 };
 
 /**
@@ -740,3 +861,53 @@ export type privateCreateUserResponses = {
 };
 
 export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+
+export type devAiSpeakData = {
+    body: DemoSpeechRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dev/ai/speak';
+};
+
+export type devAiSpeakErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devAiSpeakError = devAiSpeakErrors[keyof devAiSpeakErrors];
+
+export type devAiSpeakResponses = {
+    /**
+     * Successful Response
+     */
+    200: DemoSpeechResult;
+};
+
+export type devAiSpeakResponse = devAiSpeakResponses[keyof devAiSpeakResponses];
+
+export type devAiTurnData = {
+    body: Body_dev_ai_turn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dev/ai/turn';
+};
+
+export type devAiTurnErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devAiTurnError = devAiTurnErrors[keyof devAiTurnErrors];
+
+export type devAiTurnResponses = {
+    /**
+     * Successful Response
+     */
+    200: DemoTurnResult;
+};
+
+export type devAiTurnResponse = devAiTurnResponses[keyof devAiTurnResponses];

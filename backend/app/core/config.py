@@ -65,6 +65,15 @@ class Settings(BaseSettings):
 
     # AI services (issue #10). "fake" needs no key and is used by all tests.
     AI_PROVIDER: Literal["fake", "gemini"] = "fake"
+    # Limits per attempt, measured in issue #51. A candidate waits for speech to
+    # text, the next question (rephrasing, follow-up) and text to speech.
+    AI_STT_TIMEOUT_SECONDS: float = Field(default=8.0, gt=0)
+    AI_STT_MAX_RETRIES: int = Field(default=1, ge=0, le=5)
+    AI_QUESTION_TIMEOUT_SECONDS: float = Field(default=5.0, gt=0)
+    AI_QUESTION_MAX_RETRIES: int = Field(default=1, ge=0, le=5)
+    AI_TTS_TIMEOUT_SECONDS: float = Field(default=8.0, gt=0)
+    AI_TTS_MAX_RETRIES: int = Field(default=1, ge=0, le=5)
+    # Evaluation and question suggestion.
     AI_TIMEOUT_SECONDS: float = Field(default=20.0, gt=0)
     AI_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
     # Backend only; never returned by any endpoint.

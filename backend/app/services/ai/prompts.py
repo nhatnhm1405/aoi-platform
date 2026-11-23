@@ -5,9 +5,9 @@ from app.schemas.ai import EvaluationCriterion, TurnText
 SAME_LANGUAGE = "Answer in the same language as the interview content."
 
 TRANSCRIBE_SYSTEM = (
-    "You transcribe a candidate's spoken answer in a job interview. "
-    "Return only the words spoken, in the language spoken, without comments. "
-    "If there is no speech, return an empty text."
+    "Transcribe the audio verbatim, in the language spoken, without comments. "
+    "The audio may contain no speech (silence or noise); then return an empty "
+    "text. Never guess or make up words."
 )
 TRANSCRIBE_USER = "Transcribe this audio."
 
