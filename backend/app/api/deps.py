@@ -1,9 +1,9 @@
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from functools import lru_cache
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
@@ -12,7 +12,8 @@ from sqlmodel import Session
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
-from app.models import User
+from app.core.errors import forbidden_role, not_authenticated
+from app.models import User, UserRole
 from app.repositories.system import SystemRepository
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPayload
@@ -24,7 +25,9 @@ from app.services.health import HealthService
 from app.services.user import UserService
 
 reusable_oauth2 = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_STR}/login/access-token"
+    tokenUrl=f"{settings.API_V1_STR}/login/access-token",
+    # A missing token is rejected in `get_current_user`, with our error body.
+    auto_error=False,
 )
 
 
@@ -34,7 +37,7 @@ def get_db() -> Generator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_db)]
-TokenDep = Annotated[str, Depends(reusable_oauth2)]
+TokenDep = Annotated[str | None, Depends(reusable_oauth2)]
 
 
 # Repositories: receive the DB session.
@@ -87,32 +90,38 @@ DevAIDemoServiceDep = Annotated[DevAIDemoService, Depends(get_dev_ai_demo_servic
 
 
 def get_current_user(user_service: UserServiceDep, token: TokenDep) -> User:
+    """The signed-in Admin or HR. The user is read from the database on every
+    request, so a deactivated account is rejected even with a valid token."""
+    if token is None:
+        raise not_authenticated()
     try:
         payload = jwt.decode(
             token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
         )
-        token_data = TokenPayload(**payload)
+        token_data = TokenPayload.model_validate(payload)
     except InvalidTokenError, ValidationError:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
-        )
-    if token_data.sub is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise not_authenticated()
     user = user_service.get_user(token_data.sub)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    if not user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+    if user is None or not user.is_active:
+        raise not_authenticated()
     return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_current_active_superuser(current_user: CurrentUser) -> User:
-    if not current_user.is_superuser:
-        raise HTTPException(
-            status_code=403, detail="The user doesn't have enough privileges"
-        )
-    return current_user
+def require_role(*roles: UserRole) -> Callable[[User], User]:
+    """Dependency that lets only the given roles in and returns the user.
+
+    Roles do not include each other: an endpoint open to both lists both.
+    """
+
+    def check_role(current_user: CurrentUser) -> User:
+        if current_user.role not in roles:
+            raise forbidden_role()
+        return current_user
+
+    return check_role
+
+
+AdminUser = Annotated[User, Depends(require_role(UserRole.admin))]

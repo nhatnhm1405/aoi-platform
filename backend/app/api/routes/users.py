@@ -1,15 +1,11 @@
 import uuid
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import (
-    CurrentUser,
-    UserServiceDep,
-    get_current_active_superuser,
-)
+from app.api.deps import AdminUser, CurrentUser, UserServiceDep, require_role
 from app.core.config import settings
-from app.models import User
+from app.models import UserRole
 from app.schemas.common import Message
 from app.schemas.user import (
     UpdatePassword,
@@ -27,7 +23,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get(
     "/",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(require_role(UserRole.admin))],
     response_model=UsersPublic,
 )
 def read_users(user_service: UserServiceDep, skip: int = 0, limit: int = 100) -> Any:
@@ -42,7 +38,7 @@ def create_user(
     *,
     user_service: UserServiceDep,
     user_in: UserCreate,
-    admin: Annotated[User, Depends(get_current_active_superuser)],
+    admin: AdminUser,
 ) -> Any:
     """
     Create new user.
@@ -120,7 +116,7 @@ def update_user(
     user_service: UserServiceDep,
     user_id: uuid.UUID,
     user_in: UserUpdate,
-    admin: Annotated[User, Depends(get_current_active_superuser)],
+    admin: AdminUser,
 ) -> Any:
     """
     Update a user.
@@ -128,11 +124,11 @@ def update_user(
     return user_service.update_user_by_id(user_id, user_in, updated_by=admin.id)
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+@router.delete("/{user_id}")
 def delete_user(
-    user_service: UserServiceDep, current_user: CurrentUser, user_id: uuid.UUID
+    user_service: UserServiceDep, admin: AdminUser, user_id: uuid.UUID
 ) -> Message:
     """
     Delete a user.
     """
-    return user_service.delete_user(user_id, current_user)
+    return user_service.delete_user(user_id, admin)

@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import HTTPException
 
+from app.core.errors import forbidden_role
 from app.core.security import get_password_hash, verify_password
 from app.models import User, UserRole, get_datetime_utc
 from app.repositories.user import UserRepository
@@ -177,9 +178,7 @@ class UserService:
         if user == current_user:
             return user
         if not current_user.is_superuser:
-            raise HTTPException(
-                status_code=403, detail="The user doesn't have enough privileges"
-            )
+            raise forbidden_role()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         return user

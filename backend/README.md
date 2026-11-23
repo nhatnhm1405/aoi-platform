@@ -38,10 +38,14 @@ Backend code under `./backend/app/` is split into five layers. A request goes do
 | Router | `api/routes/` | Declare endpoints, read the request, call one service method, return the result. No queries, no business rules. |
 | Schema | `schemas/` | Request and response bodies (`*Create`, `*Update`, `*Public`) and shared `*Base` classes. Never imports from `models/`. |
 | Model | `models/` | SQLModel classes with `table=True`, one file per table, matching DB v0.2 (`__tablename__` is explicit). Audit columns come from `AuditMixin` / `AuditRequiredCreatorMixin` in `models/base.py`; enums live in `models/enums.py`. Import every table in `models/__init__.py` so Alembic sees it. |
-| Service | `services/` | Business rules and permission checks. Receives repositories through its constructor and raises `HTTPException` for rule violations. Never touches a `Session`. |
+| Service | `services/` | Business rules and permission checks. Receives repositories through its constructor and raises `AppError` (an `HTTPException`) for rule violations. Never touches a `Session`. |
 | Repository | `repositories/` | The only layer that uses the database `Session`: queries, `save`, `delete`. No business rules. |
 
 Dependency injection is wired in `api/deps.py`: `get_db` provides the `Session`, which builds a repository, which builds a service. Routers declare the service they need (for example `user_service: UserServiceDep`). In tests, replace any of these with `app.dependency_overrides[...]`.
+
+Access control lives in `api/deps.py`. `CurrentUser` is the signed-in Admin or HR; it is read from the database on every request, so a deactivated account (`deleted_at` set) gets `401`. `require_role(...)` lets only the listed roles in and answers `403 FORBIDDEN_ROLE` to the others. Roles do not include each other, so an endpoint both may read uses `require_role(UserRole.admin, UserRole.hr)`. A new endpoint without sign-in must be added to the public list in `tests/api/test_permissions.py`.
+
+New errors use `AppError` from `core/errors.py`, which returns `{"detail": {"code", "message"}}` as in the API spec.
 
 To add a feature, create a model, a schema, a repository and a service, add `get_*_repository` / `get_*_service` providers in `api/deps.py`, then write the router. Tests for a service live in `tests/services/`, tests for endpoints in `tests/api/routes/`.
 
