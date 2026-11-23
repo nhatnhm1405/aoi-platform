@@ -36,7 +36,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - PR #52 (#51, 23/11): lần chạy đầu trên `a2a9f01` mọi check pass trừ pre-commit. Hook `typos` báo nhầm hai từ tiếng Việt trong `Prototype/mock.ts`; đã đổi câu hỏi mẫu. PR đã merge vào `develop` ở `3041b1f`.
 - PR #54 (#53, 23/11): 13/13 check pass, merge vào `develop` ở `7b0523d`.
 - PR #56 (#55, 23/11): 13/13 check pass, merge vào `develop` ở `5a3773a`.
-- `develop` (`5a3773a`, 23/11): Test Backend, Test Docker Compose, Zizmor, Conflict detector pass; **Playwright fail** do 1 test chập chờn của template: `user-settings.spec.ts:224` "Selected mode is preserved across sessions" hết 30 giây chờ nút `dark-mode`, chạy lại trong cùng lượt thì đạt, nhưng CI dùng `--fail-on-flaky-tests`. PR #56 không sửa frontend; 4 lần chạy trước trên `develop` đều pass. Chưa chạy lại, chưa sửa test.
+- `develop` (`5a3773a`, 23/11): Test Backend, Test Docker Compose, Zizmor, Conflict detector pass; Playwright fail ở lần 1 do 1 test chập chờn của template: `user-settings.spec.ts:224` "Selected mode is preserved across sessions" hết 30 giây chờ nút `dark-mode`, chạy lại trong cùng lượt thì đạt, nhưng CI dùng `--fail-on-flaky-tests`. PR #56 không sửa frontend; 4 lần chạy trước trên `develop` đều pass. Chạy lại lần 2 đạt (23/11) nên mọi check đã xanh; chưa sửa test, có thể lỗi lại.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
