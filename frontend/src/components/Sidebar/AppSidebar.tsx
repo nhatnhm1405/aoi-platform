@@ -1,6 +1,7 @@
 import {
   BookOpen,
   BriefcaseBusiness,
+  ClipboardList,
   ContactRound,
   Home,
   Users,
@@ -38,6 +39,12 @@ const menu: (Item & { roles: Role[] })[] = [
     icon: BookOpen,
     title: "Question Bank",
     path: "/questions",
+    roles: ["admin", "hr"],
+  },
+  {
+    icon: ClipboardList,
+    title: "Sessions",
+    path: "/sessions",
     roles: ["admin", "hr"],
   },
 ]

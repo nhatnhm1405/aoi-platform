@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 
 from fastapi import status
@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from app.core.config import settings
 from app.core.errors import AppError, ErrorCode, not_found
 from app.models import (
+    EvaluationStatus,
+    HrDecision,
     InterviewSession,
     JobStatus,
     QuestionStatus,
@@ -30,12 +32,20 @@ from app.schemas.interview_session import (
     SessionCriterionPublic,
     SessionDetail,
     SessionLink,
+    SessionListItem,
     SessionPositionPublic,
     SessionProgress,
     SessionQuestionPublic,
     SessionQuestionsInput,
+    SessionsPublic,
     SessionUpdate,
 )
+
+
+def _ends_at(session: InterviewSession) -> datetime | None:
+    if session.started_at is None:
+        return None
+    return session.started_at + timedelta(minutes=session.duration_minutes)
 
 
 class InterviewSessionService:
@@ -79,6 +89,53 @@ class InterviewSessionService:
             )
         return session
 
+    def list_page(
+        self,
+        *,
+        skip: int,
+        limit: int,
+        status: SessionStatus | None,
+        job_position_id: uuid.UUID | None,
+        candidate_id: uuid.UUID | None,
+        hr_decision: HrDecision | None,
+        evaluation_status: EvaluationStatus | None,
+    ) -> SessionsPublic:
+        # Expire on read, like the detail page, so the list never shows an `open`
+        # session past `available_until` while waiting for the sweep (spec 5.2).
+        self.repository.expire_due(get_datetime_utc())
+        self.repository.commit()
+        rows, count = self.repository.list_page(
+            skip=skip,
+            limit=limit,
+            status=status,
+            job_position_id=job_position_id,
+            candidate_id=candidate_id,
+            hr_decision=hr_decision,
+            evaluation_status=evaluation_status,
+        )
+        return SessionsPublic(
+            data=[
+                SessionListItem(
+                    id=row.session.id,
+                    status=row.session.status,
+                    candidate=SessionCandidatePublic.model_validate(row.candidate),
+                    job_position=SessionPositionPublic.model_validate(row.position),
+                    progress=SessionProgress(
+                        answered_base=row.answered_base,
+                        answered_total=row.answered_total,
+                        question_count=row.session.question_count,
+                    ),
+                    evaluation_status=row.evaluation_status,
+                    hr_decision=row.session.hr_decision,
+                    started_at=row.session.started_at,
+                    ends_at=_ends_at(row.session),
+                    created_at=row.session.created_at,
+                )
+                for row in rows
+            ],
+            count=count,
+        )
+
     def get(self, session_id: uuid.UUID) -> SessionDetail:
         session = self._get(session_id)
         candidate = self.repository.candidate(session.candidate_id)
@@ -106,11 +163,7 @@ class InterviewSessionService:
                 sum((item.weight_percent for item in criteria), Decimal(0))
             ),
             has_link=session.access_token_hash is not None,
-            ends_at=(
-                session.started_at + timedelta(minutes=session.duration_minutes)
-                if session.started_at is not None
-                else None
-            ),
+            ends_at=_ends_at(session),
             progress=SessionProgress(
                 answered_base=answered_base,
                 answered_total=len(turns),
