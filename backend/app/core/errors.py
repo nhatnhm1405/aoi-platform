@@ -21,6 +21,9 @@ class ErrorCode(StrEnum):
     CANDIDATE_HAS_SESSIONS = "CANDIDATE_HAS_SESSIONS"
     CANDIDATE_HAS_ACTIVE_SESSION = "CANDIDATE_HAS_ACTIVE_SESSION"
     QUESTION_IN_USE = "QUESTION_IN_USE"
+    QUESTION_NOT_USABLE = "QUESTION_NOT_USABLE"
+    SESSION_LOCKED = "SESSION_LOCKED"
+    WEIGHT_TOTAL_INVALID = "WEIGHT_TOTAL_INVALID"
     JOB_DESCRIPTION_EMPTY = "JOB_DESCRIPTION_EMPTY"
     AI_UNAVAILABLE = "AI_UNAVAILABLE"
     INVALID_STATUS = "INVALID_STATUS"
@@ -36,10 +39,15 @@ class AppError(HTTPException):
         message: str,
         *,
         headers: Mapping[str, str] | None = None,
+        errors: list[str] | None = None,
     ) -> None:
         super().__init__(
             status_code=status_code,
-            detail={"code": code.value, "message": message},
+            detail={
+                "code": code.value,
+                "message": message,
+                **({"errors": errors} if errors is not None else {}),
+            },
             headers=headers,
         )
 

@@ -275,6 +275,7 @@ function Candidates() {
       {viewing && (
         <CandidateDetails
           candidate={viewing}
+          canWrite={canWrite}
           onClose={() => setViewing(null)}
         />
       )}

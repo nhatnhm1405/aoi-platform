@@ -6,6 +6,7 @@ from app.api.routes import (
     dev_ai,
     job_positions,
     questions,
+    sessions,
     users,
     utils,
 )
@@ -17,6 +18,7 @@ api_router.include_router(users.router)
 api_router.include_router(job_positions.router)
 api_router.include_router(candidates.router)
 api_router.include_router(questions.router)
+api_router.include_router(sessions.router)
 api_router.include_router(utils.router)
 
 

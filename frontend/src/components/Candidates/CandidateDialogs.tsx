@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import {
@@ -6,6 +7,7 @@ import {
   CandidatesService,
   type JobPositionPublic,
 } from "@/client"
+import { CreateSession } from "@/components/Sessions/CreateSession"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -223,10 +225,13 @@ export function CandidateForm({
 export function CandidateDetails({
   candidate,
   onClose,
+  canWrite = false,
 }: {
   candidate: CandidatePublic
   onClose: () => void
+  canWrite?: boolean
 }) {
+  const [creating, setCreating] = useState(false)
   const detail = useQuery({
     queryKey: ["candidates", "detail", candidate.id],
     queryFn: async () =>
@@ -236,6 +241,16 @@ export function CandidateDetails({
         })
       ).data,
   })
+  if (creating) {
+    return (
+      <CreateSession
+        candidateId={candidate.id}
+        candidateName={candidate.full_name}
+        onClose={() => setCreating(false)}
+        onCreated={onClose}
+      />
+    )
+  }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -284,6 +299,13 @@ export function CandidateDetails({
                     className="rounded-md border p-3 text-sm"
                   >
                     <p>Session: {session.status.replace(/_/g, " ")}</p>
+                    <Link
+                      to="/sessions/$sessionId"
+                      params={{ sessionId: session.id }}
+                      className="inline-block py-2 underline"
+                    >
+                      View configuration
+                    </Link>
                     <p>Decision: {session.hr_decision}</p>
                     <p>
                       Created: {new Date(session.created_at).toLocaleString()}
@@ -301,6 +323,14 @@ export function CandidateDetails({
           </>
         )}
         <DialogFooter>
+          {canWrite && (
+            <Button
+              disabled={!detail.isSuccess}
+              onClick={() => setCreating(true)}
+            >
+              Create session
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose}>
             Done
           </Button>
