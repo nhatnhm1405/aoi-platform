@@ -1,12 +1,13 @@
 from fastapi import APIRouter
 
-from app.api.routes import auth, dev_ai, job_positions, users, utils
+from app.api.routes import auth, candidates, dev_ai, job_positions, users, utils
 from app.core.config import settings
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(job_positions.router)
+api_router.include_router(candidates.router)
 api_router.include_router(utils.router)
 
 

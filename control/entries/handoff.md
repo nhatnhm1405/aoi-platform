@@ -6,11 +6,13 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ## 1. Trạng thái nhánh (kiểm tra 30/11)
 
+- Trạng thái mới nhất sau khi làm #15: local ở `feature/15-candidates-crud`, tách từ `origin/develop` tại `6bdce3b` (merge PR #65, handoff sau #14). Người dùng đã duyệt commit, push và mở PR vào `develop` ngày 30/11. Bảng bên dưới giữ các mốc đã merge; #15 đang chờ review/merge trên nhánh feature.
+
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `1874ca9` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13) và PR #64 (issue #14) đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
+| `develop` | `6bdce3b` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13), PR #64 (issue #14) và PR #65 (handoff sau #14) đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
 | `feature/14-job-positions` | `427642b` | Đã merge vào `develop` qua PR #64 (`1874ca9`), issue #14 đã đóng. Nhánh được giữ lại; không xóa nhánh. |
 | `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login`, `feature/13-admin-manage-users`, `chore/promote-via-pr` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
@@ -28,6 +30,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Repo private gói free nên không bật được branch protection (API 403); hook local là lớp chặn duy nhất.
 
 ## 2. CI thực tế trên GitHub
+
+- #15: kết quả CI GitHub cần xem trên PR của nhánh `feature/15-candidates-crud`. Kết quả local: backend 249 test, Playwright 46 test pass; chi tiết ở mục 4.3.
 
 - PR #64 (#14), commit `427642b`: toàn bộ 14 check pass, gồm pre-commit, backend, Docker Compose, Zizmor và Playwright 4 shard. Lần trước `2385b96` thất bại ở Generate Frontend SDK vì chưa sinh client; bước tự push cũng không lấy được token. Đã sinh client và push `427642b`; pre-commit sau đó pass.
 
@@ -61,6 +65,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Ngoài phần quản trị tài khoản, đã có trang Job Positions (#14); các màn hình nghiệp vụ tuyển dụng khác chưa triển khai. Prototype Candidate xem mục 3.2.
 
 - Issue #14 (PR #64): trang `/job-positions` cho Admin và HR xem danh sách, tìm kiếm và lọc trạng thái; HR thêm, sửa, đổi trạng thái và xóa. Trang hiện gọi API qua Axios riêng; SDK sinh tự động đã được cập nhật nhưng trang chưa dùng SDK đó. Chưa kiểm thử giao diện trực tiếp hoặc có Playwright riêng cho #14.
+
+- #15 (nhánh feature, chờ merge): trang `/candidates` và menu Candidates cho Admin/HR; tìm theo tên/email, lọc vị trí/trạng thái, phân trang 50 dòng, xem chi tiết và tóm tắt phiên. HR thêm/sửa/xóa mềm; Admin chỉ đọc. Dùng SDK sinh lại từ OpenAPI. Form chỉ chọn vị trí mở khi thêm/chuyển, khóa vị trí khi đã có phiên; lỗi nghiệp vụ hiện trong dialog. Dropdown vị trí tải đủ các trang API, không giới hạn ở 200 vị trí đầu. `_layout.tsx` thêm `min-w-0` cho SidebarInset để bảng cuộn trong trang; đã xem ảnh desktop và mobile 390px, không tràn ngang, không có lỗi JavaScript. CV chỉ hiện có/chưa có trong chi tiết; upload/download vẫn thuộc #31.
 
 ### 3.2 Prototype Candidate
 
@@ -146,6 +152,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Issue #14 (PR #64, merge `1874ca9`): API `/job-positions` tạo, đọc, sửa, tìm/lọc và xóa mềm. Admin/HR được đọc, chỉ HR được ghi; chặn xóa khi còn candidate chưa xóa với `409 JOB_POSITION_IN_USE`. Model/migration đã có từ #8. Người dùng chốt `candidate_count` để sang #21.
 
+- #15 (nhánh feature, chờ merge): API `/candidates` tạo/đọc/sửa/xóa mềm theo API spec 3.4, Admin đọc và HR ghi; có tìm/lọc/phân trang, `job_position_title`, `has_cv` và danh sách phiên tóm tắt trong chi tiết. Trạng thái suy ra trong SQL, dùng cùng biểu thức cho dữ liệu và bộ lọc: ưu tiên `open`/`in_progress`, sau đó phiên `completed` gần nhất theo `completed_at`, còn lại `new`; bỏ qua phiên đã xóa. Unique index DB v0.2 chặn trùng email không phân biệt hoa thường trong cùng vị trí; service trả `CANDIDATE_DUPLICATE`. Chặn vị trí đóng/đã xóa, đổi vị trí khi đã có phiên và xóa khi có phiên đang mở. Audit được ghi, không trả `*_by` hoặc `cv_file_path`. Không đổi model/migration. Dùng khóa vị trí chung với #14; `JobPositionRepository.get(lock=True)` làm mới object sau khi lấy khóa để không dùng trạng thái cũ trong identity map.
+- Người dùng duyệt kế hoạch #15 ngày 30/11, gồm bổ sung xóa mềm và các ràng buộc theo spec vào acceptance criteria; issue đã cập nhật kèm comment giải thích trước khi code. Đổi vị trí là sửa hồ sơ chưa có phiên; ứng tuyển thêm vị trí vẫn tạo hồ sơ mới. Tạo/vận hành phiên và CV ngoài phạm vi. Khi triển khai endpoint phiên sau này, cần phối hợp khóa Candidate với các thao tác sửa/xóa hiện tại.
+
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
@@ -191,6 +200,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Issue #14: pytest backend 204 pass trên PostgreSQL tạm; sau sửa type, hai test mới pass lại. Ruff, mypy, ty, frontend build và Biome trên file frontend sửa pass. SDK được sinh lại và CI PR #64 pass; Playwright hiện có chưa bao phủ riêng luồng #14.
 
+- #15 (30/11, Docker uv image với đúng workspace `uv.lock`, PostgreSQL 18 riêng, `AI_PROVIDER=fake`): `coverage run -m pytest tests/ -q` **249 passed** (45 test mới). Coverage bốn module Candidate 99%: router/schema/service 100%, repository 98%. Test gồm ma trận quyền, validation, audit/ẩn trường riêng, xóa mềm/tái dùng email, tìm/lọc/phân trang, các tổ hợp trạng thái phiên, trùng khi tạo/sửa/chuyển vị trí, hai request tạo đồng thời và tạo khi vị trí đang đóng/xóa ở transaction khác. `mypy app tests`, `ty check app`, `ruff check app tests`, `scripts/lint.sh` sạch; `alembic check` không có thay đổi. Có hai deprecation warning từ Starlette/httpx và google-genai, không có test fail.
+- #15 frontend: sinh lại SDK; `bun run build` (TypeScript + Vite) pass; Biome trên năm file viết tay sửa/thêm sạch. Playwright bằng Chrome có sẵn, 1 worker, API/DB giả riêng: **46/46 pass**, gồm ba test mới cho Candidates (HR CRUD/tìm/lọc, lỗi trùng và hồ sơ khác vị trí, Admin chỉ đọc). Config Chrome/cổng tạm và script chụp ảnh đã gỡ; không sửa config Playwright chính. Đã xem ảnh 1440px và 390px, chiều rộng document mobile bằng viewport, không có page error. `git diff --check` sạch ngoài SDK (generator có sẵn sinh khoảng trắng cuối dòng, SDK vốn được loại khỏi hook trailing-whitespace).
+
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
@@ -206,6 +218,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Chưa test thủ công #14 vì database Docker local `app` vẫn là schema template: bảng `user`, `item`, migration `fe56fa70289e`; backend AOI báo 500 khi đăng nhập do không có bảng `users`. PostgreSQL kết nối thành công sau khi người dùng đồng bộ mật khẩu. Health check `SELECT 1` không xác minh schema. Đã đề xuất tạo database/volume AOI riêng, giữ dữ liệu cũ; chưa thực hiện.
 
 ### 4.5 Bước tiếp theo (Backend)
+
+- #15 đã xong code và kiểm thử local; người dùng đã duyệt commit/push/tạo PR vào `develop` ngày 30/11. Bước tiếp theo: kiểm tra CI và chờ người dùng review/merge PR. Không tự đóng issue, merge hay xóa nhánh. Image backend build và Compose được kiểm tra tiếp qua CI của PR.
 
 - Chuẩn bị database local riêng theo migration DB v0.2 sau khi thống nhất với người dùng, rồi test thủ công #14 (HR tạo/sửa/xóa, Admin chỉ đọc). Không xóa volume cũ. Code tiếp theo theo API spec và DB v0.2; M1 còn #30.
 - Lưu ý cho #30: viết lại `DELETE /users/{id}` theo spec (409 `CANNOT_MODIFY_SELF`, lỗi có `code`, 404 cho tài khoản đã vô hiệu hóa), thêm `POST /users/{id}/restore` (409 `EMAIL_TAKEN` nếu email đã bị tài khoản khác dùng); trang `/admin` cần bật `include_deleted` để thấy và khôi phục tài khoản.
@@ -234,6 +248,8 @@ Từ 16/11 bộ tài liệu MVP nằm trong `docs/aoi-spec-v2/` của repo tài 
 - 16/11: đã xóa bản copy `aoi-platform/docs/` (vào Thùng rác, không có file nào chỉ có ở đó); `project-context.md` mục 1, 4, 5 và `AGENTS.md` đã trỏ sang `aoi-spec-v2/` (trong nhánh `feature/7-backend-layering`).
 
 ## 5. Môi trường máy hiện tại
+
+- Kết thúc #15 (30/11): đã dừng Vite cổng 5175 và xóa container `aoi15-api`, `aoi15-tools`, `aoi15-db`, mạng `aoi15` cùng volume PostgreSQL tạm. `docker ps` lúc dọn xong rỗng. Không thao tác trên container/volume DB cũ của dự án; giữ cache `aoi10-venv`, `aoi10-uvcache`. Không cài dependency hay tải model lên máy host. Ảnh kiểm tra nằm trong `frontend/test-results/` (ignored).
 
 - Bun có trong PATH (`~/.bun/bin`), `frontend/node_modules` đã có. uv chưa có. Chưa cài Zizmor.
 - Đã dọn 23/11: container và mạng demo của #53, #55, dev server cổng 5173, junction `frontend/node_modules` và `.claude/launch.json` trong worktree `handoff-issue-10-fcb317`. Không có container nào của dự án đang chạy. Bật lại VieNeu theo `backend/README.md`.

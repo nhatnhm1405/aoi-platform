@@ -79,6 +79,186 @@ export type Body_dev_ai_turn = {
 };
 
 /**
+ * CandidateCreate
+ */
+export type CandidateCreate = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+};
+
+/**
+ * CandidateDetail
+ */
+export type CandidateDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Job Position Title
+     */
+    job_position_title: string;
+    /**
+     * Status
+     */
+    status: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed';
+    /**
+     * Has Cv
+     */
+    has_cv: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Sessions
+     */
+    sessions: Array<CandidateSessionPublic>;
+};
+
+/**
+ * CandidatePublic
+ */
+export type CandidatePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Job Position Title
+     */
+    job_position_title: string;
+    /**
+     * Status
+     */
+    status: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed';
+    /**
+     * Has Cv
+     */
+    has_cv: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * CandidateSessionPublic
+ */
+export type CandidateSessionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: 'draft' | 'open' | 'in_progress' | 'completed' | 'cancelled' | 'expired';
+    /**
+     * Hr Decision
+     */
+    hr_decision: 'pending' | 'pass' | 'fail';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+};
+
+/**
+ * CandidateUpdate
+ */
+export type CandidateUpdate = {
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+};
+
+/**
+ * CandidatesPublic
+ */
+export type CandidatesPublic = {
+    /**
+     * Data
+     */
+    data: Array<CandidatePublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * CurrentUserPublic
  */
 export type CurrentUserPublic = {
@@ -866,6 +1046,167 @@ export type jobPositionsUpdatePositionResponses = {
 };
 
 export type jobPositionsUpdatePositionResponse = jobPositionsUpdatePositionResponses[keyof jobPositionsUpdatePositionResponses];
+
+export type candidatesListCandidatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Status
+         */
+        status?: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed' | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/candidates/';
+};
+
+export type candidatesListCandidatesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesListCandidatesError = candidatesListCandidatesErrors[keyof candidatesListCandidatesErrors];
+
+export type candidatesListCandidatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatesPublic;
+};
+
+export type candidatesListCandidatesResponse = candidatesListCandidatesResponses[keyof candidatesListCandidatesResponses];
+
+export type candidatesCreateCandidateData = {
+    body: CandidateCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidates/';
+};
+
+export type candidatesCreateCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesCreateCandidateError = candidatesCreateCandidateErrors[keyof candidatesCreateCandidateErrors];
+
+export type candidatesCreateCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    201: CandidatePublic;
+};
+
+export type candidatesCreateCandidateResponse = candidatesCreateCandidateResponses[keyof candidatesCreateCandidateResponses];
+
+export type candidatesDeleteCandidateData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesDeleteCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesDeleteCandidateError = candidatesDeleteCandidateErrors[keyof candidatesDeleteCandidateErrors];
+
+export type candidatesDeleteCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type candidatesDeleteCandidateResponse = candidatesDeleteCandidateResponses[keyof candidatesDeleteCandidateResponses];
+
+export type candidatesGetCandidateData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesGetCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesGetCandidateError = candidatesGetCandidateErrors[keyof candidatesGetCandidateErrors];
+
+export type candidatesGetCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidateDetail;
+};
+
+export type candidatesGetCandidateResponse = candidatesGetCandidateResponses[keyof candidatesGetCandidateResponses];
+
+export type candidatesUpdateCandidateData = {
+    body: CandidateUpdate;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesUpdateCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesUpdateCandidateError = candidatesUpdateCandidateErrors[keyof candidatesUpdateCandidateErrors];
+
+export type candidatesUpdateCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatePublic;
+};
+
+export type candidatesUpdateCandidateResponse = candidatesUpdateCandidateResponses[keyof candidatesUpdateCandidateResponses];
 
 export type utilsTestEmailData = {
     body?: never;
