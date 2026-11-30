@@ -127,7 +127,7 @@ Mở root project và gửi:
 ## Nhánh chính, deploy và dependency
 
 - Default branch trên GitHub (nhatnhm1405/aoi-platform) là `develop`; local `origin/HEAD` -> `origin/develop` (kiểm tra 22/11/2026). `main` vẫn là nhánh production. Ngày 22/11 không còn PR Dependabot nào mở; ngày 23/11 PR #52 (#51), #54 (#53) và #56 (#55) đã merge.
-- Mô hình nhánh (người dùng chốt 15/11/2026): `main` (production), `staging`, `develop`, `feature/*` tách từ `develop`, `hotfix/*` tách từ `main`. Không commit trực tiếp lên `main`/`staging`/`develop`. Thứ tự: `develop` -> `staging` -> `main`; chưa chốt dùng PR hay merge trực tiếp. Chi tiết ở `control/rules/git.md`.
+- Mô hình nhánh (người dùng chốt 15/11/2026): `main` (production), `staging`, `develop`, `feature/*` tách từ `develop`, `hotfix/*` tách từ `main`. Không commit trực tiếp lên `main`/`staging`/`develop`. Thứ tự: `develop` -> `staging` -> `main`, mỗi bước bằng PR (người dùng chốt 30/11/2026). Chi tiết ở `control/rules/git.md`.
 - `develop` và `staging` được tạo từ `main` tại `bd4940c` và đã push lên GitHub ngày 15/11.
 - CI: filter `push` của playwright, test-backend, test-docker-compose, zizmor và filter `pull_request_target` của guard-dependencies gồm `main`, `staging`, `develop`; deploy.yml chỉ có workflow_dispatch. deployment.md ghi cách chạy deploy thủ công.
 - Việc đổi branch không tự commit/push các sửa đổi source/config. Phải xin phép trước khi xuất bản các file local.
