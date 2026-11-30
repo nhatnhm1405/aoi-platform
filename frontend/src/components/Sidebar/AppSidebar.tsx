@@ -1,4 +1,10 @@
-import { BriefcaseBusiness, ContactRound, Home, Users } from "lucide-react"
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  ContactRound,
+  Home,
+  Users,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -26,6 +32,12 @@ const menu: (Item & { roles: Role[] })[] = [
     icon: ContactRound,
     title: "Candidates",
     path: "/candidates",
+    roles: ["admin", "hr"],
+  },
+  {
+    icon: BookOpen,
+    title: "Question Bank",
+    path: "/questions",
     roles: ["admin", "hr"],
   },
 ]

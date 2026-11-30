@@ -16,6 +16,7 @@ import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutCandidatesRouteImport } from './routes/_layout/candidates'
 import { Route as LayoutJobPositionsRouteImport } from './routes/_layout/job-positions'
+import { Route as LayoutQuestionsRouteImport } from './routes/_layout/questions'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as PrototypeIndexRouteImport } from './routes/prototype/index'
 import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
@@ -56,6 +57,11 @@ const LayoutCandidatesRoute = LayoutCandidatesRouteImport.update({
 const LayoutJobPositionsRoute = LayoutJobPositionsRouteImport.update({
   id: '/job-positions',
   path: '/job-positions',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutQuestionsRoute = LayoutQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof LayoutAdminRoute
   '/candidates': typeof LayoutCandidatesRoute
   '/job-positions': typeof LayoutJobPositionsRoute
+  '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/candidates': typeof LayoutCandidatesRoute
   '/job-positions': typeof LayoutJobPositionsRoute
+  '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/candidates': typeof LayoutCandidatesRoute
   '/_layout/job-positions': typeof LayoutJobPositionsRoute
+  '/_layout/questions': typeof LayoutQuestionsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/candidates'
     | '/job-positions'
+    | '/questions'
     | '/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -162,6 +172,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/candidates'
     | '/job-positions'
+    | '/questions'
     | '/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/candidates'
     | '/_layout/job-positions'
+    | '/_layout/questions'
     | '/_layout/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -245,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutJobPositionsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/questions': {
+      id: '/_layout/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof LayoutQuestionsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
@@ -301,6 +320,7 @@ interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutCandidatesRoute: typeof LayoutCandidatesRoute
   LayoutJobPositionsRoute: typeof LayoutJobPositionsRoute
+  LayoutQuestionsRoute: typeof LayoutQuestionsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
@@ -309,6 +329,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutCandidatesRoute: LayoutCandidatesRoute,
   LayoutJobPositionsRoute: LayoutJobPositionsRoute,
+  LayoutQuestionsRoute: LayoutQuestionsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }

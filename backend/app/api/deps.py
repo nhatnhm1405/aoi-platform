@@ -16,6 +16,7 @@ from app.core.errors import forbidden_role, not_authenticated
 from app.models import User, UserRole
 from app.repositories.candidate import CandidateRepository
 from app.repositories.job_position import JobPositionRepository
+from app.repositories.question import QuestionRepository
 from app.repositories.system import SystemRepository
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPayload
@@ -26,6 +27,7 @@ from app.services.candidate import CandidateService
 from app.services.dev_ai_demo import DevAIDemoService
 from app.services.health import HealthService
 from app.services.job_position import JobPositionService
+from app.services.question import QuestionService
 from app.services.user import UserService
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -145,3 +147,10 @@ def get_candidate_service(session: SessionDep) -> CandidateService:
 
 
 CandidateServiceDep = Annotated[CandidateService, Depends(get_candidate_service)]
+
+
+def get_question_service(session: SessionDep) -> QuestionService:
+    return QuestionService(QuestionRepository(session), JobPositionRepository(session))
+
+
+QuestionServiceDep = Annotated[QuestionService, Depends(get_question_service)]

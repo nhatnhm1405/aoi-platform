@@ -467,6 +467,141 @@ export type Message = {
 };
 
 /**
+ * QuestionCreate
+ */
+export type QuestionCreate = {
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Skill
+     */
+    skill: string;
+    /**
+     * Difficulty
+     */
+    difficulty: 'easy' | 'medium' | 'hard';
+    /**
+     * Criteria
+     */
+    criteria?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'active' | 'archived';
+};
+
+/**
+ * QuestionDifficulty
+ */
+export type QuestionDifficulty = 'easy' | 'medium' | 'hard';
+
+/**
+ * QuestionPublic
+ */
+export type QuestionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Skill
+     */
+    skill: string;
+    /**
+     * Difficulty
+     */
+    difficulty: 'easy' | 'medium' | 'hard';
+    /**
+     * Criteria
+     */
+    criteria: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string | null;
+    /**
+     * Source
+     */
+    source: 'manual' | 'ai';
+    /**
+     * Status
+     */
+    status: 'draft' | 'active' | 'archived';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * QuestionSource
+ */
+export type QuestionSource = 'manual' | 'ai';
+
+/**
+ * QuestionStatus
+ */
+export type QuestionStatus = 'draft' | 'active' | 'archived';
+
+/**
+ * QuestionUpdate
+ */
+export type QuestionUpdate = {
+    /**
+     * Content
+     */
+    content?: string | null;
+    /**
+     * Skill
+     */
+    skill?: string | null;
+    /**
+     * Difficulty
+     */
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
+    /**
+     * Criteria
+     */
+    criteria?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'active' | 'archived' | null;
+};
+
+/**
+ * QuestionsPublic
+ */
+export type QuestionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<QuestionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * StepTiming
  */
 export type StepTiming = {
@@ -1207,6 +1342,183 @@ export type candidatesUpdateCandidateResponses = {
 };
 
 export type candidatesUpdateCandidateResponse = candidatesUpdateCandidateResponses[keyof candidatesUpdateCandidateResponses];
+
+export type questionsListQuestionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Shared
+         */
+        shared?: boolean | null;
+        /**
+         * Skill
+         */
+        skill?: string | null;
+        /**
+         * Difficulty
+         */
+        difficulty?: QuestionDifficulty | null;
+        /**
+         * Status
+         */
+        status?: QuestionStatus | null;
+        /**
+         * Source
+         */
+        source?: QuestionSource | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/questions/';
+};
+
+export type questionsListQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsListQuestionsError = questionsListQuestionsErrors[keyof questionsListQuestionsErrors];
+
+export type questionsListQuestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionsPublic;
+};
+
+export type questionsListQuestionsResponse = questionsListQuestionsResponses[keyof questionsListQuestionsResponses];
+
+export type questionsCreateQuestionData = {
+    body: QuestionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/questions/';
+};
+
+export type questionsCreateQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsCreateQuestionError = questionsCreateQuestionErrors[keyof questionsCreateQuestionErrors];
+
+export type questionsCreateQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    201: QuestionPublic;
+};
+
+export type questionsCreateQuestionResponse = questionsCreateQuestionResponses[keyof questionsCreateQuestionResponses];
+
+export type questionsDeleteQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsDeleteQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsDeleteQuestionError = questionsDeleteQuestionErrors[keyof questionsDeleteQuestionErrors];
+
+export type questionsDeleteQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type questionsDeleteQuestionResponse = questionsDeleteQuestionResponses[keyof questionsDeleteQuestionResponses];
+
+export type questionsGetQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsGetQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsGetQuestionError = questionsGetQuestionErrors[keyof questionsGetQuestionErrors];
+
+export type questionsGetQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsGetQuestionResponse = questionsGetQuestionResponses[keyof questionsGetQuestionResponses];
+
+export type questionsUpdateQuestionData = {
+    body: QuestionUpdate;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsUpdateQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsUpdateQuestionError = questionsUpdateQuestionErrors[keyof questionsUpdateQuestionErrors];
+
+export type questionsUpdateQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsUpdateQuestionResponse = questionsUpdateQuestionResponses[keyof questionsUpdateQuestionResponses];
 
 export type utilsTestEmailData = {
     body?: never;
