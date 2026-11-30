@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import axios from "axios"
+import { useState } from "react"
 
 import { type SessionDetail, SessionsService } from "@/client"
 import { SessionCriteria } from "@/components/Sessions/SessionCriteria"
@@ -16,6 +18,10 @@ export const Route = createFileRoute("/_layout/sessions/$sessionId")({
 })
 
 function SessionConfiguration() {
+  const [joinUrl, setJoinUrl] = useState("")
+  const [linkError, setLinkError] = useState<string[]>([])
+  const [pending, setPending] = useState(false)
+  const [copied, setCopied] = useState(false)
   const { currentUser } = Route.useRouteContext()
   const { sessionId } = Route.useParams()
   const cache = useQueryClient()
@@ -28,6 +34,37 @@ function SessionConfiguration() {
   function onSaved(session: SessionDetail) {
     cache.setQueryData(["sessions", "detail", sessionId], session)
     void cache.invalidateQueries({ queryKey: ["candidates"] })
+  }
+  async function issueLink(reissue: boolean) {
+    if (
+      reissue &&
+      !window.confirm("The previous link will stop working. Continue?")
+    )
+      return
+    setPending(true)
+    setLinkError([])
+    try {
+      const request = { path: { session_id: sessionId } }
+      const { data } = reissue
+        ? await SessionsService.reissueLink(request)
+        : await SessionsService.openSession(request)
+      setJoinUrl(data.join_url)
+      setCopied(false)
+      onSaved(data.session)
+    } catch (error) {
+      const body = axios.isAxiosError(error)
+        ? error.response?.data?.detail
+        : undefined
+      setLinkError(
+        Array.isArray(body?.errors)
+          ? body.errors
+          : [body?.message ?? "Could not issue link."],
+      )
+      // The status may have changed elsewhere (opened, expired, cancelled).
+      void detail.refetch()
+    } finally {
+      setPending(false)
+    }
   }
   const canWrite = currentUser.role === "hr" && detail.data?.status === "draft"
   return (
@@ -57,6 +94,57 @@ function SessionConfiguration() {
       )}
       {detail.data && (
         <>
+          {currentUser.role === "hr" &&
+            ["draft", "open"].includes(detail.data.status) && (
+              <div className="grid gap-3">
+                <Button
+                  className="w-fit"
+                  disabled={pending}
+                  onClick={() => issueLink(detail.data.status === "open")}
+                >
+                  {pending
+                    ? "Please wait..."
+                    : detail.data.status === "draft"
+                      ? "Open session"
+                      : "Reissue link"}
+                </Button>
+                {linkError.length > 0 && (
+                  <div role="alert">
+                    {linkError.map((message) => (
+                      <p key={message}>{message}</p>
+                    ))}
+                  </div>
+                )}
+                {joinUrl && (
+                  <div className="grid min-w-0 gap-2">
+                    <label htmlFor="join-url">Candidate link</label>
+                    <input
+                      id="join-url"
+                      className="w-full rounded border p-2"
+                      readOnly
+                      value={joinUrl}
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                    <Button
+                      className="w-fit"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(joinUrl)
+                          setCopied(true)
+                        } catch {
+                          setLinkError([
+                            "Select the link and copy it manually.",
+                          ])
+                        }
+                      }}
+                    >
+                      {copied ? "Copied" : "Copy link"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           <div className="grid gap-1 [overflow-wrap:anywhere]">
             <p className="font-medium">{detail.data.candidate.full_name}</p>
             <p className="text-sm text-muted-foreground">

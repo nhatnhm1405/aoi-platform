@@ -107,6 +107,126 @@ async function addQuestion(page: Page, content: string) {
     .click()
 }
 
+test("HR opens a session and reissues its candidate link", async ({
+  page,
+  request,
+}) => {
+  const hr = await prepare(request)
+  const created = await request.post(`${api}/sessions/`, {
+    headers: hr.headers,
+    data: {
+      candidate_id: hr.candidate.id,
+      question_count: 1,
+      duration_minutes: 30,
+    },
+  })
+  expect(created.status()).toBe(201)
+  const session = await created.json()
+  const sessionUrl = `${api}/sessions/${session.id}`
+  await request.put(`${sessionUrl}/questions`, {
+    headers: hr.headers,
+    data: { question_ids: [hr.questions[0].id] },
+  })
+  await request.put(`${sessionUrl}/criteria`, {
+    headers: hr.headers,
+    data: { items: [{ name: "SQL", weight_percent: 100 }] },
+  })
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => {} },
+      configurable: true,
+    }),
+  )
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await page.getByRole("button", { name: "Open session" }).click()
+  const link = page.getByLabel("Candidate link")
+  await expect(link).toHaveValue(/\/join\//)
+  const oldLink = await link.inputValue()
+  await page.getByRole("button", { name: "Copy link" }).click()
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.getByRole("button", { name: "Reissue link" }).click()
+  await expect(link).not.toHaveValue(oldLink)
+  await page.reload()
+  await expect(page.getByLabel("Candidate link")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
+})
+
+test("a stale page shows the current status after an open conflict", async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  const hr = await prepare(request)
+  const created = await request.post(`${api}/sessions/`, {
+    headers: hr.headers,
+    data: {
+      candidate_id: hr.candidate.id,
+      question_count: 1,
+      duration_minutes: 30,
+    },
+  })
+  const session = await created.json()
+  const sessionUrl = `${api}/sessions/${session.id}`
+  await request.put(`${sessionUrl}/questions`, {
+    headers: hr.headers,
+    data: { question_ids: [hr.questions[0].id] },
+  })
+  await request.put(`${sessionUrl}/criteria`, {
+    headers: hr.headers,
+    data: { items: [{ name: "SQL", weight_percent: 100 }] },
+  })
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await expect(page.getByRole("button", { name: "Open session" })).toBeVisible()
+  // Another tab opens the session while this page still shows the draft.
+  const opened = await request.post(`${sessionUrl}/open`, {
+    headers: hr.headers,
+  })
+  expect(opened.status()).toBe(200)
+  await page.getByRole("button", { name: "Open session" }).click()
+  await expect(page.getByRole("alert")).toContainText("Session is not a draft")
+  await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
+  await expect(page.getByLabel("Candidate link")).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test("opening errors and admin read-only on mobile", async ({
+  page,
+  request,
+}) => {
+  const hr = await prepare(request)
+  const created = await request.post(`${api}/sessions/`, {
+    headers: hr.headers,
+    data: {
+      candidate_id: hr.candidate.id,
+      question_count: 1,
+      duration_minutes: 30,
+    },
+  })
+  const session = await created.json()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await page.getByRole("button", { name: "Open session" }).click()
+  await expect(page.getByRole("alert")).toContainText("At least one question")
+  await page.evaluate(() => localStorage.clear())
+  await page.goto("/login")
+  await logInUser(page, firstSuperuser, firstSuperuserPassword)
+  await page.goto(`/sessions/${session.id}`)
+  await expect(page.getByText("Read-only session configuration.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open session" })).toHaveCount(
+    0,
+  )
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
+})
+
 test("HR creates, configures, reloads and reopens a draft session", async ({
   page,
   request,

@@ -150,3 +150,8 @@ class SessionDetail(SQLModel):
     hr_note: str | None
     decided_by: uuid.UUID | None
     decided_at: datetime | None
+
+
+class SessionLink(SQLModel):
+    join_url: str
+    session: SessionDetail

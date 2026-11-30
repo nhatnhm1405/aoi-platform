@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import InterviewSessionServiceDep, require_role
 from app.models import User, UserRole
@@ -10,6 +10,7 @@ from app.schemas.interview_session import (
     SessionCreate,
     SessionCriteriaInput,
     SessionDetail,
+    SessionLink,
     SessionQuestionsInput,
     SessionUpdate,
 )
@@ -17,6 +18,28 @@ from app.schemas.interview_session import (
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 Reader = Annotated[User, Depends(require_role(UserRole.admin, UserRole.hr))]
 HR = Annotated[User, Depends(require_role(UserRole.hr))]
+
+
+@router.post("/{session_id}/open", response_model=SessionLink)
+def open_session(
+    session_id: uuid.UUID,
+    service: InterviewSessionServiceDep,
+    hr: HR,
+    response: Response,
+) -> SessionLink:
+    response.headers["Cache-Control"] = "no-store"
+    return service.open_session(session_id, hr.id)
+
+
+@router.post("/{session_id}/link", response_model=SessionLink)
+def reissue_link(
+    session_id: uuid.UUID,
+    service: InterviewSessionServiceDep,
+    hr: HR,
+    response: Response,
+) -> SessionLink:
+    response.headers["Cache-Control"] = "no-store"
+    return service.reissue_link(session_id, hr.id)
 
 
 @router.post("/", response_model=SessionDetail, status_code=201)

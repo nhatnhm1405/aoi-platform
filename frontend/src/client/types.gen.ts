@@ -852,6 +852,17 @@ export type SessionDetail = {
 };
 
 /**
+ * SessionLink
+ */
+export type SessionLink = {
+    /**
+     * Join Url
+     */
+    join_url: string;
+    session: SessionDetail;
+};
+
+/**
  * SessionPositionPublic
  */
 export type SessionPositionPublic = {
@@ -1922,6 +1933,66 @@ export type questionsUpdateQuestionResponses = {
 };
 
 export type questionsUpdateQuestionResponse = questionsUpdateQuestionResponses[keyof questionsUpdateQuestionResponses];
+
+export type sessionsOpenSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/open';
+};
+
+export type sessionsOpenSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsOpenSessionError = sessionsOpenSessionErrors[keyof sessionsOpenSessionErrors];
+
+export type sessionsOpenSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionLink;
+};
+
+export type sessionsOpenSessionResponse = sessionsOpenSessionResponses[keyof sessionsOpenSessionResponses];
+
+export type sessionsReissueLinkData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/link';
+};
+
+export type sessionsReissueLinkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsReissueLinkError = sessionsReissueLinkErrors[keyof sessionsReissueLinkErrors];
+
+export type sessionsReissueLinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionLink;
+};
+
+export type sessionsReissueLinkResponse = sessionsReissueLinkResponses[keyof sessionsReissueLinkResponses];
 
 export type sessionsCreateSessionData = {
     body: SessionCreate;
