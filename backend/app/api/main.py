@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     auth,
+    candidate,
     candidates,
     dev_ai,
     job_positions,
@@ -19,6 +20,7 @@ api_router.include_router(job_positions.router)
 api_router.include_router(candidates.router)
 api_router.include_router(questions.router)
 api_router.include_router(sessions.router)
+api_router.include_router(candidate.router)
 api_router.include_router(utils.router)
 
 
