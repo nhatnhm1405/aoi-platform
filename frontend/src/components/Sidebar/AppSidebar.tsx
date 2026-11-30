@@ -1,4 +1,4 @@
-import { Home, Users } from "lucide-react"
+import { BriefcaseBusiness, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -15,6 +15,12 @@ import { User } from "./User"
 
 const menu: (Item & { roles: Role[] })[] = [
   { icon: Home, title: "Dashboard", path: "/", roles: ["admin", "hr"] },
+  {
+    icon: BriefcaseBusiness,
+    title: "Job Positions",
+    path: "/job-positions",
+    roles: ["admin", "hr"],
+  },
   { icon: Users, title: "Users", path: "/admin", roles: ["admin"] },
 ]
 

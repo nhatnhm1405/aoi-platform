@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import forbidden_role, not_authenticated
 from app.models import User, UserRole
+from app.repositories.job_position import JobPositionRepository
 from app.repositories.system import SystemRepository
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPayload
@@ -22,6 +23,7 @@ from app.services.ai.factory import build_ai_service
 from app.services.auth import AuthService
 from app.services.dev_ai_demo import DevAIDemoService
 from app.services.health import HealthService
+from app.services.job_position import JobPositionService
 from app.services.user import UserService
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -125,3 +127,10 @@ def require_role(*roles: UserRole) -> Callable[[User], User]:
 
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.admin))]
+
+
+def get_job_position_service(session: SessionDep) -> JobPositionService:
+    return JobPositionService(JobPositionRepository(session))
+
+
+JobPositionServiceDep = Annotated[JobPositionService, Depends(get_job_position_service)]

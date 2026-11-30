@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrototypeRouteImport } from './routes/prototype'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutJobPositionsRouteImport } from './routes/_layout/job-positions'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as PrototypeIndexRouteImport } from './routes/prototype/index'
 import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
@@ -44,6 +45,11 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutJobPositionsRoute = LayoutJobPositionsRouteImport.update({
+  id: '/job-positions',
+  path: '/job-positions',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/prototype': typeof PrototypeRouteWithChildren
   '/admin': typeof LayoutAdminRoute
+  '/job-positions': typeof LayoutJobPositionsRoute
   '/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admin': typeof LayoutAdminRoute
+  '/job-positions': typeof LayoutJobPositionsRoute
   '/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/prototype': typeof PrototypeRouteWithChildren
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/job-positions': typeof LayoutJobPositionsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/prototype'
     | '/admin'
+    | '/job-positions'
     | '/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/admin'
+    | '/job-positions'
     | '/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/prototype'
     | '/_layout/admin'
+    | '/_layout/job-positions'
     | '/_layout/settings'
     | '/prototype/check'
     | '/prototype/complete'
@@ -205,6 +217,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof LayoutAdminRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/job-positions': {
+      id: '/_layout/job-positions'
+      path: '/job-positions'
+      fullPath: '/job-positions'
+      preLoaderRoute: typeof LayoutJobPositionsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -261,12 +280,14 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutJobPositionsRoute: typeof LayoutJobPositionsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutJobPositionsRoute: LayoutJobPositionsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }
