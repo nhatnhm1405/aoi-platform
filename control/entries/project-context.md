@@ -93,14 +93,14 @@ Task ban đầu “Backend Project Initialization” đã hoàn tất trên nề
 4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
 5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Đang làm M1 Auth and roles: #11 đã merge 23/11 (PR #58), #12 đã merge 30/11 (PR #59), #13 đã code xong 30/11 (chờ merge), tiếp theo #30. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Đang làm M1 Auth and roles: #11 đã merge 23/11 (PR #58), #12 đã merge 30/11 (PR #59), #13 đã merge 30/11 (PR #60), còn #30. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 
 - Chạy template, cài dependency, khởi tạo database hoặc áp dụng migration.
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
-- Đổi logo/favicon và tên template trong README, tài liệu dev/deploy, `.vscode/launch.json` (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
+- Đổi logo/favicon và tên template trong `frontend/README.md`, `backend/README.md`, tài liệu dev/deploy, `.vscode/launch.json` (`README.md` ở root đã thay ở PR #61) (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
 - Bổ sung phân quyền ngoài #11, #12 và #13, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
 - Gọi Gemini hoặc Vbee thật (tốn hạn mức, gửi dữ liệu ra ngoài) ngoài phạm vi đã duyệt; không in, chép hay commit giá trị `GEMINI_API_KEY`, `VBEE_APP_ID`, `VBEE_TOKEN`.
 - Tải thêm model AI chạy tại chỗ (ngoài VieNeu-TTS đã duyệt trong #53) khi chưa được duyệt; không tải gì vào ổ C, dùng `D:/App`.

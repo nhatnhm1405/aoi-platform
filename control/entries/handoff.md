@@ -10,9 +10,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `5d82d8a` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11). Trước Sprint 0 các nhánh setup merge ở local. |
-| `feature/13-admin-manage-users` | xem PR | Issue #13, tách từ `5d82d8a`; gồm cả cập nhật handoff và context. Chờ người dùng review và merge. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
+| `develop` | `a22a74a` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login`, `feature/13-admin-manage-users`, `chore/promote-via-pr` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -39,6 +38,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - `develop` (`5a3773a`, 23/11): Test Backend, Test Docker Compose, Zizmor, Conflict detector pass; Playwright fail ở lần 1 do 1 test chập chờn của template: `user-settings.spec.ts:224` "Selected mode is preserved across sessions" hết 30 giây chờ nút `dark-mode`, chạy lại trong cùng lượt thì đạt, nhưng CI dùng `--fail-on-flaky-tests`. PR #56 không sửa frontend; 4 lần chạy trước trên `develop` đều pass. Chạy lại lần 2 đạt (23/11) nên mọi check đã xanh; chưa sửa test, có thể lỗi lại.
 - `develop` (`d160f23`, sau PR #57, 23/11): Test Backend, Test Docker Compose, Zizmor, Conflict detector, Playwright đều pass (Playwright chỉ chạy 16 giây vì PR không sửa frontend).
 - `develop` (`b34d460`, sau PR #58, 23/11): 5 check đều pass, gồm Playwright.
+- `develop` (`5aec18e` sau PR #60 và `a22a74a` sau PR #61, 30/11): cả hai lần 5 check đều pass, gồm Playwright.
 - Lỗi Playwright cũ (repo private, `dorny/paths-filter` không fetch được) đã sửa trong Sprint 0: job `changes` checkout `fetch-depth: 0`, `base: github.ref_name`, thêm quyền `pull-requests: read`.
 - Chưa có lần chạy pre-commit trên `develop` để xác nhận đã xanh (workflow này chạy theo pull request).
 
@@ -51,7 +51,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Từ #12 (`src/lib/auth.ts`): `_layout` đọc `/auth/me` (cache 30 giây) và đưa `currentUser` vào route context; route giới hạn vai trò dùng `requireRole(context.currentUser, ...)`, menu khai báo `roles` trong `AppSidebar.tsx`. Admin thấy Dashboard và Users, HR thấy Dashboard; mỗi issue M2 tự thêm mục của mình. Trang và test signup, recover/reset password đã gỡ.
 - Từ #13: trang `/admin` (menu Users) tạo, sửa tài khoản theo `role` (chọn Admin/HR bằng `components/Admin/RoleField.tsx`), không sửa email, đặt lại mật khẩu bằng ô Reset Password; bảng chỉ hiện tài khoản đang hoạt động, lấy tối đa 200 dòng. Settings chỉ còn My profile (đổi tên, email chỉ đọc) và Password; tab Danger zone đã gỡ (từ #12 tab này hiện cho Admin nhưng backend trả 403). Playwright tạo user qua `POST /users` bằng Admin (`tests/utils/api.ts`), không còn `/private`.
 - Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
-- Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `README.md`, `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
+- Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
+- `README.md` ở root đã thay bằng bản AOI 10 dòng (PR #61, người dùng yêu cầu 30/11, không có issue). Ảnh chụp màn hình của template trong `img/` không còn được dùng, chưa xóa.
 - Phần AOI duy nhất là prototype Candidate (3.2). Chưa có console HR/Admin.
 
 ### 3.2 Prototype Candidate
@@ -128,7 +129,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Đã gỡ signup, khôi phục mật khẩu, email template, setting `EMAIL_RESET_TOKEN_EXPIRE_HOURS`, biến `MAILPIT_HOST` (chỉ test khôi phục mật khẩu dùng). Mailpit vẫn cần cho email tài khoản mới. Người quên mật khẩu phải nhờ Admin đặt lại.
   - Frontend: đăng nhập sai không tải lại trang nên giữ thông báo lỗi; đăng xuất xóa cache để người dùng sau trong cùng tab không thấy menu cũ.
 
-- Issue #13 (nhánh `feature/13-admin-manage-users`, 30/11): Admin quản lý tài khoản theo API spec 3.2. Người dùng duyệt 30/11 (tiêu chí trên issue đã sửa kèm comment):
+- Issue #13 (nhánh `feature/13-admin-manage-users`, PR #60, merge vào `develop` 30/11 ở `5aec18e`; issue đã đóng): Admin quản lý tài khoản theo API spec 3.2. Người dùng duyệt 30/11 (tiêu chí trên issue đã sửa kèm comment):
   - `GET /users` lọc `role`, `q` (email, họ tên, không phân biệt hoa thường, `%` `_` hiểu theo nghĩa đen), `include_deleted` (mặc định `false`); `limit` mặc định 50, tối đa 200. `GET/PATCH /users/{id}` chỉ Admin; tài khoản đã vô hiệu hóa trả 404 `NOT_FOUND`.
   - `POST /users` nhận `{email, full_name, role, password}`. Email trùng một tài khoản đang hoạt động (không phân biệt hoa thường): 409 `EMAIL_TAKEN`; email của tài khoản đã vô hiệu hóa dùng lại được. Hai yêu cầu cùng lúc: unique index chặn, repository đổi lỗi đó thành `EmailTakenError`, service trả `EMAIL_TAKEN`.
   - `PATCH /users/{id}` nhận `{full_name?, role?, password?}`, không đổi email; Admin tự đổi vai trò của mình: 409 `CANNOT_MODIFY_SELF` (giữ nguyên vai trò thì được).
@@ -140,7 +141,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
 - **M0 Setup xong (23/11):** 10/10 issue đã đóng (#5, #7, #8, #9, #10, #39, #41, #51, #53, #55), milestone đóng theo yêu cầu người dùng. Riêng tiêu chí "vòng mic thật" của #55 chưa đạt (mục 4.4).
-- M1 Auth and roles: #11 merge 23/11, #12 merge 30/11 (PR #59), #13 quản lý tài khoản đã code xong 30/11, chờ merge (mục 4.1). Tiếp theo #30 khóa và khôi phục tài khoản.
+- M1 Auth and roles: #11 merge 23/11, #12 merge 30/11 (PR #59), #13 merge 30/11 (PR #60). Còn #30 khóa và khôi phục tài khoản, xong thì M1 hoàn tất.
 
 ### 4.3 Đã kiểm tra
 
@@ -184,7 +185,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
 - Đã có bảng DB v0.2 (#8) và lớp AI services (#10) và phân quyền Admin/HR (#11) nhưng chưa có API nghiệp vụ hay tác vụ nền.
-- #12, #13 chưa thử với image build; CI trên PR chạy Compose và Playwright. Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` mới được thử trên app nhỏ trong test vì chưa có endpoint nghiệp vụ.
+- #12, #13 chưa thử với image build ở local; CI trên PR và trên `develop` sau merge đã chạy Compose và Playwright (pass). Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` mới được thử trên app nhỏ trong test vì chưa có endpoint nghiệp vụ.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
 - #55: **vòng Live bằng mic thật với VieNeu chưa kiểm chứng.** Người dùng báo "thử và đã oke" (23/11), nhưng trong log chỉ một lượt không dùng câu mẫu (86.444 byte, khoảng 2,7 giây) và lớp chặn im lặng bỏ qua lượt đó. Không biết lúc đó có nói hay không; nếu có thì là lỗi của `may_contain_speech`. Nên thử lại trước khi làm #23, #25.
@@ -242,7 +243,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `docs/aoi-spec-v2/` của repo tài 
 ## 7. Bước tiếp theo chung
 
 - Promote `develop` → `staging` → `main` bằng PR (người dùng chốt 30/11). Chưa promote lần nào.
-- Đề xuất, chưa chốt: lần promote đầu khi xong M1 (#13, #30); merge PR promote bằng merge commit, không squash. Cần một môi trường chạy bản `staging` (chưa có; lúc đầu có thể dùng Docker Compose trên máy dev).
+- Đề xuất, chưa chốt: lần promote đầu khi xong M1 (còn #30); merge PR promote bằng merge commit, không squash. Cần một môi trường chạy bản `staging` (chưa có; lúc đầu có thể dùng Docker Compose trên máy dev).
 - Mọi thay đổi tuân thủ `control/AGENTS.md` và `control/rules/git.md`.
 
 ## 8. Prompt khi đổi account hoặc công cụ khác
