@@ -614,6 +614,32 @@ export type QuestionSource = 'manual' | 'ai';
 export type QuestionStatus = 'draft' | 'active' | 'archived';
 
 /**
+ * QuestionSuggestionsCreate
+ */
+export type QuestionSuggestionsCreate = {
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Count
+     */
+    count?: number;
+    /**
+     * Skill
+     */
+    skill?: string | null;
+    /**
+     * Difficulty
+     */
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
+    /**
+     * Replace Drafts
+     */
+    replace_drafts?: false;
+};
+
+/**
  * QuestionUpdate
  */
 export type QuestionUpdate = {
@@ -1749,6 +1775,63 @@ export type questionsCreateQuestionResponses = {
 };
 
 export type questionsCreateQuestionResponse = questionsCreateQuestionResponses[keyof questionsCreateQuestionResponses];
+
+export type questionsSuggestQuestionsData = {
+    body: QuestionSuggestionsCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/questions/ai-suggestions';
+};
+
+export type questionsSuggestQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsSuggestQuestionsError = questionsSuggestQuestionsErrors[keyof questionsSuggestQuestionsErrors];
+
+export type questionsSuggestQuestionsResponses = {
+    /**
+     * Response Questions-Suggest Questions
+     *
+     * Successful Response
+     */
+    201: Array<QuestionPublic>;
+};
+
+export type questionsSuggestQuestionsResponse = questionsSuggestQuestionsResponses[keyof questionsSuggestQuestionsResponses];
+
+export type questionsApproveQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}/approve';
+};
+
+export type questionsApproveQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsApproveQuestionError = questionsApproveQuestionErrors[keyof questionsApproveQuestionErrors];
+
+export type questionsApproveQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsApproveQuestionResponse = questionsApproveQuestionResponses[keyof questionsApproveQuestionResponses];
 
 export type questionsDeleteQuestionData = {
     body?: never;

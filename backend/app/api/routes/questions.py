@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import QuestionServiceDep, require_role
+from app.api.deps import AIServiceDep, QuestionServiceDep, require_role
 from app.models import (
     QuestionDifficulty,
     QuestionSource,
@@ -16,6 +16,7 @@ from app.schemas.question import (
     QuestionCreate,
     QuestionPublic,
     QuestionsPublic,
+    QuestionSuggestionsCreate,
     QuestionUpdate,
 )
 
@@ -58,6 +59,26 @@ def create_question(
     service: QuestionServiceDep, hr: HR, body: QuestionCreate
 ) -> QuestionPublic:
     return QuestionPublic.model_validate(service.create(body, hr.id))
+
+
+@router.post("/ai-suggestions", response_model=list[QuestionPublic], status_code=201)
+def suggest_questions(
+    service: QuestionServiceDep,
+    hr: HR,
+    ai: AIServiceDep,
+    body: QuestionSuggestionsCreate,
+) -> list[QuestionPublic]:
+    return [
+        QuestionPublic.model_validate(question)
+        for question in service.suggest(body, hr.id, ai)
+    ]
+
+
+@router.post("/{question_id}/approve", response_model=QuestionPublic)
+def approve_question(
+    question_id: uuid.UUID, service: QuestionServiceDep, hr: HR
+) -> QuestionPublic:
+    return QuestionPublic.model_validate(service.approve(question_id, hr.id))
 
 
 @router.get("/{question_id}", response_model=QuestionPublic)

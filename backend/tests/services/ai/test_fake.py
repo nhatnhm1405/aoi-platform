@@ -32,6 +32,14 @@ def test_rephrase_keeps_question() -> None:
     assert FakeAIService().rephrase_question("Why Java?") == "Why Java?"
 
 
+def test_suggest_questions_respects_preferences() -> None:
+    questions = FakeAIService().suggest_questions(
+        "JD", 2, skill="SQL", difficulty="hard"
+    )
+    assert len(questions) == 2
+    assert all(q.skill == "SQL" and q.difficulty == "hard" for q in questions)
+
+
 def test_no_follow_up_by_default() -> None:
     turns = [TurnText(question_text="Q", answer_text="A")]
     assert FakeAIService().decide_follow_up("Q", turns) is None

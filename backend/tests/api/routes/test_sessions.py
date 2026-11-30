@@ -595,3 +595,56 @@ def test_session_history_remains_readable_and_progress_is_real(
         client.get(URL + str(session.id), headers=headers_for(hr)).json()["end_reason"]
         == "time_up"
     )
+
+
+def test_ai_suggestion_requires_approval_before_session_selection(
+    client: TestClient, db: Session
+) -> None:
+    hr = make_user(db, UserRole.hr)
+    headers = headers_for(hr)
+    position = make_position(db, hr)
+    position.description = "Backend developer with Python and SQL skills"
+    db.add(position)
+    db.commit()
+    candidate = make_candidate(db, hr, position)
+    api = settings.API_V1_STR
+    generated = client.post(
+        f"{api}/questions/ai-suggestions",
+        headers=headers,
+        json={"job_position_id": str(position.id), "count": 2},
+    )
+    assert generated.status_code == 201
+    questions = generated.json()
+    assert all(q["source"] == "ai" and q["status"] == "draft" for q in questions)
+    created = client.post(
+        URL,
+        headers=headers,
+        json={
+            "candidate_id": str(candidate.id),
+            "question_count": 1,
+            "duration_minutes": 10,
+        },
+    )
+    assert created.status_code == 201
+    url = URL + created.json()["id"]
+    question_id = questions[0]["id"]
+    selected = client.put(
+        url + "/questions", headers=headers, json={"question_ids": [question_id]}
+    )
+    assert selected.status_code == 409
+    assert selected.json()["detail"]["code"] == "QUESTION_NOT_USABLE"
+    approved = client.post(f"{api}/questions/{question_id}/approve", headers=headers)
+    assert approved.status_code == 200 and approved.json()["status"] == "active"
+    selected = client.put(
+        url + "/questions", headers=headers, json={"question_ids": [question_id]}
+    )
+    assert selected.status_code == 200
+    assert selected.json()["questions"][0]["question_id"] == question_id
+    deletion = client.delete(f"{api}/questions/{question_id}", headers=headers)
+    assert (
+        deletion.status_code == 409
+        and deletion.json()["detail"]["code"] == "QUESTION_IN_USE"
+    )
+    suggestions = client.post(url + "/criteria/suggestions", headers=headers)
+    assert suggestions.status_code == 200
+    assert suggestions.json()["items"][0]["name"] == questions[0]["skill"]

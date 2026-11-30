@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import StringConstraints, model_validator
-from sqlmodel import SQLModel
+from sqlmodel import Field, SQLModel
 
 Content = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Skill = Annotated[
@@ -12,6 +12,18 @@ Skill = Annotated[
 DifficultyName = Literal["easy", "medium", "hard"]
 QuestionStatusName = Literal["draft", "active", "archived"]
 SourceName = Literal["manual", "ai"]
+
+
+class QuestionSuggestionsCreate(SQLModel):
+    model_config = SQLModel.model_config.copy()
+    model_config["extra"] = "forbid"
+
+    job_position_id: uuid.UUID
+    count: int = Field(default=5, ge=1, le=10)
+    skill: Skill | None = None
+    difficulty: DifficultyName | None = None
+    # Regenerating/replacing drafts belongs to #32.
+    replace_drafts: Literal[False] = False
 
 
 class QuestionCreate(SQLModel):

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import { type SessionDetail, SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
@@ -22,6 +22,13 @@ export function SessionCriteria({
   canWrite: boolean
   onSaved: (session: SessionDetail) => void
 }) {
+  const keyPrefix = useId()
+  const nextKey = useRef(0)
+  function newKey() {
+    const key = `${keyPrefix}-${nextKey.current}`
+    nextKey.current += 1
+    return key
+  }
   const [items, setItems] = useState<EditableCriterion[]>(() =>
     session.criteria.map((item) => ({
       key: item.id,
@@ -61,7 +68,7 @@ export function SessionCriteria({
     onSuccess: ({ data }) => {
       setItems(
         data.items.map((item) => ({
-          key: crypto.randomUUID(),
+          key: newKey(),
           name: item.name,
           description: item.description ?? "",
           weight: String(item.weight_percent),
@@ -246,7 +253,7 @@ export function SessionCriteria({
                 setItems([
                   ...items,
                   {
-                    key: crypto.randomUUID(),
+                    key: newKey(),
                     name: "",
                     description: "",
                     weight: "100",

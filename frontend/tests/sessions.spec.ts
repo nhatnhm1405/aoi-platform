@@ -17,6 +17,15 @@ test.use({
 const apiURL = process.env.VITE_API_URL ?? "http://localhost:8000"
 const api = `${apiURL}/api/v1`
 
+test.beforeEach(async ({ page }) => {
+  // Internal HTTP origins, including CI, do not expose randomUUID.
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, "randomUUID", {
+      value: undefined,
+      configurable: true,
+    })
+  })
+})
 async function prepare(request: APIRequestContext) {
   const email = randomEmail()
   const password = randomPassword()
