@@ -259,6 +259,52 @@ export type CandidatesPublic = {
 };
 
 /**
+ * CriteriaSuggestions
+ */
+export type CriteriaSuggestions = {
+    /**
+     * Items
+     */
+    items: Array<CriterionSuggestion>;
+};
+
+/**
+ * CriterionInput
+ */
+export type CriterionInput = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number | string;
+};
+
+/**
+ * CriterionSuggestion
+ */
+export type CriterionSuggestion = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+};
+
+/**
  * CurrentUserPublic
  */
 export type CurrentUserPublic = {
@@ -340,6 +386,11 @@ export type DemoTurnResult = {
 };
 
 /**
+ * EvaluationStatus
+ */
+export type EvaluationStatus = 'processing' | 'completed' | 'failed';
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -362,6 +413,11 @@ export type HealthStatus = {
      */
     database: 'ok' | 'unavailable';
 };
+
+/**
+ * HrDecision
+ */
+export type HrDecision = 'pending' | 'pass' | 'fail';
 
 /**
  * JobPositionCreate
@@ -599,6 +655,270 @@ export type QuestionsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * SessionCandidatePublic
+ */
+export type SessionCandidatePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * SessionCreate
+ */
+export type SessionCreate = {
+    /**
+     * Candidate Id
+     */
+    candidate_id: string;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes: number;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean;
+};
+
+/**
+ * SessionCriteriaInput
+ */
+export type SessionCriteriaInput = {
+    /**
+     * Items
+     */
+    items: Array<CriterionInput>;
+};
+
+/**
+ * SessionCriterionPublic
+ */
+export type SessionCriterionPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * SessionDetail
+ */
+export type SessionDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    status: SessionStatus;
+    candidate: SessionCandidatePublic;
+    job_position: SessionPositionPublic;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes: number;
+    /**
+     * Available From
+     */
+    available_from: string | null;
+    /**
+     * Available Until
+     */
+    available_until: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera: boolean;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Questions
+     */
+    questions: Array<SessionQuestionPublic>;
+    /**
+     * Criteria
+     */
+    criteria: Array<SessionCriterionPublic>;
+    /**
+     * Weight Total
+     */
+    weight_total: number;
+    /**
+     * Has Link
+     */
+    has_link: boolean;
+    /**
+     * Ends At
+     */
+    ends_at: string | null;
+    progress: SessionProgress;
+    /**
+     * End Reason
+     */
+    end_reason: string | null;
+    evaluation_status: EvaluationStatus | null;
+    hr_decision: HrDecision;
+    /**
+     * Hr Note
+     */
+    hr_note: string | null;
+    /**
+     * Decided By
+     */
+    decided_by: string | null;
+    /**
+     * Decided At
+     */
+    decided_at: string | null;
+};
+
+/**
+ * SessionPositionPublic
+ */
+export type SessionPositionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SessionProgress
+ */
+export type SessionProgress = {
+    /**
+     * Answered Base
+     */
+    answered_base: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Answered Total
+     */
+    answered_total: number;
+};
+
+/**
+ * SessionQuestionPublic
+ */
+export type SessionQuestionPublic = {
+    /**
+     * Question Id
+     */
+    question_id: string;
+    /**
+     * Order No
+     */
+    order_no: number;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Skill
+     */
+    skill: string;
+    difficulty: QuestionDifficulty;
+};
+
+/**
+ * SessionQuestionsInput
+ */
+export type SessionQuestionsInput = {
+    /**
+     * Question Ids
+     */
+    question_ids: Array<string>;
+};
+
+/**
+ * SessionStatus
+ */
+export type SessionStatus = 'draft' | 'open' | 'in_progress' | 'completed' | 'cancelled' | 'expired';
+
+/**
+ * SessionUpdate
+ */
+export type SessionUpdate = {
+    /**
+     * Question Count
+     */
+    question_count?: number | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean | null;
 };
 
 /**
@@ -1519,6 +1839,186 @@ export type questionsUpdateQuestionResponses = {
 };
 
 export type questionsUpdateQuestionResponse = questionsUpdateQuestionResponses[keyof questionsUpdateQuestionResponses];
+
+export type sessionsCreateSessionData = {
+    body: SessionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/';
+};
+
+export type sessionsCreateSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsCreateSessionError = sessionsCreateSessionErrors[keyof sessionsCreateSessionErrors];
+
+export type sessionsCreateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    201: SessionDetail;
+};
+
+export type sessionsCreateSessionResponse = sessionsCreateSessionResponses[keyof sessionsCreateSessionResponses];
+
+export type sessionsGetSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}';
+};
+
+export type sessionsGetSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetSessionError = sessionsGetSessionErrors[keyof sessionsGetSessionErrors];
+
+export type sessionsGetSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsGetSessionResponse = sessionsGetSessionResponses[keyof sessionsGetSessionResponses];
+
+export type sessionsUpdateSessionData = {
+    body: SessionUpdate;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}';
+};
+
+export type sessionsUpdateSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsUpdateSessionError = sessionsUpdateSessionErrors[keyof sessionsUpdateSessionErrors];
+
+export type sessionsUpdateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsUpdateSessionResponse = sessionsUpdateSessionResponses[keyof sessionsUpdateSessionResponses];
+
+export type sessionsSetSessionQuestionsData = {
+    body: SessionQuestionsInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/questions';
+};
+
+export type sessionsSetSessionQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetSessionQuestionsError = sessionsSetSessionQuestionsErrors[keyof sessionsSetSessionQuestionsErrors];
+
+export type sessionsSetSessionQuestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetSessionQuestionsResponse = sessionsSetSessionQuestionsResponses[keyof sessionsSetSessionQuestionsResponses];
+
+export type sessionsSetSessionCriteriaData = {
+    body: SessionCriteriaInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/criteria';
+};
+
+export type sessionsSetSessionCriteriaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetSessionCriteriaError = sessionsSetSessionCriteriaErrors[keyof sessionsSetSessionCriteriaErrors];
+
+export type sessionsSetSessionCriteriaResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetSessionCriteriaResponse = sessionsSetSessionCriteriaResponses[keyof sessionsSetSessionCriteriaResponses];
+
+export type sessionsSuggestSessionCriteriaData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: {
+        /**
+         * Source
+         */
+        source?: 'questions';
+    };
+    url: '/api/v1/sessions/{session_id}/criteria/suggestions';
+};
+
+export type sessionsSuggestSessionCriteriaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSuggestSessionCriteriaError = sessionsSuggestSessionCriteriaErrors[keyof sessionsSuggestSessionCriteriaErrors];
+
+export type sessionsSuggestSessionCriteriaResponses = {
+    /**
+     * Successful Response
+     */
+    200: CriteriaSuggestions;
+};
+
+export type sessionsSuggestSessionCriteriaResponse = sessionsSuggestSessionCriteriaResponses[keyof sessionsSuggestSessionCriteriaResponses];
 
 export type utilsTestEmailData = {
     body?: never;
