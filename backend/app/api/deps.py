@@ -15,6 +15,7 @@ from app.core.db import engine
 from app.core.errors import forbidden_role, not_authenticated
 from app.models import User, UserRole
 from app.repositories.candidate import CandidateRepository
+from app.repositories.candidate_access import CandidateAccessRepository
 from app.repositories.interview_session import InterviewSessionRepository
 from app.repositories.job_position import JobPositionRepository
 from app.repositories.question import QuestionRepository
@@ -25,6 +26,7 @@ from app.services.ai import AIService
 from app.services.ai.factory import build_ai_service
 from app.services.auth import AuthService
 from app.services.candidate import CandidateService
+from app.services.candidate_access import CandidateAccessService
 from app.services.dev_ai_demo import DevAIDemoService
 from app.services.health import HealthService
 from app.services.interview_session import InterviewSessionService
@@ -168,4 +170,13 @@ def get_interview_session_service(session: SessionDep) -> InterviewSessionServic
 
 InterviewSessionServiceDep = Annotated[
     InterviewSessionService, Depends(get_interview_session_service)
+]
+
+
+def get_candidate_access_service(session: SessionDep) -> CandidateAccessService:
+    return CandidateAccessService(CandidateAccessRepository(session))
+
+
+CandidateAccessServiceDep = Annotated[
+    CandidateAccessService, Depends(get_candidate_access_service)
 ]
