@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, questionsCreateQuestionData, questionsCreateQuestionErrors, questionsCreateQuestionResponses, questionsDeleteQuestionData, questionsDeleteQuestionErrors, questionsDeleteQuestionResponses, questionsGetQuestionData, questionsGetQuestionErrors, questionsGetQuestionResponses, questionsListQuestionsData, questionsListQuestionsErrors, questionsListQuestionsResponses, questionsUpdateQuestionData, questionsUpdateQuestionErrors, questionsUpdateQuestionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -297,6 +297,75 @@ export class CandidatesService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/candidates/{candidate_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class QuestionsService {
+    /**
+     * List Questions
+     */
+    public static listQuestions<ThrowOnError extends boolean = true>(options?: Options<questionsListQuestionsData, ThrowOnError>) {
+        return (options?.client ?? client).get<questionsListQuestionsResponses, questionsListQuestionsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/questions/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Question
+     */
+    public static createQuestion<ThrowOnError extends boolean = true>(options: Options<questionsCreateQuestionData, ThrowOnError>) {
+        return (options.client ?? client).post<questionsCreateQuestionResponses, questionsCreateQuestionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/questions/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Question
+     */
+    public static deleteQuestion<ThrowOnError extends boolean = true>(options: Options<questionsDeleteQuestionData, ThrowOnError>) {
+        return (options.client ?? client).delete<questionsDeleteQuestionResponses, questionsDeleteQuestionErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/questions/{question_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Question
+     */
+    public static getQuestion<ThrowOnError extends boolean = true>(options: Options<questionsGetQuestionData, ThrowOnError>) {
+        return (options.client ?? client).get<questionsGetQuestionResponses, questionsGetQuestionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/questions/{question_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Question
+     */
+    public static updateQuestion<ThrowOnError extends boolean = true>(options: Options<questionsUpdateQuestionData, ThrowOnError>) {
+        return (options.client ?? client).patch<questionsUpdateQuestionResponses, questionsUpdateQuestionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/questions/{question_id}',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
