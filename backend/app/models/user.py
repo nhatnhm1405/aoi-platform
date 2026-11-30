@@ -30,7 +30,3 @@ class User(AuditMixin, table=True):
     def is_active(self) -> bool:
         """A deactivated account is a soft-deleted row."""
         return self.deleted_at is None
-
-    @property
-    def is_superuser(self) -> bool:
-        return self.role == UserRole.admin

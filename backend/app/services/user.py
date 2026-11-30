@@ -2,15 +2,16 @@ import uuid
 
 from fastapi import HTTPException
 
-from app.core.errors import forbidden_role
+from app.core.errors import cannot_modify_self, email_taken, not_found
 from app.core.security import get_password_hash, verify_password
 from app.models import User, UserRole, get_datetime_utc
-from app.repositories.user import UserRepository
+from app.repositories.user import EmailTakenError, UserRepository
 from app.schemas.common import Message
 from app.schemas.user import (
     UpdatePassword,
     UserCreate,
     UserPublic,
+    UserRoleName,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
@@ -19,11 +20,6 @@ from app.schemas.user import (
 # Dummy hash to use for timing attack prevention when user is not found
 # This is an Argon2 hash of a random password, used to ensure constant-time comparison
 DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$MjQyZWE1MzBjYjJlZTI0Yw$YTU4NGM5ZTZmYjE2NzZlZjY0ZWY3ZGRkY2U2OWFjNjk"
-
-
-def _role_for(is_superuser: bool) -> UserRole:
-    """The API still speaks `is_superuser`; DB v0.2 stores `role`."""
-    return UserRole.admin if is_superuser else UserRole.hr
 
 
 class UserService:
@@ -36,106 +32,71 @@ class UserService:
     def get_user_by_email(self, email: str) -> User | None:
         return self.user_repo.get_by_email(email)
 
-    def list_users(self, *, skip: int, limit: int) -> UsersPublic:
-        users, count = self.user_repo.list_page(skip=skip, limit=limit)
+    def list_users(
+        self,
+        *,
+        skip: int,
+        limit: int,
+        role: UserRoleName | None = None,
+        q: str | None = None,
+        include_deleted: bool = False,
+    ) -> UsersPublic:
+        users, count = self.user_repo.list_page(
+            skip=skip,
+            limit=limit,
+            role=UserRole(role) if role else None,
+            q=q.strip() if q else None,
+            include_deleted=include_deleted,
+        )
         return UsersPublic(
             data=[UserPublic.model_validate(user) for user in users], count=count
         )
 
+    def get_active_user(self, user_id: uuid.UUID) -> User:
+        """The user with this id; a deactivated one counts as not found."""
+        user = self.user_repo.get(user_id)
+        if user is None or not user.is_active:
+            raise not_found("User")
+        return user
+
     def create_user(
-        self, user_create: UserCreate, *, created_by: uuid.UUID | None = None
+        self, user_in: UserCreate, *, created_by: uuid.UUID | None = None
     ) -> User:
-        db_obj = User(
-            email=user_create.email,
-            password_hash=get_password_hash(user_create.password),
-            # DB v0.2 requires a name; fall back to the email when none is given
-            full_name=user_create.full_name or user_create.email,
-            role=_role_for(user_create.is_superuser),
-            created_by=created_by,
-            deleted_at=None if user_create.is_active else get_datetime_utc(),
-        )
-        return self.user_repo.save(db_obj)
-
-    def create_user_checked(
-        self, user_create: UserCreate, *, created_by: uuid.UUID | None = None
-    ) -> User:
-        """Create a user, rejecting an email that is already registered."""
-        if self.user_repo.get_by_email(user_create.email):
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system.",
-            )
-        return self.create_user(user_create, created_by=created_by)
-
-    def create_private_user(self, *, email: str, password: str, full_name: str) -> User:
-        """Create a user without any checks. Development-only endpoint."""
+        """Create an account. The email must be free among active accounts."""
+        if self.user_repo.get_active_by_email(user_in.email):
+            raise email_taken()
         user = User(
-            email=email,
-            full_name=full_name,
-            password_hash=get_password_hash(password),
-            role=UserRole.hr,
+            email=user_in.email,
+            password_hash=get_password_hash(user_in.password),
+            full_name=user_in.full_name,
+            role=UserRole(user_in.role),
+            created_by=created_by,
         )
-        return self.user_repo.save(user)
+        try:
+            return self.user_repo.save(user)
+        except EmailTakenError:
+            # Another request took the email between the check and the insert
+            raise email_taken()
 
     def update_user(
-        self,
-        db_user: User,
-        user_in: UserUpdate,
-        *,
-        updated_by: uuid.UUID | None = None,
+        self, user_id: uuid.UUID, user_in: UserUpdate, *, admin: User
     ) -> User:
-        user_data = user_in.model_dump(exclude_unset=True)
-        if "password" in user_data:
-            db_user.password_hash = get_password_hash(user_data["password"])
-        if user_data.get("email"):
-            db_user.email = user_data["email"]
-        if user_data.get("full_name"):
-            db_user.full_name = user_data["full_name"]
-        if user_data.get("is_superuser") is not None:
-            db_user.role = _role_for(user_data["is_superuser"])
-        if user_data.get("is_active") is not None:
-            if user_data["is_active"]:
-                db_user.deleted_at = None
-                db_user.deleted_by = None
-            elif db_user.deleted_at is None:
-                db_user.deleted_at = get_datetime_utc()
-                db_user.deleted_by = updated_by
-        db_user.updated_by = updated_by
-        return self.user_repo.save(db_user)
-
-    def update_user_by_id(
-        self,
-        user_id: uuid.UUID,
-        user_in: UserUpdate,
-        *,
-        updated_by: uuid.UUID | None = None,
-    ) -> User:
-        db_user = self.user_repo.get(user_id)
-        if not db_user:
-            raise HTTPException(
-                status_code=404,
-                detail="The user with this id does not exist in the system",
-            )
-        if user_in.email:
-            existing_user = self.user_repo.get_by_email(user_in.email)
-            if existing_user and existing_user.id != user_id:
-                raise HTTPException(
-                    status_code=409, detail="User with this email already exists"
-                )
-        return self.update_user(db_user, user_in, updated_by=updated_by)
+        """Admin edits a name, role or password. The email never changes."""
+        user = self.get_active_user(user_id)
+        data = user_in.model_dump(exclude_unset=True, exclude_none=True)
+        if "role" in data and user.id == admin.id and data["role"] != user.role:
+            raise cannot_modify_self("You cannot change your own role")
+        if "full_name" in data:
+            user.full_name = data["full_name"]
+        if "role" in data:
+            user.role = UserRole(data["role"])
+        if "password" in data:
+            user.password_hash = get_password_hash(data["password"])
+        user.updated_by = admin.id
+        return self.user_repo.save(user)
 
     def update_me(self, current_user: User, user_in: UserUpdateMe) -> User:
-        if user_in.email:
-            existing_user = self.user_repo.get_by_email(user_in.email)
-            if existing_user and existing_user.id != current_user.id:
-                raise HTTPException(
-                    status_code=409, detail="User with this email already exists"
-                )
-        data = user_in.model_dump(exclude_unset=True)
-        if data.get("email"):
-            current_user.email = data["email"]
-        if data.get("full_name"):
-            current_user.full_name = data["full_name"]
+        current_user.full_name = user_in.full_name
         current_user.updated_by = current_user.id
         return self.user_repo.save(current_user)
 
@@ -152,27 +113,6 @@ class UserService:
         current_user.updated_by = current_user.id
         self.user_repo.save(current_user)
         return Message(message="Password updated successfully")
-
-    def delete_me(self, current_user: User) -> Message:
-        if current_user.is_superuser:
-            raise HTTPException(
-                status_code=403,
-                detail="Super users are not allowed to delete themselves",
-            )
-        self.user_repo.soft_delete(
-            current_user, deleted_by=current_user.id, at=get_datetime_utc()
-        )
-        return Message(message="User deleted successfully")
-
-    def get_user_for(self, user_id: uuid.UUID, current_user: User) -> User:
-        user = self.user_repo.get(user_id)
-        if user == current_user:
-            return user
-        if not current_user.is_superuser:
-            raise forbidden_role()
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
-        return user
 
     def delete_user(self, user_id: uuid.UUID, current_user: User) -> Message:
         user = self.user_repo.get(user_id)

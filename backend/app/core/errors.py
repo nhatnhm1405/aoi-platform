@@ -14,6 +14,9 @@ class ErrorCode(StrEnum):
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     NOT_AUTHENTICATED = "NOT_AUTHENTICATED"
     FORBIDDEN_ROLE = "FORBIDDEN_ROLE"
+    NOT_FOUND = "NOT_FOUND"
+    EMAIL_TAKEN = "EMAIL_TAKEN"
+    CANNOT_MODIFY_SELF = "CANNOT_MODIFY_SELF"
 
 
 class AppError(HTTPException):
@@ -58,3 +61,20 @@ def forbidden_role() -> AppError:
         ErrorCode.FORBIDDEN_ROLE,
         "The user doesn't have enough privileges",
     )
+
+
+def not_found(what: str) -> AppError:
+    """Missing, or soft deleted: deleted rows are hidden unless an API says so."""
+    return AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, f"{what} not found")
+
+
+def email_taken() -> AppError:
+    return AppError(
+        status.HTTP_409_CONFLICT,
+        ErrorCode.EMAIL_TAKEN,
+        "An active account already uses this email",
+    )
+
+
+def cannot_modify_self(message: str) -> AppError:
+    return AppError(status.HTTP_409_CONFLICT, ErrorCode.CANNOT_MODIFY_SELF, message)

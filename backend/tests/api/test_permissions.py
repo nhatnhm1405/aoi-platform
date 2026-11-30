@@ -21,12 +21,11 @@ from tests.utils.utils import random_email
 
 API = settings.API_V1_STR
 
-# The only endpoints reachable without signing in. `/private` and `/dev/ai` are
-# registered in development only.
+# The only endpoints reachable without signing in. `/dev/ai` is registered in
+# development only.
 PUBLIC_OPERATIONS = {
     ("get", f"{API}/utils/health-check/"),
     ("post", f"{API}/auth/login"),
-    ("post", f"{API}/private/users/"),
     ("post", f"{API}/dev/ai/speak"),
     ("post", f"{API}/dev/ai/turn"),
 }
@@ -34,6 +33,7 @@ PUBLIC_OPERATIONS = {
 ADMIN_OPERATIONS = [
     ("GET", f"{API}/users/"),
     ("POST", f"{API}/users/"),
+    ("GET", f"{API}/users/{uuid.uuid4()}"),
     ("PATCH", f"{API}/users/{uuid.uuid4()}"),
     ("DELETE", f"{API}/users/{uuid.uuid4()}"),
     ("POST", f"{API}/utils/test-email/"),

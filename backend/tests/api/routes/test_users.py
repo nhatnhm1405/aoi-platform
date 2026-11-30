@@ -1,266 +1,376 @@
-import uuid
-from unittest.mock import patch
+"""Account management of issue #13 (API spec section 3.2)."""
 
+import uuid
+from typing import Any
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.config import settings
-from app.core.security import verify_password
-from app.models import User
-from app.schemas.user import UserCreate
-from tests.utils.user import create_random_user, user_service_for
+from app.core.security import get_password_hash, verify_password
+from app.models import User, UserRole, get_datetime_utc
+from app.repositories.user import UserRepository
+from tests.utils.user import (
+    create_random_user,
+    user_authentication_headers,
+    user_service_for,
+)
 from tests.utils.utils import random_email, random_lower_string
 
-
-def test_get_users_superuser_me(
-    client: TestClient, superuser_token_headers: dict[str, str]
-) -> None:
-    r = client.get(f"{settings.API_V1_STR}/users/me", headers=superuser_token_headers)
-    current_user = r.json()
-    assert current_user
-    assert current_user["is_active"] is True
-    assert current_user["is_superuser"]
-    assert current_user["email"] == settings.FIRST_SUPERUSER
+USERS = f"{settings.API_V1_STR}/users"
 
 
-def test_get_users_normal_user_me(
-    client: TestClient, normal_user_token_headers: dict[str, str]
-) -> None:
-    r = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers)
-    current_user = r.json()
-    assert current_user
-    assert current_user["is_active"] is True
-    assert current_user["is_superuser"] is False
-    assert current_user["email"] == settings.EMAIL_TEST_USER
-
-
-def test_create_user_new_email(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    with (
-        patch("app.utils.send_email", return_value=None),
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
-    ):
-        username = random_email()
-        password = random_lower_string()
-        data = {"email": username, "password": password}
-        r = client.post(
-            f"{settings.API_V1_STR}/users/",
-            headers=superuser_token_headers,
-            json=data,
-        )
-        assert 200 <= r.status_code < 300
-        created_user = r.json()
-        user = user_service_for(db).get_user_by_email(username)
-        assert user
-        assert user.email == created_user["email"]
-
-
-def test_get_existing_user_as_superuser(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-    user_id = user.id
-    r = client.get(
-        f"{settings.API_V1_STR}/users/{user_id}",
-        headers=superuser_token_headers,
-    )
-    assert 200 <= r.status_code < 300
-    api_user = r.json()
-    existing_user = user_service_for(db).get_user_by_email(username)
-    assert existing_user
-    assert existing_user.email == api_user["email"]
-
-
-def test_get_non_existing_user_as_superuser(
-    client: TestClient, superuser_token_headers: dict[str, str]
-) -> None:
-    r = client.get(
-        f"{settings.API_V1_STR}/users/{uuid.uuid4()}",
-        headers=superuser_token_headers,
-    )
-    assert r.status_code == 404
-    assert r.json() == {"detail": "User not found"}
-
-
-def test_get_existing_user_current_user(client: TestClient, db: Session) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-    user_id = user.id
-
-    login_data = {
-        "username": username,
-        "password": password,
+def new_user_body(**overrides: Any) -> dict[str, Any]:
+    body = {
+        "email": random_email(),
+        "full_name": "New Person",
+        "role": "hr",
+        "password": random_lower_string(),
     }
-    r = client.post(f"{settings.API_V1_STR}/auth/login", data=login_data)
-    tokens = r.json()
-    a_token = tokens["access_token"]
-    headers = {"Authorization": f"Bearer {a_token}"}
+    body.update(overrides)
+    return body
 
-    r = client.get(
-        f"{settings.API_V1_STR}/users/{user_id}",
-        headers=headers,
+
+def deactivate(db: Session, user: User) -> None:
+    user.deleted_at = get_datetime_utc()
+    UserRepository(db).save(user)
+
+
+# --- Create -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ["hr", "admin"])
+def test_create_user(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session, role: str
+) -> None:
+    body = new_user_body(role=role)
+    r = client.post(f"{USERS}/", headers=superuser_token_headers, json=body)
+    assert r.status_code == 200
+    created = r.json()
+    assert set(created) == {
+        "id",
+        "email",
+        "full_name",
+        "role",
+        "created_at",
+        "deleted_at",
+    }
+    assert created["email"] == body["email"]
+    assert created["full_name"] == "New Person"
+    assert created["role"] == role
+    assert created["deleted_at"] is None
+
+    user = db.get(User, uuid.UUID(created["id"]))
+    assert user
+    admin = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
+    assert admin
+    assert user.created_by == admin.id
+    # The new account can sign in with the password the Admin chose
+    user_authentication_headers(
+        client=client, email=body["email"], password=body["password"]
     )
-    assert 200 <= r.status_code < 300
-    api_user = r.json()
-    existing_user = user_service_for(db).get_user_by_email(username)
-    assert existing_user
-    assert existing_user.email == api_user["email"]
 
 
-def test_get_existing_user_permissions_error(
-    db: Session,
+def test_create_user_email_taken(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    existing = create_random_user(db)
+    r = client.post(
+        f"{USERS}/",
+        headers=superuser_token_headers,
+        json=new_user_body(email=existing.email.upper()),
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "EMAIL_TAKEN"
+
+
+def test_create_user_with_email_of_deactivated_account(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    old = create_random_user(db)
+    deactivate(db, old)
+    r = client.post(
+        f"{USERS}/",
+        headers=superuser_token_headers,
+        json=new_user_body(email=old.email),
+    )
+    assert r.status_code == 200
+    assert r.json()["id"] != str(old.id)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"full_name": None},
+        {"full_name": "   "},
+        {"full_name": "x" * 201},
+        {"role": "candidate"},
+        {"role": None},
+        {"password": "short"},
+        {"email": "not-an-email"},
+    ],
+    ids=[
+        "no-name",
+        "blank-name",
+        "long-name",
+        "bad-role",
+        "no-role",
+        "short-password",
+        "bad-email",
+    ],
+)
+def test_create_user_validation(
     client: TestClient,
-    normal_user_token_headers: dict[str, str],
+    superuser_token_headers: dict[str, str],
+    overrides: dict[str, Any],
+) -> None:
+    body = {k: v for k, v in new_user_body(**overrides).items() if v is not None}
+    r = client.post(f"{USERS}/", headers=superuser_token_headers, json=body)
+    assert r.status_code == 422
+
+
+def test_create_user_sends_no_email(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The template mailed the password in plain text; that email is gone."""
+    sent: list[Any] = []
+    monkeypatch.setattr("app.utils.send_email", lambda **kw: sent.append(kw))
+    monkeypatch.setattr("app.core.config.settings.SMTP_HOST", "smtp.example.com")
+    r = client.post(f"{USERS}/", headers=superuser_token_headers, json=new_user_body())
+    assert r.status_code == 200
+    assert sent == []
+
+
+# --- List -------------------------------------------------------------------
+
+
+def list_users(
+    client: TestClient, headers: dict[str, str], **params: Any
+) -> dict[str, Any]:
+    r = client.get(f"{USERS}/", headers=headers, params=params)
+    assert r.status_code == 200
+    body: dict[str, Any] = r.json()
+    return body
+
+
+def test_list_users_hides_deactivated_by_default(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    gone = create_random_user(db)
+    deactivate(db, gone)
+    kept = create_random_user(db)
+
+    for user, listed in ((kept, True), (gone, False)):
+        page = list_users(client, superuser_token_headers, q=user.email)
+        assert page["count"] == int(listed)
+
+    page = list_users(
+        client, superuser_token_headers, q=gone.email, include_deleted=True
+    )
+    assert page["count"] == 1
+    assert page["data"][0]["id"] == str(gone.id)
+    assert page["data"][0]["deleted_at"] is not None
+
+
+def test_list_users_filters_and_search(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    tag = random_lower_string()[:10]
+    hr = create_random_user(db)
+    hr.full_name = f"Hr {tag}"
+    UserRepository(db).save(hr)
+    admin = create_random_user(db, role="admin")
+    admin.full_name = f"Admin {tag.upper()}"
+    UserRepository(db).save(admin)
+
+    both = list_users(client, superuser_token_headers, q=tag)
+    assert both["count"] == 2
+    assert {u["id"] for u in both["data"]} == {str(hr.id), str(admin.id)}
+
+    only_admin = list_users(client, superuser_token_headers, q=tag, role="admin")
+    assert [u["id"] for u in only_admin["data"]] == [str(admin.id)]
+
+    by_email = list_users(client, superuser_token_headers, q=hr.email[:12].upper())
+    assert str(hr.id) in {u["id"] for u in by_email["data"]}
+
+
+def test_list_users_search_treats_wildcards_literally(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    page = list_users(client, superuser_token_headers, q="%")
+    assert all("%" in u["email"] + u["full_name"] for u in page["data"])
+
+
+def test_list_users_paging(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    for _ in range(3):
+        create_random_user(db)
+    first = list_users(client, superuser_token_headers, skip=0, limit=2)
+    second = list_users(client, superuser_token_headers, skip=2, limit=2)
+    assert len(first["data"]) == 2
+    assert first["count"] == second["count"] >= 3
+    assert not {u["id"] for u in first["data"]} & {u["id"] for u in second["data"]}
+
+
+@pytest.mark.parametrize(
+    "params", [{"limit": 0}, {"limit": 201}, {"skip": -1}, {"role": "boss"}]
+)
+def test_list_users_bad_params(
+    client: TestClient, superuser_token_headers: dict[str, str], params: dict[str, Any]
+) -> None:
+    r = client.get(f"{USERS}/", headers=superuser_token_headers, params=params)
+    assert r.status_code == 422
+
+
+# --- Read -------------------------------------------------------------------
+
+
+def test_read_user(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     user = create_random_user(db)
-
-    r = client.get(
-        f"{settings.API_V1_STR}/users/{user.id}",
-        headers=normal_user_token_headers,
-    )
-    assert r.status_code == 403
-    assert r.json()["detail"]["code"] == "FORBIDDEN_ROLE"
+    r = client.get(f"{USERS}/{user.id}", headers=superuser_token_headers)
+    assert r.status_code == 200
+    assert r.json()["email"] == user.email
+    assert r.json()["role"] == "hr"
 
 
-def test_get_non_existing_user_permissions_error(
-    client: TestClient,
-    normal_user_token_headers: dict[str, str],
-) -> None:
-    user_id = uuid.uuid4()
-
-    r = client.get(
-        f"{settings.API_V1_STR}/users/{user_id}",
-        headers=normal_user_token_headers,
-    )
-    assert r.status_code == 403
-    assert r.json()["detail"]["code"] == "FORBIDDEN_ROLE"
-
-
-def test_create_user_existing_username(
+def test_read_user_not_found(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    username = random_email()
-    # username = email
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user_service_for(db).create_user(user_in)
-    data = {"email": username, "password": password}
-    r = client.post(
-        f"{settings.API_V1_STR}/users/",
-        headers=superuser_token_headers,
-        json=data,
-    )
-    created_user = r.json()
-    assert r.status_code == 400
-    assert "_id" not in created_user
+    gone = create_random_user(db)
+    deactivate(db, gone)
+    for user_id in (uuid.uuid4(), gone.id):
+        r = client.get(f"{USERS}/{user_id}", headers=superuser_token_headers)
+        assert r.status_code == 404
+        assert r.json()["detail"]["code"] == "NOT_FOUND"
 
 
-def test_create_user_by_normal_user(
-    client: TestClient, normal_user_token_headers: dict[str, str]
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    data = {"email": username, "password": password}
-    r = client.post(
-        f"{settings.API_V1_STR}/users/",
-        headers=normal_user_token_headers,
-        json=data,
-    )
-    assert r.status_code == 403
-
-
-def test_retrieve_users(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user_service_for(db).create_user(user_in)
-
-    username2 = random_email()
-    password2 = random_lower_string()
-    user_in2 = UserCreate(email=username2, password=password2)
-    user_service_for(db).create_user(user_in2)
-
-    r = client.get(f"{settings.API_V1_STR}/users/", headers=superuser_token_headers)
-    all_users = r.json()
-
-    assert len(all_users["data"]) > 1
-    assert "count" in all_users
-    for item in all_users["data"]:
-        assert "email" in item
-
-
-def test_update_user_me(
+def test_hr_cannot_read_own_account_by_id(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
-    full_name = "Updated Name"
-    email = random_email()
-    data = {"full_name": full_name, "email": email}
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/me",
-        headers=normal_user_token_headers,
-        json=data,
-    )
-    assert r.status_code == 200
-    updated_user = r.json()
-    assert updated_user["email"] == email
-    assert updated_user["full_name"] == full_name
-
-    user_query = select(User).where(User.email == email)
-    user_db = db.exec(user_query).first()
-    assert user_db
-    assert user_db.email == email
-    assert user_db.full_name == full_name
+    me = user_service_for(db).get_user_by_email(settings.EMAIL_TEST_USER)
+    assert me
+    r = client.get(f"{USERS}/{me.id}", headers=normal_user_token_headers)
+    assert r.status_code == 403
 
 
-def test_update_password_me(
+# --- Update -----------------------------------------------------------------
+
+
+def test_update_user(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    new_password = random_lower_string()
-    data = {
-        "current_password": settings.FIRST_SUPERUSER_PASSWORD,
-        "new_password": new_password,
-    }
+    user = create_random_user(db)
+    password = random_lower_string()
     r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
+        f"{USERS}/{user.id}",
         headers=superuser_token_headers,
-        json=data,
+        json={"full_name": "Renamed", "role": "admin", "password": password},
     )
     assert r.status_code == 200
-    updated_user = r.json()
-    assert updated_user["message"] == "Password updated successfully"
+    assert r.json()["full_name"] == "Renamed"
+    assert r.json()["role"] == "admin"
 
-    user_query = select(User).where(User.email == settings.FIRST_SUPERUSER)
-    user_db = db.exec(user_query).first()
-    assert user_db
-    assert user_db.email == settings.FIRST_SUPERUSER
-    verified, _ = verify_password(new_password, user_db.password_hash)
+    db.refresh(user)
+    assert user.role == UserRole.admin
+    verified, _ = verify_password(password, user.password_hash)
     assert verified
 
-    # Revert to the old password to keep consistency in test
-    old_data = {
-        "current_password": new_password,
-        "new_password": settings.FIRST_SUPERUSER_PASSWORD,
-    }
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
-        headers=superuser_token_headers,
-        json=old_data,
-    )
-    db.refresh(user_db)
 
-    assert r.status_code == 200
-    verified, _ = verify_password(
-        settings.FIRST_SUPERUSER_PASSWORD, user_db.password_hash
+def test_update_user_never_changes_email(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    user = create_random_user(db)
+    old_email = user.email
+    r = client.patch(
+        f"{USERS}/{user.id}",
+        headers=superuser_token_headers,
+        json={"email": random_email(), "full_name": "Same Email"},
     )
+    assert r.status_code == 200
+    assert r.json()["email"] == old_email
+
+
+def test_update_user_not_found(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    r = client.patch(
+        f"{USERS}/{uuid.uuid4()}",
+        headers=superuser_token_headers,
+        json={"full_name": "Nobody"},
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"]["code"] == "NOT_FOUND"
+
+
+def test_admin_cannot_change_own_role(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    admin = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
+    assert admin
+    r = client.patch(
+        f"{USERS}/{admin.id}", headers=superuser_token_headers, json={"role": "hr"}
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "CANNOT_MODIFY_SELF"
+    db.refresh(admin)
+    assert admin.role == UserRole.admin
+
+
+@pytest.mark.parametrize(
+    "body", [{"full_name": ""}, {"role": "boss"}, {"password": "short"}]
+)
+def test_update_user_validation(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    db: Session,
+    body: dict[str, Any],
+) -> None:
+    user = create_random_user(db)
+    r = client.patch(f"{USERS}/{user.id}", headers=superuser_token_headers, json=body)
+    assert r.status_code == 422
+
+
+# --- Self-service -----------------------------------------------------------
+
+
+def test_update_own_name(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    r = client.patch(
+        f"{USERS}/me",
+        headers=normal_user_token_headers,
+        json={"full_name": "My New Name", "email": random_email()},
+    )
+    assert r.status_code == 200
+    assert r.json()["full_name"] == "My New Name"
+    assert r.json()["email"] == settings.EMAIL_TEST_USER
+
+
+def test_update_password_me(client: TestClient, db: Session) -> None:
+    user = create_random_user(db)
+    old_password = random_lower_string()
+    user.password_hash = get_password_hash(old_password)
+    UserRepository(db).save(user)
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=old_password
+    )
+
+    new_password = random_lower_string()
+    r = client.patch(
+        f"{USERS}/me/password",
+        headers=headers,
+        json={"current_password": old_password, "new_password": new_password},
+    )
+    assert r.status_code == 200
+    assert r.json()["message"] == "Password updated successfully"
+    db.refresh(user)
+    verified, _ = verify_password(new_password, user.password_hash)
     assert verified
 
 
@@ -268,226 +378,90 @@ def test_update_password_me_incorrect_password(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
     new_password = random_lower_string()
-    data = {"current_password": new_password, "new_password": new_password}
     r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
+        f"{USERS}/me/password",
         headers=superuser_token_headers,
-        json=data,
+        json={"current_password": new_password, "new_password": new_password},
     )
     assert r.status_code == 400
-    updated_user = r.json()
-    assert updated_user["detail"] == "Incorrect password"
-
-
-def test_update_user_me_email_exists(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-
-    data = {"email": user.email}
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/me",
-        headers=normal_user_token_headers,
-        json=data,
-    )
-    assert r.status_code == 409
-    assert r.json()["detail"] == "User with this email already exists"
+    assert r.json()["detail"] == "Incorrect password"
 
 
 def test_update_password_me_same_password_error(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    data = {
-        "current_password": settings.FIRST_SUPERUSER_PASSWORD,
-        "new_password": settings.FIRST_SUPERUSER_PASSWORD,
-    }
     r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
+        f"{USERS}/me/password",
         headers=superuser_token_headers,
-        json=data,
+        json={
+            "current_password": settings.FIRST_SUPERUSER_PASSWORD,
+            "new_password": settings.FIRST_SUPERUSER_PASSWORD,
+        },
     )
     assert r.status_code == 400
-    updated_user = r.json()
-    assert (
-        updated_user["detail"] == "New password cannot be the same as the current one"
-    )
+    assert r.json()["detail"] == "New password cannot be the same as the current one"
 
 
-def test_public_signup_is_removed(client: TestClient, db: Session) -> None:
-    email = random_email()
-    r = client.post(
-        f"{settings.API_V1_STR}/users/signup",
-        json={"email": email, "password": random_lower_string()},
-    )
-    assert r.status_code in (404, 405)
-    assert db.exec(select(User).where(User.email == email)).first() is None
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("GET", "/me"), ("DELETE", "/me"), ("POST", "/signup")],
+    ids=["read-me", "delete-me", "signup"],
+)
+def test_removed_endpoints(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    method: str,
+    path: str,
+) -> None:
+    """`/auth/me` replaces `GET /users/me`; self-delete and signup are gone."""
+    r = client.request(method, f"{USERS}{path}", headers=normal_user_token_headers)
+    # "me" is not a UUID; the `/{user_id}` routes are Admin only (403 for HR)
+    assert r.status_code in (403, 404, 405, 422)
 
 
-def test_update_user(
+def test_self_delete_does_not_deactivate(
+    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+) -> None:
+    client.delete(f"{USERS}/me", headers=normal_user_token_headers)
+    me = db.exec(select(User).where(User.email == settings.EMAIL_TEST_USER)).one()
+    db.refresh(me)
+    assert me.deleted_at is None
+
+
+# --- Delete (kept as it is until #30) -----------------------------------------
+
+
+def test_delete_user(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-
-    data = {"full_name": "Updated_full_name"}
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/{user.id}",
-        headers=superuser_token_headers,
-        json=data,
-    )
+    user = create_random_user(db)
+    r = client.delete(f"{USERS}/{user.id}", headers=superuser_token_headers)
     assert r.status_code == 200
-    updated_user = r.json()
-
-    assert updated_user["full_name"] == "Updated_full_name"
-
-    user_query = select(User).where(User.email == username)
-    user_db = db.exec(user_query).first()
-    db.refresh(user_db)
-    assert user_db
-    assert user_db.full_name == "Updated_full_name"
-
-
-def test_update_user_not_exists(
-    client: TestClient, superuser_token_headers: dict[str, str]
-) -> None:
-    data = {"full_name": "Updated_full_name"}
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/{uuid.uuid4()}",
-        headers=superuser_token_headers,
-        json=data,
-    )
-    assert r.status_code == 404
-    assert r.json()["detail"] == "The user with this id does not exist in the system"
-
-
-def test_update_user_email_exists(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-
-    username2 = random_email()
-    password2 = random_lower_string()
-    user_in2 = UserCreate(email=username2, password=password2)
-    user2 = user_service_for(db).create_user(user_in2)
-
-    data = {"email": user2.email}
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/{user.id}",
-        headers=superuser_token_headers,
-        json=data,
-    )
-    assert r.status_code == 409
-    assert r.json()["detail"] == "User with this email already exists"
-
-
-def test_delete_user_me(client: TestClient, db: Session) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-    user_id = user.id
-
-    login_data = {
-        "username": username,
-        "password": password,
-    }
-    r = client.post(f"{settings.API_V1_STR}/auth/login", data=login_data)
-    tokens = r.json()
-    a_token = tokens["access_token"]
-    headers = {"Authorization": f"Bearer {a_token}"}
-
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/me",
-        headers=headers,
-    )
-    assert r.status_code == 200
-    deleted_user = r.json()
-    assert deleted_user["message"] == "User deleted successfully"
-    db.expire_all()
-    result = db.exec(select(User).where(User.id == user_id)).first()
-    assert result is not None
-    assert result.deleted_at is not None
-    assert result.is_active is False
-
-
-def test_delete_user_me_as_superuser(
-    client: TestClient, superuser_token_headers: dict[str, str]
-) -> None:
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/me",
-        headers=superuser_token_headers,
-    )
-    assert r.status_code == 403
-    response = r.json()
-    assert response["detail"] == "Super users are not allowed to delete themselves"
-
-
-def test_delete_user_super_user(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-    user_id = user.id
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/{user_id}",
-        headers=superuser_token_headers,
-    )
-    assert r.status_code == 200
-    deleted_user = r.json()
-    assert deleted_user["message"] == "User deleted successfully"
-    db.expire_all()
-    result = db.exec(select(User).where(User.id == user_id)).first()
-    assert result is not None
-    assert result.deleted_at is not None
+    assert r.json()["message"] == "User deleted successfully"
+    db.refresh(user)
+    assert user.deleted_at is not None
 
 
 def test_delete_user_not_found(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/{uuid.uuid4()}",
-        headers=superuser_token_headers,
-    )
+    r = client.delete(f"{USERS}/{uuid.uuid4()}", headers=superuser_token_headers)
     assert r.status_code == 404
-    assert r.json()["detail"] == "User not found"
 
 
-def test_delete_user_current_super_user_error(
+def test_delete_self_is_refused(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    super_user = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
-    assert super_user
-    user_id = super_user.id
-
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/{user_id}",
-        headers=superuser_token_headers,
-    )
+    admin = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
+    assert admin
+    r = client.delete(f"{USERS}/{admin.id}", headers=superuser_token_headers)
     assert r.status_code == 403
-    assert r.json()["detail"] == "Super users are not allowed to delete themselves"
 
 
-def test_delete_user_without_privileges(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
-) -> None:
-    username = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=username, password=password)
-    user = user_service_for(db).create_user(user_in)
-
-    r = client.delete(
-        f"{settings.API_V1_STR}/users/{user.id}",
-        headers=normal_user_token_headers,
+def test_public_signup_is_removed(client: TestClient, db: Session) -> None:
+    email = random_email()
+    r = client.post(
+        f"{USERS}/signup", json={"email": email, "password": random_lower_string()}
     )
-    assert r.status_code == 403
-    assert r.json()["detail"]["code"] == "FORBIDDEN_ROLE"
+    assert r.status_code in (401, 404, 405)
+    assert db.exec(select(User).where(User.email == email)).first() is None

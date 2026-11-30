@@ -7,7 +7,6 @@ import { z } from "zod"
 
 import { type UserCreate, UsersService } from "@/client"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -30,11 +29,16 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import { RoleField } from "./RoleField"
 
 const formSchema = z
   .object({
     email: z.email({ message: "Invalid email address" }),
-    full_name: z.string().optional(),
+    full_name: z
+      .string()
+      .trim()
+      .min(1, { message: "Full name is required" })
+      .max(200, { message: "Full name must be at most 200 characters" }),
     password: z
       .string()
       .min(1, { message: "Password is required" })
@@ -42,8 +46,7 @@ const formSchema = z
     confirm_password: z
       .string()
       .min(1, { message: "Please confirm your password" }),
-    is_superuser: z.boolean(),
-    is_active: z.boolean(),
+    role: z.enum(["admin", "hr"], { message: "Role is required" }),
   })
   .refine((data) => data.password === data.confirm_password, {
     message: "The passwords don't match",
@@ -66,8 +69,7 @@ const AddUser = () => {
       full_name: "",
       password: "",
       confirm_password: "",
-      is_superuser: false,
-      is_active: false,
+      role: "hr",
     },
   })
 
@@ -84,7 +86,7 @@ const AddUser = () => {
     },
   })
 
-  const onSubmit = (data: FormData) => {
+  const onSubmit = ({ confirm_password: _, ...data }: FormData) => {
     mutation.mutate(data)
   }
 
@@ -132,7 +134,9 @@ const AddUser = () => {
                 name="full_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>
+                      Full Name <span className="text-destructive">*</span>
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Full name" type="text" {...field} />
                     </FormControl>
@@ -184,37 +188,7 @@ const AddUser = () => {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="is_superuser"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-3 space-y-0">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="font-normal">Is superuser?</FormLabel>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="is_active"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-3 space-y-0">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="font-normal">Is active?</FormLabel>
-                  </FormItem>
-                )}
-              />
+              <RoleField control={form.control} name="role" />
             </div>
 
             <DialogFooter>

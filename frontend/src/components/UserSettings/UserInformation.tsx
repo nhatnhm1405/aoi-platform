@@ -22,8 +22,11 @@ import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({
-  full_name: z.string().max(30).optional(),
-  email: z.email({ message: "Invalid email address" }),
+  full_name: z
+    .string()
+    .trim()
+    .min(1, { message: "Full name is required" })
+    .max(200, { message: "Full name must be at most 200 characters" }),
 })
 
 type FormData = z.infer<typeof formSchema>
@@ -39,8 +42,7 @@ const UserInformation = () => {
     mode: "onBlur",
     criteriaMode: "all",
     defaultValues: {
-      full_name: currentUser?.full_name ?? undefined,
-      email: currentUser?.email,
+      full_name: currentUser?.full_name ?? "",
     },
   })
 
@@ -62,17 +64,7 @@ const UserInformation = () => {
   })
 
   const onSubmit = (data: FormData) => {
-    const updateData: UserUpdateMe = {}
-
-    // only include fields that have changed
-    if (data.full_name !== currentUser?.full_name) {
-      updateData.full_name = data.full_name
-    }
-    if (data.email !== currentUser?.email) {
-      updateData.email = data.email
-    }
-
-    mutation.mutate(updateData)
+    mutation.mutate({ full_name: data.full_name })
   }
 
   const onCancel = () => {
@@ -116,26 +108,11 @@ const UserInformation = () => {
             }
           />
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) =>
-              editMode ? (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              ) : (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <p className="py-2 truncate max-w-sm">{field.value}</p>
-                </FormItem>
-              )
-            }
-          />
+          {/* Only an Admin can change an account's email */}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Email</span>
+            <p className="py-2 truncate max-w-sm">{currentUser?.email}</p>
+          </div>
 
           <div className="flex gap-3">
             {editMode ? (
