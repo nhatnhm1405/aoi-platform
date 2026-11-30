@@ -1,21 +1,20 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import AdminUser, CurrentUser, UserServiceDep, require_role
-from app.core.config import settings
 from app.models import UserRole
 from app.schemas.common import Message
 from app.schemas.user import (
     UpdatePassword,
     UserCreate,
     UserPublic,
+    UserRoleName,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
 )
-from app.utils import generate_new_account_email, send_email
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -25,34 +24,30 @@ router = APIRouter(prefix="/users", tags=["users"])
     dependencies=[Depends(require_role(UserRole.admin))],
     response_model=UsersPublic,
 )
-def read_users(user_service: UserServiceDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    user_service: UserServiceDep,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    role: UserRoleName | None = None,
+    q: Annotated[str | None, Query(max_length=320)] = None,
+    include_deleted: bool = False,
+) -> Any:
     """
-    Retrieve users.
+    List accounts, newest first. `q` searches email and full name.
     """
-    return user_service.list_users(skip=skip, limit=limit)
+    return user_service.list_users(
+        skip=skip, limit=limit, role=role, q=q, include_deleted=include_deleted
+    )
 
 
 @router.post("/", response_model=UserPublic)
 def create_user(
-    *,
-    user_service: UserServiceDep,
-    user_in: UserCreate,
-    admin: AdminUser,
+    *, user_service: UserServiceDep, user_in: UserCreate, admin: AdminUser
 ) -> Any:
     """
-    Create new user.
+    Create an Admin or HR account.
     """
-    user = user_service.create_user_checked(user_in, created_by=admin.id)
-    if settings.emails_enabled and user_in.email:
-        email_data = generate_new_account_email(
-            email_to=user_in.email, username=user_in.email, password=user_in.password
-        )
-        send_email(
-            email_to=user_in.email,
-            subject=email_data.subject,
-            html_content=email_data.html_content,
-        )
-    return user
+    return user_service.create_user(user_in, created_by=admin.id)
 
 
 @router.patch("/me", response_model=UserPublic)
@@ -60,7 +55,7 @@ def update_user_me(
     *, user_service: UserServiceDep, user_in: UserUpdateMe, current_user: CurrentUser
 ) -> Any:
     """
-    Update own user.
+    Change your own full name.
     """
     return user_service.update_me(current_user, user_in)
 
@@ -70,35 +65,21 @@ def update_password_me(
     *, user_service: UserServiceDep, body: UpdatePassword, current_user: CurrentUser
 ) -> Any:
     """
-    Update own password.
+    Change your own password.
     """
     return user_service.update_password_me(current_user, body)
 
 
-@router.get("/me", response_model=UserPublic)
-def read_user_me(current_user: CurrentUser) -> Any:
+@router.get(
+    "/{user_id}",
+    dependencies=[Depends(require_role(UserRole.admin))],
+    response_model=UserPublic,
+)
+def read_user_by_id(user_id: uuid.UUID, user_service: UserServiceDep) -> Any:
     """
-    Get current user.
+    Get an account.
     """
-    return current_user
-
-
-@router.delete("/me", response_model=Message)
-def delete_user_me(user_service: UserServiceDep, current_user: CurrentUser) -> Any:
-    """
-    Delete own user.
-    """
-    return user_service.delete_me(current_user)
-
-
-@router.get("/{user_id}", response_model=UserPublic)
-def read_user_by_id(
-    user_id: uuid.UUID, user_service: UserServiceDep, current_user: CurrentUser
-) -> Any:
-    """
-    Get a specific user by id.
-    """
-    return user_service.get_user_for(user_id, current_user)
+    return user_service.get_active_user(user_id)
 
 
 @router.patch("/{user_id}", response_model=UserPublic)
@@ -110,9 +91,9 @@ def update_user(
     admin: AdminUser,
 ) -> Any:
     """
-    Update a user.
+    Change an account's full name, role or password.
     """
-    return user_service.update_user_by_id(user_id, user_in, updated_by=admin.id)
+    return user_service.update_user(user_id, user_in, admin=admin)
 
 
 @router.delete("/{user_id}")

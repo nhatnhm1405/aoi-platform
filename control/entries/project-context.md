@@ -1,6 +1,6 @@
 # AOI — Project Context
 
-Cập nhật: 23/11/2026 (Asia/Saigon).
+Cập nhật: 30/11/2026 (Asia/Saigon).
 Đọc cùng [handoff.md](./handoff.md) trước khi tiếp tục công việc. Đây là context của project, không phải toàn bộ lịch sử chat.
 
 ## 1. Project và thư mục làm việc
@@ -11,7 +11,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 - Đường dẫn local hiện tại: `D:/FTI Internship (Nov-Jan)/project/aoi-platform`. Khi đổi máy, dùng root của bản checkout đang mở, không phụ thuộc đường dẫn tuyệt đối này.
 - Có hai repo nằm cạnh nhau trong `D:/FTI Internship (Nov-Jan)/project/` (người dùng xác nhận ngày 15/11/2026):
   - `aoi-platform/`: repo code, có trên GitHub (`nhatnhm1405/aoi-platform`). Mọi việc coding làm ở đây.
-  - `AOI - AI Online Interview Platform/`: repo tài liệu và materials. Bộ tài liệu MVP mới nhất nằm trong `docs/aoi-spec-v2/` của repo này; đọc tài liệu ở đây (xem mục 5).
+  - `aoi docs/` (trước 30/11 tên là `AOI - AI Online Interview Platform/`; agent thấy thư mục đã đổi tên ngày 30/11): repo tài liệu và materials. Bộ tài liệu MVP mới nhất nằm trong `docs/aoi-spec-v2/` của repo này; đọc tài liệu ở đây (xem mục 5).
 - Hiện trạng repo tài liệu (kiểm tra 15/11, chỉ đọc): là Git repo nhánh `master`, chưa có commit. Repo này cố ý chỉ để local, không có GitHub remote (người dùng chốt ngày 15/11/2026); không đề xuất push hay tạo remote cho nó. Ngày 15/11 đã bỏ dòng ignore `/docs/` trong `.gitignore` của repo này (người dùng duyệt), chỉ còn ignore file tạm/backup của draw.io; `docs/` giờ hiện là untracked, chưa commit. Nó còn chứa một bản `control/` cũ (09/11), không có `entries/` của AOI. Bản `control/` dùng cho AOI là bản trong `aoi-platform/`.
 - Project chính được clone từ `fastapi/full-stack-fastapi-template`. Giữ tài liệu upstream làm tham khảo cho đến khi người dùng duyệt sửa.
 
@@ -35,7 +35,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 | Backend | Python >=3.14, FastAPI, Pydantic Settings, SQLModel, Psycopg |
 | Database | PostgreSQL; Alembic đã có trong `backend/app/alembic/` |
 | Frontend | React + TypeScript + Vite, TanStack, Tailwind/shadcn |
-| Đăng nhập | JWT có vai trò qua `/auth/login`, `/auth/me`; không có đăng ký công khai và khôi phục mật khẩu (issue #12); backend kiểm tra vai trò Admin/HR bằng `require_role` (issue #11), frontend có menu và guard theo vai trò; API quản lý user còn theo `is_superuser` (#13); chưa có Candidate (M3) |
+| Đăng nhập | JWT có vai trò qua `/auth/login`, `/auth/me`; không có đăng ký công khai và khôi phục mật khẩu (issue #12); backend kiểm tra vai trò Admin/HR bằng `require_role` (issue #11), frontend có menu và guard theo vai trò; Admin tạo, sửa tài khoản theo `role` (issue #13); chưa có Candidate (M3) |
 | Dữ liệu | 10 bảng và 9 enum của DB v0.2 đã có model và migration đầu (issue #8); template Items đã bỏ. Chưa có API/nghiệp vụ cho các bảng AOI ngoài `users` |
 | Công cụ | uv/uv.lock cho Python; Bun/bun.lock cho frontend |
 | Triển khai | Docker Compose + Traefik; build frontend rồi phục vụ qua FastAPI |
@@ -46,6 +46,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 - Backend phân lớp Router (`api/routes/`) – Schema (`schemas/`) – Model (`models/`) – Service (`services/`) – Repository (`repositories/`), DI ở `api/deps.py`; quy ước ở `backend/README.md` (từ issue #7).
 - Endpoint mới khai báo vai trò bằng `require_role(...)`; Admin không bao gồm quyền HR (API spec mục 2). Lỗi mới dùng `AppError` với `code` theo API spec mục 8 (issue #11).
 - Giữ SQLModel, không chuyển sang SQLAlchemy trực tiếp (người dùng chốt 16/11/2026, issue #7).
+- Tài khoản (người dùng chốt 30/11/2026, issue #13): người dùng chỉ tự đổi tên và mật khẩu, không tự đổi email, không tự xóa tài khoản (vô hiệu hóa là việc của Admin, #30). Tạo tài khoản không gửi email; Admin tự báo mật khẩu. Đã ghi bổ sung vào API spec 3.2.
 - Code nghiệp vụ chỉ gọi AI qua `AIService` (`AIServiceDep`), không import SDK Gemini (issue #10, theo kiến trúc v2 mục 4).
 - Model Gemini mặc định chọn qua spike #10 (22/11/2026): `gemini-3.5-flash-lite` cho STT/LLM, `gemini-3.8-flash-lite-tts` cho TTS, một giọng `Kore`. `gemini-2.5-flash` không dùng được với key mới. Model là setting, đổi được không cần sửa code; số liệu đo ở comment trên issue #10.
 - Giới hạn AI theo từng việc (người dùng duyệt 23/11/2026, issue #51): STT 8 giây / thử lại 1, diễn đạt lại và hỏi thêm 5 giây / 1, TTS 8 giây / 1, chấm điểm và đề xuất câu hỏi 20 giây / 2. Gemini không nhận deadline dưới 10 giây, nên adapter gửi tối thiểu 10 và tự cắt sớm.
@@ -70,7 +71,7 @@ Cập nhật: 23/11/2026 (Asia/Saigon).
 
 ## 5. Tài liệu và các điểm cần làm rõ
 
-Đường dẫn bên dưới tính từ root repo tài liệu `AOI - AI Online Interview Platform/`.
+Đường dẫn bên dưới tính từ root repo tài liệu `aoi docs/`.
 
 **Bản mới nhất: `docs/aoi-spec-v2/`** (người dùng xác nhận 16/11/2026). Đọc ở đây trước:
 - `AOI-api-spec-v0.1.md`: đặc tả API MVP, ma trận quyền, quy tắc đã chốt (mục 7), mã lỗi; mỗi endpoint ghi số issue GitHub.
@@ -92,7 +93,7 @@ Task ban đầu “Backend Project Initialization” đã hoàn tất trên nề
 4. `.env.example` an toàn, `.env` bỏ tracking (15/11).
 5. API health check `GET /api/v1/utils/health-check/` (issue #7).
 
-Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Đang làm M1 Auth and roles: #11 đã merge 23/11 (PR #58), #12 đã code xong 23/11 (chờ merge), tiếp theo #13, #30. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
+Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), lớp AI services Gemini và bản giả (#10, merge 22/11). Demo giọng nói và giới hạn AI (#51) đã merge 23/11 (PR #52). Spike VieNeu-TTS (#53) đã merge 23/11 (PR #54). VieNeu-TTS làm TTS chính (#55) đã merge 23/11 (PR #56). M0 Setup đã xong 23/11 (10/10 issue). Đang làm M1 Auth and roles: #11 đã merge 23/11 (PR #58), #12 đã merge 30/11 (PR #59), #13 đã code xong 30/11 (chờ merge), tiếp theo #30. Mỗi issue xin duyệt trước khi tạo nhánh và code. Cây backend tự dựng ở trao đổi trước không còn dùng.
 
 ## 7. Những đề xuất chưa được phép thực hiện
 
@@ -100,7 +101,7 @@ Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), l�
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
 - Đổi logo/favicon và tên template trong README, tài liệu dev/deploy, `.vscode/launch.json` (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
-- Bổ sung phân quyền ngoài #11 và #12, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
+- Bổ sung phân quyền ngoài #11, #12 và #13, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
 - Gọi Gemini hoặc Vbee thật (tốn hạn mức, gửi dữ liệu ra ngoài) ngoài phạm vi đã duyệt; không in, chép hay commit giá trị `GEMINI_API_KEY`, `VBEE_APP_ID`, `VBEE_TOKEN`.
 - Tải thêm model AI chạy tại chỗ (ngoài VieNeu-TTS đã duyệt trong #53) khi chưa được duyệt; không tải gì vào ổ C, dùng `D:/App`.
 - Tạo thêm file hướng dẫn ở root ngoài `CLAUDE.md` đã duyệt, chép kit vào `.agents/`/`.claude/`, chạy installer, commit/push/merge/tag/deploy.

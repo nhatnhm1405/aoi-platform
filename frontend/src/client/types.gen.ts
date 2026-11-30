@@ -194,28 +194,6 @@ export type Message = {
 };
 
 /**
- * PrivateUserCreate
- */
-export type PrivateUserCreate = {
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Password
-     */
-    password: string;
-    /**
-     * Full Name
-     */
-    full_name: string;
-    /**
-     * Is Verified
-     */
-    is_verified?: boolean;
-};
-
-/**
  * StepTiming
  */
 export type StepTiming = {
@@ -274,17 +252,13 @@ export type UserCreate = {
      */
     email: string;
     /**
-     * Is Active
-     */
-    is_active?: boolean;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean;
-    /**
      * Full Name
      */
-    full_name?: string | null;
+    full_name: string;
+    /**
+     * Role
+     */
+    role: 'admin' | 'hr';
     /**
      * Password
      */
@@ -296,29 +270,29 @@ export type UserCreate = {
  */
 export type UserPublic = {
     /**
-     * Email
-     */
-    email: string;
-    /**
-     * Is Active
-     */
-    is_active?: boolean;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
-    /**
      * Id
      */
     id: string;
     /**
+     * Email
+     */
+    email: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Role
+     */
+    role: 'admin' | 'hr';
+    /**
      * Created At
      */
-    created_at?: string | null;
+    created_at: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
 };
 
 /**
@@ -326,21 +300,13 @@ export type UserPublic = {
  */
 export type UserUpdate = {
     /**
-     * Email
-     */
-    email?: string | null;
-    /**
-     * Is Active
-     */
-    is_active?: boolean | null;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean | null;
-    /**
      * Full Name
      */
     full_name?: string | null;
+    /**
+     * Role
+     */
+    role?: 'admin' | 'hr' | null;
     /**
      * Password
      */
@@ -354,11 +320,7 @@ export type UserUpdateMe = {
     /**
      * Full Name
      */
-    full_name?: string | null;
-    /**
-     * Email
-     */
-    email?: string | null;
+    full_name: string;
 };
 
 /**
@@ -456,6 +418,18 @@ export type usersReadUsersData = {
          * Limit
          */
         limit?: number;
+        /**
+         * Role
+         */
+        role?: 'admin' | 'hr' | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Include Deleted
+         */
+        include_deleted?: boolean;
     };
     url: '/api/v1/users/';
 };
@@ -502,38 +476,6 @@ export type usersCreateUserResponses = {
 };
 
 export type usersCreateUserResponse = usersCreateUserResponses[keyof usersCreateUserResponses];
-
-export type usersDeleteUserMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me';
-};
-
-export type usersDeleteUserMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type usersDeleteUserMeResponse = usersDeleteUserMeResponses[keyof usersDeleteUserMeResponses];
-
-export type usersReadUserMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me';
-};
-
-export type usersReadUserMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type usersReadUserMeResponse = usersReadUserMeResponses[keyof usersReadUserMeResponses];
 
 export type usersUpdateUserMeData = {
     body: UserUpdateMe;
@@ -720,31 +662,6 @@ export type utilsHealthCheckResponses = {
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
-
-export type privateCreateUserData = {
-    body: PrivateUserCreate;
-    path?: never;
-    query?: never;
-    url: '/api/v1/private/users/';
-};
-
-export type privateCreateUserErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type privateCreateUserError = privateCreateUserErrors[keyof privateCreateUserErrors];
-
-export type privateCreateUserResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
 
 export type devAiSpeakData = {
     body: DemoSpeechRequest;

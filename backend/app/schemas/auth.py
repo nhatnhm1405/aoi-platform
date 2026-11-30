@@ -1,7 +1,8 @@
 import uuid
-from typing import Literal
 
 from sqlmodel import SQLModel
+
+from app.schemas.user import UserRoleName
 
 
 # JSON payload containing access token
@@ -21,5 +22,4 @@ class CurrentUserPublic(SQLModel):
     id: uuid.UUID
     email: str
     full_name: str
-    # Same values as `UserRole` in `app.models.enums`.
-    role: Literal["admin", "hr"]
+    role: UserRoleName

@@ -2,9 +2,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.core.security import get_password_hash
 from app.models import User
 from app.repositories.user import UserRepository
-from app.schemas.user import UserCreate, UserUpdate
+from app.schemas.user import UserCreate, UserRoleName
 from app.services.user import UserService
 from tests.utils.utils import random_email, random_lower_string
 
@@ -25,12 +26,14 @@ def user_authentication_headers(
     return headers
 
 
-def create_random_user(db: Session) -> User:
-    email = random_email()
-    password = random_lower_string()
-    user_in = UserCreate(email=email, password=password)
-    user = user_service_for(db).create_user(user_in)
-    return user
+def create_random_user(db: Session, *, role: UserRoleName = "hr") -> User:
+    user_in = UserCreate(
+        email=random_email(),
+        password=random_lower_string(),
+        full_name="Test User",
+        role=role,
+    )
+    return user_service_for(db).create_user(user_in)
 
 
 def authentication_token_from_email(
@@ -44,12 +47,12 @@ def authentication_token_from_email(
     password = random_lower_string()
     user = user_service_for(db).get_user_by_email(email)
     if not user:
-        user_in_create = UserCreate(email=email, password=password)
-        user = user_service_for(db).create_user(user_in_create)
+        user_in_create = UserCreate(
+            email=email, password=password, full_name="Test User", role="hr"
+        )
+        user_service_for(db).create_user(user_in_create)
     else:
-        user_in_update = UserUpdate(password=password)
-        if not user.id:
-            raise Exception("User id not set")
-        user = user_service_for(db).update_user(user, user_in_update)
+        user.password_hash = get_password_hash(password)
+        UserRepository(db).save(user)
 
     return user_authentication_headers(client=client, email=email, password=password)

@@ -1,46 +1,53 @@
 import uuid
 from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import EmailStr
+from pydantic import EmailStr, StringConstraints
 from sqlmodel import Field, SQLModel
 
+# Same values as `UserRole` in `app.models.enums` (schemas never import models).
+UserRoleName = Literal["admin", "hr"]
 
-# Shared properties
-class UserBase(SQLModel):
-    email: EmailStr = Field(unique=True, index=True, max_length=255)
-    is_active: bool = True
-    is_superuser: bool = False
-    full_name: str | None = Field(default=None, max_length=255)
-
-
-# Properties to receive via API on creation
-class UserCreate(UserBase):
-    password: str = Field(min_length=8, max_length=128)
+# `users.full_name` is varchar(200) and required in DB v0.2
+FullName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
 
-# Properties to receive via API on update, all are optional
+# Admin creates an account (API spec 3.2)
+class UserCreate(SQLModel):
+    email: EmailStr = Field(max_length=320)
+    full_name: FullName
+    role: UserRoleName
+    password: Password
+
+
+# Admin edits an account. The email never changes; `password` resets it.
 class UserUpdate(SQLModel):
-    email: EmailStr | None = Field(default=None, max_length=255)
-    is_active: bool | None = None
-    is_superuser: bool | None = None
-    full_name: str | None = Field(default=None, max_length=255)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    full_name: FullName | None = None
+    role: UserRoleName | None = None
+    password: Password | None = None
 
 
+# A signed-in user edits their own name
 class UserUpdateMe(SQLModel):
-    full_name: str | None = Field(default=None, max_length=255)
-    email: EmailStr | None = Field(default=None, max_length=255)
+    full_name: FullName
 
 
 class UpdatePassword(SQLModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    current_password: Password
+    new_password: Password
 
 
-# Properties to return via API, id is always required
-class UserPublic(UserBase):
+class UserPublic(SQLModel):
     id: uuid.UUID
-    created_at: datetime | None = None
+    email: str
+    full_name: str
+    role: UserRoleName
+    created_at: datetime
+    # Set when the account is deactivated (#30)
+    deleted_at: datetime | None = None
 
 
 class UsersPublic(SQLModel):

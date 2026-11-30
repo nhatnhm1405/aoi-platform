@@ -1,18 +1,18 @@
 # AOI — Handoff
 
-Cập nhật: 23/11/2026 (Asia/Saigon).
+Cập nhật: 30/11/2026 (Asia/Saigon).
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
 
-## 1. Trạng thái nhánh (kiểm tra 23/11)
+## 1. Trạng thái nhánh (kiểm tra 30/11)
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `b34d460` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11). Trước Sprint 0 các nhánh setup merge ở local. |
-| `feature/12-role-login` | xem PR | Issue #12, tách từ `b34d460`; gồm cả cập nhật handoff và context. Chờ người dùng review và merge. |
-| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
+| `develop` | `5d82d8a` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11). Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/13-admin-manage-users` | xem PR | Issue #13, tách từ `5d82d8a`; gồm cả cập nhật handoff và context. Chờ người dùng review và merge. |
+| `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
 
@@ -48,7 +48,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Stack: React 19, TypeScript, Vite, TanStack Router/Query, Tailwind v4, Radix/shadcn, bun. Client API sinh bằng `@hey-api/openapi-ts`.
 - Phần template: login, `_layout` (index, admin, settings; Items đã gỡ ở #8) cần đăng nhập. Từ #11 chỉ đăng xuất khi gặp 401 (403 giữ phiên) và `utils.ts` đọc được lỗi `{code, message}`. Test Playwright trong `frontend/tests/` là của template, thêm test vai trò ở #12; chưa có test cho prototype.
-- Từ #12 (`src/lib/auth.ts`): `_layout` đọc `/auth/me` (cache 30 giây) và đưa `currentUser` vào route context; route giới hạn vai trò dùng `requireRole(context.currentUser, ...)`, menu khai báo `roles` trong `AppSidebar.tsx`. Admin thấy Dashboard và Users, HR thấy Dashboard; mỗi issue M2 tự thêm mục của mình. Trang và test signup, recover/reset password đã gỡ. Trang `/admin` vẫn dùng `is_superuser` của API user (#13).
+- Từ #12 (`src/lib/auth.ts`): `_layout` đọc `/auth/me` (cache 30 giây) và đưa `currentUser` vào route context; route giới hạn vai trò dùng `requireRole(context.currentUser, ...)`, menu khai báo `roles` trong `AppSidebar.tsx`. Admin thấy Dashboard và Users, HR thấy Dashboard; mỗi issue M2 tự thêm mục của mình. Trang và test signup, recover/reset password đã gỡ.
+- Từ #13: trang `/admin` (menu Users) tạo, sửa tài khoản theo `role` (chọn Admin/HR bằng `components/Admin/RoleField.tsx`), không sửa email, đặt lại mật khẩu bằng ô Reset Password; bảng chỉ hiện tài khoản đang hoạt động, lấy tối đa 200 dòng. Settings chỉ còn My profile (đổi tên, email chỉ đọc) và Password; tab Danger zone đã gỡ (từ #12 tab này hiện cho Admin nhưng backend trả 403). Playwright tạo user qua `POST /users` bằng Admin (`tests/utils/api.ts`), không còn `/private`.
 - Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
 - Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `README.md`, `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
 - Phần AOI duy nhất là prototype Candidate (3.2). Chưa có console HR/Admin.
@@ -93,7 +94,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
 - Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Repository dùng `list_page` (không đặt tên `list` vì che kiểu `list[...]` trong class, `ty` báo lỗi). Service raise `HTTPException` trực tiếp.
 - Issue #8 (nhánh `feature/8-db-v02-models`, PR #45, người dùng merge vào `develop` 16/11 ở `b673907`; issue đã đóng): 10 bảng và 9 enum DB v0.2 là model SQLModel (`models/`, mixin audit ở `models/base.py`, enum ở `models/enums.py`); một migration `0001` thay 5 migration của template (DB local cũ phải tạo lại). Template Items đã gỡ cả backend và frontend (chuyển từ #9 sang #8, người dùng duyệt 16/11; đã sửa tiêu chí và comment trên issue).
-- `users` theo DB v0.2 (`password_hash`, `role` admin/hr, audit, unique `lower(email)` cho dòng chưa xóa). API user vẫn giữ `is_superuser`/`is_active`: `is_superuser` = `role == admin`, `is_active` = `deleted_at IS NULL`; xóa user là xóa mềm; `full_name` bỏ trống thì lấy email. Viết lại API theo `role` để #13. Phân quyền Admin/HR ở backend có từ #11; Candidate để M3.
+- `users` theo DB v0.2 (`password_hash`, `role` admin/hr, audit, unique `lower(email)` cho dòng chưa xóa). Từ #13 API user dùng `role` và `deleted_at` (bỏ `is_superuser`, `is_active` khỏi API); `User.is_active` vẫn là property (`deleted_at IS NULL`) cho kiểm tra đăng nhập. Xóa user là xóa mềm. Phân quyền Admin/HR ở backend có từ #11; Candidate để M3.
 - Health check: `GET /api/v1/utils/health-check/` chạy `SELECT 1`, trả 200 `{"status": "ok", "database": "ok"}` hoặc 503 `{"status": "error", "database": "unavailable"}` (body 503 là đề xuất của agent, spec chưa quy định).
 - Issue #10 (nhánh `feature/10-ai-adapter`, PR #49, người dùng merge vào `develop` 22/11 ở `3a217da`): lớp AI services ở `backend/app/services/ai/`, là chỗ duy nhất gọi Gemini.
   - Interface `AIService` gồm `transcribe` (STT), `synthesize_speech` (TTS), `suggest_questions` (từ JD, UC-09), `rephrase_question`, `decide_follow_up`, `evaluate`. Hai lỗi để service khác bắt: `AIUnavailableError`, `AIInvalidResponseError`. Việc đổi sang mã HTTP 502 (`AI_UNAVAILABLE`, `STT_UNAVAILABLE`, `TTS_UNAVAILABLE`) để cho các issue endpoint.
@@ -127,11 +128,19 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Đã gỡ signup, khôi phục mật khẩu, email template, setting `EMAIL_RESET_TOKEN_EXPIRE_HOURS`, biến `MAILPIT_HOST` (chỉ test khôi phục mật khẩu dùng). Mailpit vẫn cần cho email tài khoản mới. Người quên mật khẩu phải nhờ Admin đặt lại.
   - Frontend: đăng nhập sai không tải lại trang nên giữ thông báo lỗi; đăng xuất xóa cache để người dùng sau trong cùng tab không thấy menu cũ.
 
+- Issue #13 (nhánh `feature/13-admin-manage-users`, 30/11): Admin quản lý tài khoản theo API spec 3.2. Người dùng duyệt 30/11 (tiêu chí trên issue đã sửa kèm comment):
+  - `GET /users` lọc `role`, `q` (email, họ tên, không phân biệt hoa thường, `%` `_` hiểu theo nghĩa đen), `include_deleted` (mặc định `false`); `limit` mặc định 50, tối đa 200. `GET/PATCH /users/{id}` chỉ Admin; tài khoản đã vô hiệu hóa trả 404 `NOT_FOUND`.
+  - `POST /users` nhận `{email, full_name, role, password}`. Email trùng một tài khoản đang hoạt động (không phân biệt hoa thường): 409 `EMAIL_TAKEN`; email của tài khoản đã vô hiệu hóa dùng lại được. Hai yêu cầu cùng lúc: unique index chặn, repository đổi lỗi đó thành `EmailTakenError`, service trả `EMAIL_TAKEN`.
+  - `PATCH /users/{id}` nhận `{full_name?, role?, password?}`, không đổi email; Admin tự đổi vai trò của mình: 409 `CANNOT_MODIFY_SELF` (giữ nguyên vai trò thì được).
+  - Tự phục vụ: chỉ còn `PATCH /users/me` (đổi tên) và `PATCH /users/me/password`; đã gỡ `GET /users/me` (dùng `/auth/me`), `DELETE /users/me`, tự đổi email. Đã ghi bổ sung vào API spec 3.2 (repo tài liệu).
+  - Đã gỡ `/private`, email tài khoản mới (gửi mật khẩu dạng chữ thường) cùng template `new_account`. Admin tự báo mật khẩu cho người dùng.
+  - `DELETE /users/{id}` giữ nguyên cho #30 (lỗi vẫn dạng template, tự xóa mình trả 403 thay vì 409 `CANNOT_MODIFY_SELF` của spec).
+
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
 - **M0 Setup xong (23/11):** 10/10 issue đã đóng (#5, #7, #8, #9, #10, #39, #41, #51, #53, #55), milestone đóng theo yêu cầu người dùng. Riêng tiêu chí "vòng mic thật" của #55 chưa đạt (mục 4.4).
-- M1 Auth and roles: #11 đã merge 23/11, #12 đăng nhập theo vai trò đã code xong, chờ merge (mục 4.1). Tiếp theo #13 quản lý tài khoản HR, #30 khóa và khôi phục tài khoản.
+- M1 Auth and roles: #11 merge 23/11, #12 merge 30/11 (PR #59), #13 quản lý tài khoản đã code xong 30/11, chờ merge (mục 4.1). Tiếp theo #30 khóa và khôi phục tài khoản.
 
 ### 4.3 Đã kiểm tra
 
@@ -167,13 +176,15 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Vòng Live của người dùng sau khi VieNeu là mặc định (23/11, log backend demo): 11 lượt có chữ, **đều dùng câu trả lời mẫu** (số token âm thanh khớp độ dài câu mẫu); VieNeu không lỗi lần nào, câu hỏi 0,6–1,2 giây; STT 1,9–2,4 giây; tổng STT, câu hỏi và TTS mỗi lượt 3,5–4,8 giây.
 - Nhánh `feature/11-role-permissions` (23/11), chạy trong Docker (uv image, PostgreSQL 18 tạm trên mạng riêng `aoi11`, đã xóa; `AI_PROVIDER=fake`): `pytest tests/` 174 passed, coverage 97%; `scripts/lint.sh`, `mypy app tests`, `ruff` sạch; `alembic check` không có thay đổi; OpenAPI giống hệt `develop` nên không sinh lại client. Bỏ thử từng lớp kiểm tra (4 cách) thì test đều fail. Frontend: `tsc`, `vite build` pass.
 - Nhánh `feature/12-role-login` (23/11), chạy trong Docker như #11 (mạng `aoi12`, đã xóa): `pytest tests/` 180 passed, coverage 97%; `mypy app tests`, `ty`, `ruff` sạch; `alembic check` không có thay đổi. Frontend: `tsc`, `biome check`, `vite build` sạch; sinh lại client. Playwright chạy ở local bằng Chrome có sẵn (`channel: chrome`, vite dev và backend Docker, tắt SMTP): 39/39 pass. Bỏ thử 5 bản sửa (kiểm tra `deleted_at`, `role` trong token, giữ lỗi đăng nhập, xóa cache, guard route) thì test đều fail.
+- PR #59 (#12): 13/13 check pass trước khi merge.
+- Nhánh `feature/13-admin-manage-users` (30/11), chạy trong Docker như #11 (mạng `aoi13`, đã xóa): `pytest tests/` 202 passed, coverage 96%, `services/user.py`, `repositories/user.py`, `routes/users.py`, `core/errors.py` 100%; `ruff`, `mypy app tests`, `ty check app` sạch; `alembic check` không có thay đổi. Frontend: sinh lại client, `tsc`, `vite build` pass, `biome check` sạch trên file đã sửa (file khác chỉ báo CRLF). Playwright ở local với Chrome có sẵn (config tạm `channel: chrome`, không commit), vite dev, backend Docker: 43/43 pass khi chạy 1 worker; khi chạy 8 worker, test chập chờn cũ "Selected mode is preserved across sessions" lỗi 1 lần, chạy riêng 3 lần đều pass.
 
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
 - Đã có bảng DB v0.2 (#8) và lớp AI services (#10) và phân quyền Admin/HR (#11) nhưng chưa có API nghiệp vụ hay tác vụ nền.
-- #12 chưa thử với image build và gửi email thật (local tắt SMTP); CI trên PR sẽ chạy Compose và Playwright. `require_role(hr)` mới được thử trên app nhỏ trong test vì chưa có endpoint nghiệp vụ.
+- #12, #13 chưa thử với image build; CI trên PR chạy Compose và Playwright. Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` mới được thử trên app nhỏ trong test vì chưa có endpoint nghiệp vụ.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
 - #55: **vòng Live bằng mic thật với VieNeu chưa kiểm chứng.** Người dùng báo "thử và đã oke" (23/11), nhưng trong log chỉ một lượt không dùng câu mẫu (86.444 byte, khoảng 2,7 giây) và lớp chặn im lặng bỏ qua lượt đó. Không biết lúc đó có nói hay không; nếu có thì là lỗi của `may_contain_speech`. Nên thử lại trước khi làm #23, #25.
@@ -183,7 +194,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ### 4.5 Bước tiếp theo (Backend)
 
 - Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0 đã xong, đang làm M1 (mục 4.2).
-- Lưu ý cho #13: gỡ `/private` (API spec 3.1); `frontend/tests/utils/privateApi.ts` đang dùng để tạo user HR, đổi sang API `/users`. Viết lại API user và các màn hình `components/Admin/` theo `role` thay `is_superuser`.
+- Lưu ý cho #30: viết lại `DELETE /users/{id}` theo spec (409 `CANNOT_MODIFY_SELF`, lỗi có `code`, 404 cho tài khoản đã vô hiệu hóa), thêm `POST /users/{id}/restore` (409 `EMAIL_TAKEN` nếu email đã bị tài khoản khác dùng); trang `/admin` cần bật `include_deleted` để thấy và khôi phục tài khoản.
 - Máy chủ thật chưa biết có GPU NVIDIA không (#55 để ngoài phạm vi). Không có GPU thì ứng viên chỉ thấy chữ, trừ khi đặt `AI_TTS_PROVIDER=gemini` (gói trả phí).
 - Sơ đồ còn ghi Gemini cho TTS, chưa sửa: `aoi-spec-v2/AOI-system-architecture-mvp-v2.drawio` (ô "Gemini"), `docs/AOI-system-architecture-mvp.drawio` (ô "Gemini API").
 - Đề xuất issue, chưa tạo: gửi kèm câu hỏi làm ngữ cảnh cho STT; giảm hỏi thêm khi ứng viên nói không biết; tạo sẵn TTS cho câu hỏi ngân hàng; phát âm thanh dần trong trình duyệt; giảm vẽ lại liên tục của `VoiceOrb` khi đang chờ.
@@ -192,7 +203,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.6 Tài liệu phạm vi MVP (repo tài liệu, cập nhật 16/11)
 
-Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/docs/aoi-spec-v2/` (repo Git local, chưa commit, không có remote). Các file cũ hơn vẫn ở `docs/`.
+Từ 16/11 bộ tài liệu MVP nằm trong `docs/aoi-spec-v2/` của repo tài liệu (thư mục đổi tên thành `aoi docs/`, thấy ngày 30/11) (repo Git local, chưa commit, không có remote). Các file cũ hơn vẫn ở `docs/`.
 
 - **Mới `AOI-api-spec-v0.1.md` (16/11):** đặc tả API MVP: quy ước (JWT cho Admin/HR, header `X-Session-Token` cho candidate, lỗi theo `code`), ma trận quyền (Admin quản lý tài khoản và chỉ đọc nghiệp vụ, HR toàn quyền nghiệp vụ), endpoint gắn MoSCoW và số issue, luồng candidate theo lượt, kết thúc phiên (kiểm tra trễ + vòng lặp `asyncio` 60 giây), đánh giá nền, mã lỗi. Không cần thêm bảng/cột ngoài DB v0.2.
 - **Quyết định người dùng chốt 16/11 khi viết spec:** DB v0.2 là nguồn đúng khi mâu thuẫn; bỏ endpoint candidate tự kết thúc sớm; bỏ đăng ký công khai và quên mật khẩu; phiên không có câu trả lời thì không tạo `evaluations`; 12 quy tắc ở mục 7 của spec (vị trí `closed` chặn thêm ứng viên/phiên, chặn xóa khi đang dùng, `question_count` ≤ số câu đã chọn, chỉ kết luận phiên `completed`, ân hạn 30 giây sau `ends_at` cho lượt đang mở, khởi động lại thì đánh giá `processing` chuyển `failed`...).
@@ -217,7 +228,7 @@ Từ 16/11 bộ tài liệu MVP nằm trong `AOI - AI Online Interview Platform/
 - `.env` của checkout chính có `AI_PROVIDER=gemini` và `GEMINI_API_KEY` (gói miễn phí, người dùng tự thêm 22/11), cùng `VBEE_APP_ID`, `VBEE_TOKEN` (23/11, chỉ để thử; token không ghi ngày hết hạn, người dùng nên xóa app trên Vbee nếu không dùng). Agent không in hay chép giá trị. Chạy pytest local với file này thì test `test_tests_run_with_the_fake_provider` sẽ fail; khi test local đặt `AI_PROVIDER=fake`. CI không bị ảnh hưởng vì dùng `.env.example`.
 - `.env`, `frontend/.env` local bị ignore, không nằm trong commit nào. `.env` trong commit đầu tiên chỉ có giá trị mặc định của template.
 - Đã xóa `project/.claude/` (chỉ chứa `launch.json` do phiên frontend tạo, nằm ngoài repo).
-- Repo tài liệu `AOI - AI Online Interview Platform/` cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
+- Repo tài liệu (nay là thư mục `aoi docs/`, trước là `AOI - AI Online Interview Platform/`) cố ý chỉ để local; đã bỏ ignore `docs/` trong repo đó, chưa commit.
 - Dev server frontend cổng 5173: 16/11 đã dừng bản chạy từ checkout chính và chạy lại từ worktree `.claude/worktrees/handoff-issue-9-3ddb15` (code #9), chạy nền theo phiên Claude, tắt khi phiên kết thúc.
 - Worktree của Claude không có `node_modules`; khi kiểm tra frontend trong worktree đã dùng `node_modules` của checkout chính (`aoi-platform/node_modules`), không cài thêm.
 

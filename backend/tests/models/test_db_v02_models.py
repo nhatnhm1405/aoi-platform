@@ -66,7 +66,7 @@ def _candidate(db: Session, hr: User, position: JobPosition, email: str) -> Cand
 def test_create_one_row_per_table(db: Session) -> None:
     hr = _user(db)
     assert hr.is_active is True
-    assert hr.is_superuser is False
+    assert hr.role == UserRole.hr
     assert hr.created_at is not None
     assert hr.created_by is None
     assert hr.deleted_at is None

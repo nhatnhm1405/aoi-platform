@@ -13,7 +13,7 @@ import { requireRole } from "@/lib/auth"
 function getUsersQueryOptions() {
   return {
     queryFn: async () =>
-      (await UsersService.readUsers({ query: { skip: 0, limit: 100 } })).data,
+      (await UsersService.readUsers({ query: { skip: 0, limit: 200 } })).data,
     queryKey: ["users"],
   }
 }
@@ -56,9 +56,7 @@ function Admin() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Users</h1>
-          <p className="text-muted-foreground">
-            Manage user accounts and permissions
-          </p>
+          <p className="text-muted-foreground">Manage Admin and HR accounts</p>
         </div>
         <AddUser />
       </div>

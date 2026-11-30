@@ -1,9 +1,18 @@
 import uuid
 from datetime import datetime
 
-from sqlmodel import Session, col, func, select
+from sqlalchemy import ColumnElement
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, func, or_, select
 
-from app.models import User
+from app.models import User, UserRole
+
+# Partial unique index on lower(email) for rows not deleted (DB v0.2)
+EMAIL_UNIQUE_INDEX = "uq_users_email_lower"
+
+
+class EmailTakenError(Exception):
+    """An active user already has this email (raised by the unique index)."""
 
 
 class UserRepository:
@@ -22,17 +31,65 @@ class UserRepository:
         )
         return self.session.exec(statement).first()
 
-    def list_page(self, *, skip: int, limit: int) -> tuple[list[User], int]:
-        count = self.session.exec(select(func.count()).select_from(User)).one()
+    def get_active_by_email(self, email: str) -> User | None:
+        """Case-insensitive lookup among users not deactivated."""
+        statement = select(User).where(
+            func.lower(User.email) == email.lower(), col(User.deleted_at).is_(None)
+        )
+        return self.session.exec(statement).first()
+
+    def list_page(
+        self,
+        *,
+        skip: int,
+        limit: int,
+        role: UserRole | None = None,
+        q: str | None = None,
+        include_deleted: bool = False,
+    ) -> tuple[list[User], int]:
+        conditions: list[ColumnElement[bool]] = []
+        if not include_deleted:
+            conditions.append(col(User.deleted_at).is_(None))
+        if role is not None:
+            conditions.append(col(User.role) == role)
+        if q:
+            # Plain substring match: escape the LIKE wildcards in the search text
+            escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
+            conditions.append(
+                or_(
+                    col(User.email).ilike(pattern, escape="\\"),
+                    col(User.full_name).ilike(pattern, escape="\\"),
+                )
+            )
+        count = self.session.exec(
+            select(func.count()).select_from(User).where(*conditions)
+        ).one()
         statement = (
-            select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)
+            select(User)
+            .where(*conditions)
+            .order_by(col(User.created_at).desc(), col(User.id))
+            .offset(skip)
+            .limit(limit)
         )
         return list(self.session.exec(statement).all()), count
 
     def save(self, user: User) -> User:
-        """Insert or update `user`, commit, and return it refreshed."""
+        """Insert or update `user`, commit, and return it refreshed.
+
+        Raises `EmailTakenError` when another active user has the same email.
+        """
         self.session.add(user)
-        self.session.commit()
+        try:
+            self.session.commit()
+        except IntegrityError as error:
+            self.session.rollback()
+            constraint = getattr(
+                getattr(error.orig, "diag", None), "constraint_name", None
+            )
+            if constraint == EMAIL_UNIQUE_INDEX:
+                raise EmailTakenError from error
+            raise
         self.session.refresh(user)
         return user
 

@@ -24,12 +24,11 @@ def init_db(session: Session) -> None:
     # SQLModel.metadata.create_all(engine)
 
     user_service = UserService(UserRepository(session))
-    user = user_service.get_user_by_email(settings.FIRST_SUPERUSER)
-    if not user:
+    if not user_service.get_user_by_email(settings.FIRST_SUPERUSER):
         user_in = UserCreate(
             email=settings.FIRST_SUPERUSER,
             password=settings.FIRST_SUPERUSER_PASSWORD,
             full_name="Admin",
-            is_superuser=True,
+            role="admin",
         )
-        user = user_service.create_user(user_in)
+        user_service.create_user(user_in)
