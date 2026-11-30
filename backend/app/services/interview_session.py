@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 from datetime import timedelta
 from decimal import ROUND_DOWN, Decimal
@@ -5,6 +7,7 @@ from decimal import ROUND_DOWN, Decimal
 from fastapi import status
 from fastapi.exceptions import RequestValidationError
 
+from app.core.config import settings
 from app.core.errors import AppError, ErrorCode, not_found
 from app.models import (
     InterviewSession,
@@ -26,6 +29,7 @@ from app.schemas.interview_session import (
     SessionCriteriaInput,
     SessionCriterionPublic,
     SessionDetail,
+    SessionLink,
     SessionPositionPublic,
     SessionProgress,
     SessionQuestionPublic,
@@ -49,6 +53,24 @@ class InterviewSessionService:
         session = self.repository.get(session_id, lock=write)
         if session is None:
             raise not_found("Interview session")
+        if (
+            session.status == SessionStatus.open
+            and session.available_until is not None
+            and session.available_until <= get_datetime_utc()
+        ):
+            session = self.repository.get(session_id, lock=True)
+            if session is None:
+                raise not_found("Interview session")
+            if (
+                session.status == SessionStatus.open
+                and session.available_until is not None
+                and session.available_until <= get_datetime_utc()
+            ):
+                session.status = SessionStatus.expired
+                session.updated_at = get_datetime_utc()
+                session.updated_by = None
+                self.repository.add(session)
+                self.repository.commit()
         if write and session.status not in (SessionStatus.draft, SessionStatus.open):
             raise AppError(
                 status.HTTP_409_CONFLICT,
@@ -104,6 +126,93 @@ class InterviewSessionService:
                 else None
             ),
             evaluation_status=evaluation.status if evaluation else None,
+        )
+
+    def open_session(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
+        # Candidate deletion locks this row before checking for active sessions.
+        initial = self.repository.get(session_id)
+        if initial is None:
+            raise not_found("Interview session")
+        candidate = self.candidates.get(initial.candidate_id, lock=True)
+        if candidate is None:
+            raise not_found("Candidate")
+        session = self.repository.get(session_id, lock=True)
+        if session is None:
+            raise not_found("Interview session")
+        if session.status != SessionStatus.draft:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.INVALID_STATUS,
+                "Session is not a draft",
+            )
+        self.repository.position(candidate.job_position_id, lock=True)
+        links = self.repository.questions(session_id)
+        questions = self.repository.lock_questions(
+            [question.id for _, question in links]
+        )
+        errors = []
+        if not links:
+            errors.append("At least one question is required")
+        if session.question_count > len(links):
+            errors.append("Question count exceeds selected questions")
+        if len(questions) != len(links) or any(
+            q.deleted_at is not None
+            or q.status != QuestionStatus.active
+            or q.job_position_id not in (None, candidate.job_position_id)
+            for q in questions
+        ):
+            errors.append("Selected questions are no longer available")
+        criteria = self.repository.criteria(session_id)
+        if not criteria or sum(
+            (c.weight_percent for c in criteria), Decimal(0)
+        ) != Decimal(100):
+            errors.append("Criteria weights must total 100 percent")
+        if (
+            session.available_until is not None
+            and session.available_until <= get_datetime_utc()
+        ):
+            errors.append("Availability window has ended")
+        if errors:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.SESSION_NOT_READY,
+                "Session is not ready",
+                errors=errors,
+            )
+        session.status = SessionStatus.open
+        return self._issue_link(session, user_id)
+
+    def reissue_link(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
+        session = self.repository.get(session_id, lock=True)
+        if session is None:
+            raise not_found("Interview session")
+        if session.status != SessionStatus.open:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.INVALID_STATUS,
+                "Session is not open",
+            )
+        if (
+            session.available_until is not None
+            and session.available_until <= get_datetime_utc()
+        ):
+            session.status = SessionStatus.expired
+            self.repository.add(session)
+            self.repository.commit()
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.INVALID_STATUS,
+                "Session has expired",
+            )
+        return self._issue_link(session, user_id)
+
+    def _issue_link(self, session: InterviewSession, user_id: uuid.UUID) -> SessionLink:
+        token = secrets.token_urlsafe(32)
+        session.access_token_hash = hashlib.sha256(token.encode()).hexdigest()
+        detail = self._save(session, user_id)
+        return SessionLink(
+            join_url=f"{settings.FRONTEND_HOST.rstrip('/')}/join/{token}",
+            session=detail,
         )
 
     def _save(self, session: InterviewSession, user_id: uuid.UUID) -> SessionDetail:
