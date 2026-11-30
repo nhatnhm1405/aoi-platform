@@ -11,7 +11,6 @@ from app.schemas.user import (
     UpdatePassword,
     UserCreate,
     UserPublic,
-    UserRegister,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
@@ -67,14 +66,6 @@ class UserService:
                 detail="The user with this email already exists in the system.",
             )
         return self.create_user(user_create, created_by=created_by)
-
-    def register_user(self, user_in: UserRegister) -> User:
-        if self.user_repo.get_by_email(user_in.email):
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system",
-            )
-        return self.create_user(UserCreate.model_validate(user_in))
 
     def create_private_user(self, *, email: str, password: str, full_name: str) -> User:
         """Create a user without any checks. Development-only endpoint."""
@@ -198,6 +189,7 @@ class UserService:
         return Message(message="User deleted successfully")
 
     def authenticate(self, *, email: str, password: str) -> User | None:
+        """The active user with these credentials, or None."""
         db_user = self.user_repo.get_by_email(email)
         if not db_user:
             # Prevent timing attacks by running password verification even when user doesn't exist
@@ -207,7 +199,8 @@ class UserService:
         verified, updated_password_hash = verify_password(
             password, db_user.password_hash
         )
-        if not verified:
+        # Checked after the password, so a deactivated account takes as long
+        if not verified or not db_user.is_active:
             return None
         if updated_password_hash:
             db_user.password_hash = updated_password_hash

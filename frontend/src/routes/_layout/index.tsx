@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import useAuth from "@/hooks/useAuth"
+import { roleLabels } from "@/lib/auth"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -19,6 +20,11 @@ function Dashboard() {
   return (
     <div>
       <div>
+        {currentUser && (
+          <p className="text-sm text-muted-foreground">
+            {roleLabels[currentUser.role]} console
+          </p>
+        )}
         <h1 className="text-2xl truncate max-w-sm">
           Hi, {currentUser?.full_name || currentUser?.email} 👋
         </h1>

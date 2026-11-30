@@ -20,8 +20,13 @@ client.setConfig({
 })
 
 const handleApiError = (error: Error) => {
-  // 403 means signed in with the wrong role, so the session stays.
-  if (error instanceof AxiosError && error.response?.status === 401) {
+  // 403 means signed in with the wrong role, so the session stays. A failed
+  // login is also 401, but the login form shows that error itself.
+  if (
+    error instanceof AxiosError &&
+    error.response?.status === 401 &&
+    error.response.data?.detail?.code !== "INVALID_CREDENTIALS"
+  ) {
     localStorage.removeItem("access_token")
     window.location.href = "/login"
   }
@@ -35,7 +40,7 @@ const queryClient = new QueryClient({
   }),
 })
 
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, context: { queryClient } })
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
