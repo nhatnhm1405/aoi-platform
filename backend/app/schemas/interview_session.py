@@ -155,3 +155,23 @@ class SessionDetail(SQLModel):
 class SessionLink(SQLModel):
     join_url: str
     session: SessionDetail
+
+
+class SessionListItem(SQLModel):
+    """Short form of a session for `GET /sessions` (API spec 3.6)."""
+
+    id: uuid.UUID
+    status: SessionStatus
+    candidate: SessionCandidatePublic
+    job_position: SessionPositionPublic
+    progress: SessionProgress
+    evaluation_status: EvaluationStatus | None
+    hr_decision: HrDecision
+    started_at: datetime | None
+    ends_at: datetime | None
+    created_at: datetime
+
+
+class SessionsPublic(SQLModel):
+    data: list[SessionListItem]
+    count: int

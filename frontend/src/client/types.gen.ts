@@ -863,6 +863,36 @@ export type SessionLink = {
 };
 
 /**
+ * SessionListItem
+ *
+ * Short form of a session for `GET /sessions` (API spec 3.6).
+ */
+export type SessionListItem = {
+    /**
+     * Id
+     */
+    id: string;
+    status: SessionStatus;
+    candidate: SessionCandidatePublic;
+    job_position: SessionPositionPublic;
+    progress: SessionProgress;
+    evaluation_status: EvaluationStatus | null;
+    hr_decision: HrDecision;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Ends At
+     */
+    ends_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * SessionPositionPublic
  */
 export type SessionPositionPublic = {
@@ -956,6 +986,20 @@ export type SessionUpdate = {
      * Require Camera
      */
     require_camera?: boolean | null;
+};
+
+/**
+ * SessionsPublic
+ */
+export type SessionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<SessionListItem>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -1934,6 +1978,85 @@ export type questionsUpdateQuestionResponses = {
 
 export type questionsUpdateQuestionResponse = questionsUpdateQuestionResponses[keyof questionsUpdateQuestionResponses];
 
+export type sessionsListSessionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Status
+         */
+        status?: SessionStatus | null;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Candidate Id
+         */
+        candidate_id?: string | null;
+        /**
+         * Hr Decision
+         */
+        hr_decision?: HrDecision | null;
+        /**
+         * Evaluation Status
+         */
+        evaluation_status?: EvaluationStatus | null;
+    };
+    url: '/api/v1/sessions/';
+};
+
+export type sessionsListSessionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsListSessionsError = sessionsListSessionsErrors[keyof sessionsListSessionsErrors];
+
+export type sessionsListSessionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionsPublic;
+};
+
+export type sessionsListSessionsResponse = sessionsListSessionsResponses[keyof sessionsListSessionsResponses];
+
+export type sessionsCreateSessionData = {
+    body: SessionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/';
+};
+
+export type sessionsCreateSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsCreateSessionError = sessionsCreateSessionErrors[keyof sessionsCreateSessionErrors];
+
+export type sessionsCreateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    201: SessionDetail;
+};
+
+export type sessionsCreateSessionResponse = sessionsCreateSessionResponses[keyof sessionsCreateSessionResponses];
+
 export type sessionsOpenSessionData = {
     body?: never;
     path: {
@@ -1993,31 +2116,6 @@ export type sessionsReissueLinkResponses = {
 };
 
 export type sessionsReissueLinkResponse = sessionsReissueLinkResponses[keyof sessionsReissueLinkResponses];
-
-export type sessionsCreateSessionData = {
-    body: SessionCreate;
-    path?: never;
-    query?: never;
-    url: '/api/v1/sessions/';
-};
-
-export type sessionsCreateSessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sessionsCreateSessionError = sessionsCreateSessionErrors[keyof sessionsCreateSessionErrors];
-
-export type sessionsCreateSessionResponses = {
-    /**
-     * Successful Response
-     */
-    201: SessionDetail;
-};
-
-export type sessionsCreateSessionResponse = sessionsCreateSessionResponses[keyof sessionsCreateSessionResponses];
 
 export type sessionsGetSessionData = {
     body?: never;
