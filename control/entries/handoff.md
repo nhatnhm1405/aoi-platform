@@ -241,7 +241,8 @@ Từ 16/11 bộ tài liệu MVP nằm trong `docs/aoi-spec-v2/` của repo tài 
 
 ## 7. Bước tiếp theo chung
 
-- Hỏi người dùng: promote `develop` → `staging` → `main` dùng PR hay merge trực tiếp.
+- Promote `develop` → `staging` → `main` bằng PR (người dùng chốt 30/11). Chưa promote lần nào.
+- Đề xuất, chưa chốt: lần promote đầu khi xong M1 (#13, #30); merge PR promote bằng merge commit, không squash. Cần một môi trường chạy bản `staging` (chưa có; lúc đầu có thể dùng Docker Compose trên máy dev).
 - Mọi thay đổi tuân thủ `control/AGENTS.md` và `control/rules/git.md`.
 
 ## 8. Prompt khi đổi account hoặc công cụ khác
