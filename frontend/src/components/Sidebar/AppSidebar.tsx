@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Home, Users } from "lucide-react"
+import { BriefcaseBusiness, ContactRound, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -22,6 +22,12 @@ const menu: (Item & { roles: Role[] })[] = [
     roles: ["admin", "hr"],
   },
   { icon: Users, title: "Users", path: "/admin", roles: ["admin"] },
+  {
+    icon: ContactRound,
+    title: "Candidates",
+    path: "/candidates",
+    roles: ["admin", "hr"],
+  },
 ]
 
 export function AppSidebar() {

@@ -15,7 +15,7 @@ class JobPositionRepository:
             JobPosition.id == position_id, col(JobPosition.deleted_at).is_(None)
         )
         if lock:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         return self.session.exec(query).first()
 
     def list_page(
