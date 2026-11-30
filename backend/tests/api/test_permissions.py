@@ -17,7 +17,6 @@ from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
 from app.models import User, UserRole, get_datetime_utc
-from app.utils import generate_password_reset_token
 from tests.utils.utils import random_email
 
 API = settings.API_V1_STR
@@ -26,10 +25,7 @@ API = settings.API_V1_STR
 # registered in development only.
 PUBLIC_OPERATIONS = {
     ("get", f"{API}/utils/health-check/"),
-    ("post", f"{API}/login/access-token"),
-    ("post", f"{API}/password-recovery/{{email}}"),
-    ("post", f"{API}/reset-password/"),
-    ("post", f"{API}/users/signup"),
+    ("post", f"{API}/auth/login"),
     ("post", f"{API}/private/users/"),
     ("post", f"{API}/dev/ai/speak"),
     ("post", f"{API}/dev/ai/turn"),
@@ -40,7 +36,6 @@ ADMIN_OPERATIONS = [
     ("POST", f"{API}/users/"),
     ("PATCH", f"{API}/users/{uuid.uuid4()}"),
     ("DELETE", f"{API}/users/{uuid.uuid4()}"),
-    ("POST", f"{API}/password-recovery-html-content/someone@example.com"),
     ("POST", f"{API}/utils/test-email/"),
 ]
 
@@ -85,8 +80,16 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def access_token(
+    subject: uuid.UUID | str, *, role: UserRole = UserRole.hr, minutes: int = 5
+) -> str:
+    return create_access_token(
+        subject, role=role, expires_delta=timedelta(minutes=minutes)
+    )
+
+
 def headers_for(user: User) -> dict[str, str]:
-    return bearer(create_access_token(user.id, timedelta(minutes=5)))
+    return bearer(access_token(user.id, role=user.role))
 
 
 def assert_not_authenticated(
@@ -153,6 +156,13 @@ def test_role_change_applies_to_tokens_already_issued(
     assert role_client.get("/hr", headers=headers).status_code == 200
 
 
+def test_role_in_the_token_is_not_trusted(role_client: TestClient, db: Session) -> None:
+    """Access follows the role in the database, not the one in the token."""
+    user = make_user(db, UserRole.hr)
+    headers = bearer(access_token(user.id, role=UserRole.admin))
+    assert role_client.get("/admin", headers=headers).status_code == 403
+
+
 def test_missing_token_is_rejected(role_client: TestClient) -> None:
     assert_not_authenticated(role_client, "/both")
 
@@ -161,13 +171,11 @@ def test_missing_token_is_rejected(role_client: TestClient) -> None:
     "token",
     [
         "not-a-jwt",
-        create_access_token(uuid.uuid4(), timedelta(minutes=5)),  # unknown user
-        create_access_token("not-a-uuid", timedelta(minutes=5)),
+        access_token(uuid.uuid4()),  # unknown user
+        access_token("not-a-uuid"),
         jwt.encode({}, settings.SECRET_KEY, algorithm=security.ALGORITHM),  # no sub
-        # Signed with the same key, but not an access token.
-        generate_password_reset_token("someone@example.com"),
     ],
-    ids=["malformed", "unknown-user", "sub-not-uuid", "no-sub", "password-reset"],
+    ids=["malformed", "unknown-user", "sub-not-uuid", "no-sub"],
 )
 def test_invalid_token_is_rejected(role_client: TestClient, token: str) -> None:
     assert_not_authenticated(role_client, "/both", bearer(token))
@@ -175,7 +183,7 @@ def test_invalid_token_is_rejected(role_client: TestClient, token: str) -> None:
 
 def test_expired_token_is_rejected(role_client: TestClient, db: Session) -> None:
     user = make_user(db, UserRole.hr)
-    token = create_access_token(user.id, timedelta(minutes=-1))
+    token = access_token(user.id, minutes=-1)
     assert_not_authenticated(role_client, "/hr", bearer(token))
 
 

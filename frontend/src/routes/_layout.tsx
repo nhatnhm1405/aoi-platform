@@ -7,15 +7,29 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { currentUserQueryOptions, isLoggedIn } from "@/lib/auth"
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
     if (!isLoggedIn()) {
       throw redirect({
         to: "/login",
       })
+    }
+    try {
+      const currentUser = await context.queryClient.fetchQuery(
+        currentUserQueryOptions,
+      )
+      return { currentUser }
+    } catch (error) {
+      // A rejected token has been removed by the query client's error handler
+      if (!isLoggedIn()) {
+        throw redirect({
+          to: "/login",
+        })
+      }
+      throw error
     }
   },
 })

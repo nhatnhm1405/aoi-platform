@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 
 
 class ErrorCode(StrEnum):
+    INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     NOT_AUTHENTICATED = "NOT_AUTHENTICATED"
     FORBIDDEN_ROLE = "FORBIDDEN_ROLE"
 
@@ -29,6 +30,16 @@ class AppError(HTTPException):
             detail={"code": code.value, "message": message},
             headers=headers,
         )
+
+
+def invalid_credentials() -> AppError:
+    """Sign-in failed: unknown email, wrong password or deactivated account. The
+    answer is the same for all three, so it does not tell which accounts exist."""
+    return AppError(
+        status.HTTP_401_UNAUTHORIZED,
+        ErrorCode.INVALID_CREDENTIALS,
+        "Incorrect email or password",
+    )
 
 
 def not_authenticated() -> AppError:

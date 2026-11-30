@@ -9,17 +9,21 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import type { Role } from "@/lib/auth"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
-const baseItems: Item[] = [{ icon: Home, title: "Dashboard", path: "/" }]
+const menu: (Item & { roles: Role[] })[] = [
+  { icon: Home, title: "Dashboard", path: "/", roles: ["admin", "hr"] },
+  { icon: Users, title: "Users", path: "/admin", roles: ["admin"] },
+]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-    : baseItems
+  const items = currentUser
+    ? menu.filter((item) => item.roles.includes(currentUser.role))
+    : []
 
   return (
     <Sidebar collapsible="icon">

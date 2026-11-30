@@ -25,7 +25,7 @@ from app.services.health import HealthService
 from app.services.user import UserService
 
 reusable_oauth2 = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_STR}/login/access-token",
+    tokenUrl=f"{settings.API_V1_STR}/auth/login",
     # A missing token is rejected in `get_current_user`, with our error body.
     auto_error=False,
 )

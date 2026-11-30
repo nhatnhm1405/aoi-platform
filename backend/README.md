@@ -43,6 +43,8 @@ Backend code under `./backend/app/` is split into five layers. A request goes do
 
 Dependency injection is wired in `api/deps.py`: `get_db` provides the `Session`, which builds a repository, which builds a service. Routers declare the service they need (for example `user_service: UserServiceDep`). In tests, replace any of these with `app.dependency_overrides[...]`.
 
+Admin and HR sign in with `POST /auth/login`; `GET /auth/me` returns the signed-in user and role. Every failed sign-in gets the same `401 INVALID_CREDENTIALS`. The token carries `role`, but it is not trusted: access follows the role in the database.
+
 Access control lives in `api/deps.py`. `CurrentUser` is the signed-in Admin or HR; it is read from the database on every request, so a deactivated account (`deleted_at` set) gets `401`. `require_role(...)` lets only the listed roles in and answers `403 FORBIDDEN_ROLE` to the others. Roles do not include each other, so an endpoint both may read uses `require_role(UserRole.admin, UserRole.hr)`. A new endpoint without sign-in must be added to the public list in `tests/api/test_permissions.py`.
 
 New errors use `AppError` from `core/errors.py`, which returns `{"detail": {"code", "message"}}` as in the API spec.

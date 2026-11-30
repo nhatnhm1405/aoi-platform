@@ -11,7 +11,6 @@ from app.schemas.user import (
     UpdatePassword,
     UserCreate,
     UserPublic,
-    UserRegister,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
@@ -90,14 +89,6 @@ def delete_user_me(user_service: UserServiceDep, current_user: CurrentUser) -> A
     Delete own user.
     """
     return user_service.delete_me(current_user)
-
-
-@router.post("/signup", response_model=UserPublic)
-def register_user(user_service: UserServiceDep, user_in: UserRegister) -> Any:
-    """
-    Create new user without the need to be logged in.
-    """
-    return user_service.register_user(user_in)
 
 
 @router.get("/{user_id}", response_model=UserPublic)

@@ -1,6 +1,7 @@
 import uuid
+from typing import Literal
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import SQLModel
 
 
 # JSON payload containing access token
@@ -9,11 +10,16 @@ class Token(SQLModel):
     token_type: str = "bearer"
 
 
-# Contents of JWT token
+# Contents of JWT token. The token also carries `role`, but access is decided by
+# the role in the database, so it is not read back here.
 class TokenPayload(SQLModel):
     sub: uuid.UUID
 
 
-class NewPassword(SQLModel):
-    token: str
-    new_password: str = Field(min_length=8, max_length=128)
+# The signed-in user; the frontend picks its menu and routes by `role`
+class CurrentUserPublic(SQLModel):
+    id: uuid.UUID
+    email: str
+    full_name: str
+    # Same values as `UserRole` in `app.models.enums`.
+    role: Literal["admin", "hr"]
