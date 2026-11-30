@@ -153,6 +153,46 @@ test("HR opens a session and reissues its candidate link", async ({
   await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
 })
 
+test("a stale page shows the current status after an open conflict", async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  const hr = await prepare(request)
+  const created = await request.post(`${api}/sessions/`, {
+    headers: hr.headers,
+    data: {
+      candidate_id: hr.candidate.id,
+      question_count: 1,
+      duration_minutes: 30,
+    },
+  })
+  const session = await created.json()
+  const sessionUrl = `${api}/sessions/${session.id}`
+  await request.put(`${sessionUrl}/questions`, {
+    headers: hr.headers,
+    data: { question_ids: [hr.questions[0].id] },
+  })
+  await request.put(`${sessionUrl}/criteria`, {
+    headers: hr.headers,
+    data: { items: [{ name: "SQL", weight_percent: 100 }] },
+  })
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await expect(page.getByRole("button", { name: "Open session" })).toBeVisible()
+  // Another tab opens the session while this page still shows the draft.
+  const opened = await request.post(`${sessionUrl}/open`, {
+    headers: hr.headers,
+  })
+  expect(opened.status()).toBe(200)
+  await page.getByRole("button", { name: "Open session" }).click()
+  await expect(page.getByRole("alert")).toContainText("Session is not a draft")
+  await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
+  await expect(page.getByLabel("Candidate link")).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test("opening errors and admin read-only on mobile", async ({
   page,
   request,

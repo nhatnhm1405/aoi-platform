@@ -52,15 +52,16 @@ function SessionConfiguration() {
       setCopied(false)
       onSaved(data.session)
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const detail = error.response?.data?.detail
-        setLinkError(
-          Array.isArray(detail?.errors)
-            ? detail.errors
-            : [detail?.message ?? "Could not issue link."],
-        )
-        void detail.refetch()
-      } else setLinkError(["Could not issue link."])
+      const body = axios.isAxiosError(error)
+        ? error.response?.data?.detail
+        : undefined
+      setLinkError(
+        Array.isArray(body?.errors)
+          ? body.errors
+          : [body?.message ?? "Could not issue link."],
+      )
+      // The status may have changed elsewhere (opened, expired, cancelled).
+      void detail.refetch()
     } finally {
       setPending(false)
     }
