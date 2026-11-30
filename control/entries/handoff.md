@@ -6,13 +6,14 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ## 1. Trạng thái nhánh (kiểm tra 30/11)
 
-- Trạng thái mới nhất sau khi làm #15: local ở `feature/15-candidates-crud`, tách từ `origin/develop` tại `6bdce3b` (merge PR #65, handoff sau #14). Người dùng đã duyệt commit, push và mở PR vào `develop` ngày 30/11. Bảng bên dưới giữ các mốc đã merge; #15 đang chờ review/merge trên nhánh feature.
+- [PR #66](https://github.com/nhatnhm1405/aoi-platform/pull/66) (#15) đã merge vào `develop` ngày 30/11 tại `dc80081`; issue #15 đã đóng. Commit tính năng: `ec10f60`. Nhánh local vẫn là `feature/15-candidates-crud`; bản cập nhật handoff sau merge được lưu riêng trên nhánh này, chưa có PR đưa phần handoff mới vào `develop`. Giữ nhánh, không xóa.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `6bdce3b` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13), PR #64 (issue #14) và PR #65 (handoff sau #14) đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
+| `develop` | `dc80081` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13), PR #64 (issue #14), PR #65 (handoff sau #14) và PR #66 (issue #15) đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/15-candidates-crud` | `ec10f60` | Đã merge vào `develop` qua PR #66 (`dc80081`), issue #15 đã đóng. Giữ nhánh, không xóa. |
 | `feature/14-job-positions` | `427642b` | Đã merge vào `develop` qua PR #64 (`1874ca9`), issue #14 đã đóng. Nhánh được giữ lại; không xóa nhánh. |
 | `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login`, `feature/13-admin-manage-users`, `chore/promote-via-pr` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
@@ -31,7 +32,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ## 2. CI thực tế trên GitHub
 
-- #15: kết quả CI GitHub cần xem trên PR của nhánh `feature/15-candidates-crud`. Kết quả local: backend 249 test, Playwright 46 test pass; chi tiết ở mục 4.3.
+- [PR #66](https://github.com/nhatnhm1405/aoi-platform/pull/66) (#15), commit `ec10f60`: **13/13 check pass**, gồm pre-commit, Test Backend, Test Docker Compose, Zizmor và bốn shard Playwright. Sau merge, cả năm workflow trên `develop` tại `dc80081` (Conflict detector, Test Backend, Zizmor, Test Docker Compose, Playwright Tests) đều hoàn tất thành công. Kết quả local: backend 249 test, Playwright 46 test pass; chi tiết ở mục 4.3.
 
 - PR #64 (#14), commit `427642b`: toàn bộ 14 check pass, gồm pre-commit, backend, Docker Compose, Zizmor và Playwright 4 shard. Lần trước `2385b96` thất bại ở Generate Frontend SDK vì chưa sinh client; bước tự push cũng không lấy được token. Đã sinh client và push `427642b`; pre-commit sau đó pass.
 
@@ -62,11 +63,11 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
 - Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
 - `README.md` ở root đã thay bằng bản AOI 10 dòng (PR #61, người dùng yêu cầu 30/11, không có issue). Ảnh chụp màn hình của template trong `img/` không còn được dùng, chưa xóa.
-- Ngoài phần quản trị tài khoản, đã có trang Job Positions (#14); các màn hình nghiệp vụ tuyển dụng khác chưa triển khai. Prototype Candidate xem mục 3.2.
+- Ngoài phần quản trị tài khoản, đã có trang Job Positions (#14) và Candidates (#15); các màn hình nghiệp vụ tuyển dụng khác chưa triển khai. Prototype Candidate xem mục 3.2.
 
 - Issue #14 (PR #64): trang `/job-positions` cho Admin và HR xem danh sách, tìm kiếm và lọc trạng thái; HR thêm, sửa, đổi trạng thái và xóa. Trang hiện gọi API qua Axios riêng; SDK sinh tự động đã được cập nhật nhưng trang chưa dùng SDK đó. Chưa kiểm thử giao diện trực tiếp hoặc có Playwright riêng cho #14.
 
-- #15 (nhánh feature, chờ merge): trang `/candidates` và menu Candidates cho Admin/HR; tìm theo tên/email, lọc vị trí/trạng thái, phân trang 50 dòng, xem chi tiết và tóm tắt phiên. HR thêm/sửa/xóa mềm; Admin chỉ đọc. Dùng SDK sinh lại từ OpenAPI. Form chỉ chọn vị trí mở khi thêm/chuyển, khóa vị trí khi đã có phiên; lỗi nghiệp vụ hiện trong dialog. Dropdown vị trí tải đủ các trang API, không giới hạn ở 200 vị trí đầu. `_layout.tsx` thêm `min-w-0` cho SidebarInset để bảng cuộn trong trang; đã xem ảnh desktop và mobile 390px, không tràn ngang, không có lỗi JavaScript. CV chỉ hiện có/chưa có trong chi tiết; upload/download vẫn thuộc #31.
+- #15 (PR #66, đã merge vào `develop`): trang `/candidates` và menu Candidates cho Admin/HR; tìm theo tên/email, lọc vị trí/trạng thái, phân trang 50 dòng, xem chi tiết và tóm tắt phiên. HR thêm/sửa/xóa mềm; Admin chỉ đọc. Dùng SDK sinh lại từ OpenAPI. Form chỉ chọn vị trí mở khi thêm/chuyển, khóa vị trí khi đã có phiên; lỗi nghiệp vụ hiện trong dialog. Dropdown vị trí tải đủ các trang API, không giới hạn ở 200 vị trí đầu. `_layout.tsx` thêm `min-w-0` cho SidebarInset để bảng cuộn trong trang; đã xem ảnh desktop và mobile 390px, không tràn ngang, không có lỗi JavaScript. CV chỉ hiện có/chưa có trong chi tiết; upload/download vẫn thuộc #31.
 
 ### 3.2 Prototype Candidate
 
@@ -152,7 +153,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Issue #14 (PR #64, merge `1874ca9`): API `/job-positions` tạo, đọc, sửa, tìm/lọc và xóa mềm. Admin/HR được đọc, chỉ HR được ghi; chặn xóa khi còn candidate chưa xóa với `409 JOB_POSITION_IN_USE`. Model/migration đã có từ #8. Người dùng chốt `candidate_count` để sang #21.
 
-- #15 (nhánh feature, chờ merge): API `/candidates` tạo/đọc/sửa/xóa mềm theo API spec 3.4, Admin đọc và HR ghi; có tìm/lọc/phân trang, `job_position_title`, `has_cv` và danh sách phiên tóm tắt trong chi tiết. Trạng thái suy ra trong SQL, dùng cùng biểu thức cho dữ liệu và bộ lọc: ưu tiên `open`/`in_progress`, sau đó phiên `completed` gần nhất theo `completed_at`, còn lại `new`; bỏ qua phiên đã xóa. Unique index DB v0.2 chặn trùng email không phân biệt hoa thường trong cùng vị trí; service trả `CANDIDATE_DUPLICATE`. Chặn vị trí đóng/đã xóa, đổi vị trí khi đã có phiên và xóa khi có phiên đang mở. Audit được ghi, không trả `*_by` hoặc `cv_file_path`. Không đổi model/migration. Dùng khóa vị trí chung với #14; `JobPositionRepository.get(lock=True)` làm mới object sau khi lấy khóa để không dùng trạng thái cũ trong identity map.
+- #15 (PR #66, đã merge vào `develop`): API `/candidates` tạo/đọc/sửa/xóa mềm theo API spec 3.4, Admin đọc và HR ghi; có tìm/lọc/phân trang, `job_position_title`, `has_cv` và danh sách phiên tóm tắt trong chi tiết. Trạng thái suy ra trong SQL, dùng cùng biểu thức cho dữ liệu và bộ lọc: ưu tiên `open`/`in_progress`, sau đó phiên `completed` gần nhất theo `completed_at`, còn lại `new`; bỏ qua phiên đã xóa. Unique index DB v0.2 chặn trùng email không phân biệt hoa thường trong cùng vị trí; service trả `CANDIDATE_DUPLICATE`. Chặn vị trí đóng/đã xóa, đổi vị trí khi đã có phiên và xóa khi có phiên đang mở. Audit được ghi, không trả `*_by` hoặc `cv_file_path`. Không đổi model/migration. Dùng khóa vị trí chung với #14; `JobPositionRepository.get(lock=True)` làm mới object sau khi lấy khóa để không dùng trạng thái cũ trong identity map.
 - Người dùng duyệt kế hoạch #15 ngày 30/11, gồm bổ sung xóa mềm và các ràng buộc theo spec vào acceptance criteria; issue đã cập nhật kèm comment giải thích trước khi code. Đổi vị trí là sửa hồ sơ chưa có phiên; ứng tuyển thêm vị trí vẫn tạo hồ sơ mới. Tạo/vận hành phiên và CV ngoài phạm vi. Khi triển khai endpoint phiên sau này, cần phối hợp khóa Candidate với các thao tác sửa/xóa hiện tại.
 
 ### 4.2 Task đang hướng tới
@@ -207,7 +208,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
-- Đã có model DB v0.2 (#8), AI services (#10), phân quyền (#11) và API vị trí tuyển dụng (#14); chưa có các API nghiệp vụ tuyển dụng còn lại hay tác vụ nền.
+- Đã có model DB v0.2 (#8), AI services (#10), phân quyền (#11), API vị trí tuyển dụng (#14) và hồ sơ ứng viên (#15); chưa có các API nghiệp vụ tuyển dụng còn lại hay tác vụ nền.
 - #12, #13 chưa thử với image build ở local; CI trên PR và trên `develop` sau merge đã chạy Compose và Playwright (pass). Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` đã được sử dụng ở API vị trí tuyển dụng #14.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
@@ -219,7 +220,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- #15 đã xong code và kiểm thử local; người dùng đã duyệt commit/push/tạo PR vào `develop` ngày 30/11. Bước tiếp theo: kiểm tra CI và chờ người dùng review/merge PR. Không tự đóng issue, merge hay xóa nhánh. Image backend build và Compose được kiểm tra tiếp qua CI của PR.
+- #15 đã hoàn tất qua PR #66; issue đã đóng. CI trên PR và trên `develop` sau merge đều pass, gồm image backend build, Compose và Playwright. Chưa chốt issue tiếp theo; không tự bắt đầu tính năng mới. Giữ nhánh `feature/15-candidates-crud`; bản cập nhật handoff sau merge cần PR riêng để vào `develop`.
 
 - Chuẩn bị database local riêng theo migration DB v0.2 sau khi thống nhất với người dùng, rồi test thủ công #14 (HR tạo/sửa/xóa, Admin chỉ đọc). Không xóa volume cũ. Code tiếp theo theo API spec và DB v0.2; M1 còn #30.
 - Lưu ý cho #30: viết lại `DELETE /users/{id}` theo spec (409 `CANNOT_MODIFY_SELF`, lỗi có `code`, 404 cho tài khoản đã vô hiệu hóa), thêm `POST /users/{id}/restore` (409 `EMAIL_TAKEN` nếu email đã bị tài khoản khác dùng); trang `/admin` cần bật `include_deleted` để thấy và khôi phục tài khoản.
