@@ -160,6 +160,9 @@ def test_other_steps_use_the_base_service() -> None:
     assert service.rephrase_question("Q?") == "Q?"
     assert service.decide_follow_up("Q?", turns) == "Why?"
     assert len(service.suggest_questions("JD", 2)) == 2
+    suggestions = service.suggest_questions("JD", 1, skill="SQL", difficulty="hard")
+    assert suggestions[0].skill == "SQL"
+    assert suggestions[0].difficulty == "hard"
     assert service.evaluate(turns, []).feedback
 
 

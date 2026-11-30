@@ -10,6 +10,7 @@ from app.schemas.ai import (
     EvaluationCriterion,
     EvaluationResult,
     SpeechAudio,
+    SuggestedDifficulty,
     SuggestedQuestion,
     TurnText,
 )
@@ -124,9 +125,16 @@ class VieNeuAIService(AIService):
         return self._base.transcribe(audio, mime_type)
 
     def suggest_questions(
-        self, job_description: str, count: int
+        self,
+        job_description: str,
+        count: int,
+        *,
+        skill: str | None = None,
+        difficulty: SuggestedDifficulty | None = None,
     ) -> list[SuggestedQuestion]:
-        return self._base.suggest_questions(job_description, count)
+        return self._base.suggest_questions(
+            job_description, count, skill=skill, difficulty=difficulty
+        )
 
     def rephrase_question(self, question: str) -> str:
         return self._base.rephrase_question(question)

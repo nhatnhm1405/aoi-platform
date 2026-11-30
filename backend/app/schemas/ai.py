@@ -16,11 +16,14 @@ class SpeechAudio(SQLModel):
     mime_type: str
 
 
+SuggestedDifficulty = Literal["easy", "medium", "hard"]
+
+
 class SuggestedQuestion(SQLModel):
     content: str = Field(min_length=1)
     skill: str = Field(min_length=1, max_length=100)
     # Same values as `QuestionDifficulty` in `app.models.enums`.
-    difficulty: Literal["easy", "medium", "hard"]
+    difficulty: SuggestedDifficulty
 
 
 class TurnText(SQLModel):

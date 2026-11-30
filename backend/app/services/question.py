@@ -1,17 +1,20 @@
 import uuid
 
 from fastapi import status
+from pydantic import ValidationError
 
 from app.core.errors import AppError, ErrorCode, not_found
-from app.models import Question, get_datetime_utc
+from app.models import Question, QuestionSource, QuestionStatus, get_datetime_utc
 from app.repositories.job_position import JobPositionRepository
 from app.repositories.question import QuestionFilters, QuestionRepository
 from app.schemas.question import (
     QuestionCreate,
     QuestionPublic,
     QuestionsPublic,
+    QuestionSuggestionsCreate,
     QuestionUpdate,
 )
+from app.services.ai.base import AIError, AIInvalidResponseError, AIService
 
 
 class QuestionService:
@@ -49,6 +52,64 @@ class QuestionService:
     def create(self, data: QuestionCreate, user_id: uuid.UUID) -> Question:
         self.check_position(data.job_position_id)
         return self.repository.save(Question(**data.model_dump(), created_by=user_id))
+
+    def suggest(
+        self, data: QuestionSuggestionsCreate, user_id: uuid.UUID, ai: AIService
+    ) -> list[Question]:
+        position = self.positions.get(data.job_position_id)
+        if position is None:
+            raise not_found("Job position")
+        description = (position.description or "").strip()
+        if not description:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.JOB_DESCRIPTION_EMPTY,
+                "Add a job description before generating questions",
+            )
+        try:
+            suggestions = ai.suggest_questions(
+                description, data.count, skill=data.skill, difficulty=data.difficulty
+            )
+            if len(suggestions) != data.count:
+                raise AIInvalidResponseError("Unexpected question count")
+            # Revalidate the whole batch before any write, including whitespace.
+            validated = [
+                QuestionCreate.model_validate(suggestion.model_dump())
+                for suggestion in suggestions
+            ]
+        except (AIError, ValidationError) as exc:
+            raise AppError(
+                status.HTTP_502_BAD_GATEWAY,
+                ErrorCode.AI_UNAVAILABLE,
+                "Unable to generate questions. Please try again",
+            ) from exc
+        # Only acquire the position lock after the potentially slow AI call.
+        # A concurrent deletion must not leave suggestions on a deleted position.
+        self.check_position(data.job_position_id)
+        return self.repository.save_all(
+            [
+                Question(
+                    **question.model_dump(exclude={"status", "job_position_id"}),
+                    job_position_id=data.job_position_id,
+                    source=QuestionSource.ai,
+                    status=QuestionStatus.draft,
+                    created_by=user_id,
+                )
+                for question in validated
+            ]
+        )
+
+    def approve(self, question_id: uuid.UUID, user_id: uuid.UUID) -> Question:
+        question = self.get(question_id, lock=True)
+        if question.status != QuestionStatus.draft:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.INVALID_STATUS,
+                "Only draft questions can be approved",
+            )
+        question.status = QuestionStatus.active
+        question.updated_by = user_id
+        return self.repository.save(question)
 
     def update(
         self, question_id: uuid.UUID, data: QuestionUpdate, user_id: uuid.UUID

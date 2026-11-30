@@ -238,6 +238,21 @@ def test_suggest_questions_trims_to_count() -> None:
     assert config.response_mime_type == "application/json"
 
 
+def test_suggest_questions_sends_preferences_as_job_data() -> None:
+    service, models, _ = _service(
+        [
+            _text(
+                '{"questions": [{"content": "Q?", "skill": "SQL", "difficulty": "hard"}]}'
+            )
+        ]
+    )
+    service.suggest_questions("PostgreSQL developer", 1, skill="SQL", difficulty="hard")
+    prompt = models.calls[0]["contents"]
+    assert "PostgreSQL developer" in prompt
+    assert '"skill": "SQL"' in prompt
+    assert '"difficulty": "hard"' in prompt
+
+
 @pytest.mark.parametrize(
     "body",
     [
