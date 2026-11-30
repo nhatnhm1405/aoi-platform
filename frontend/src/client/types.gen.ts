@@ -184,6 +184,99 @@ export type HealthStatus = {
 };
 
 /**
+ * JobPositionCreate
+ */
+export type JobPositionCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Level
+     */
+    level?: string | null;
+};
+
+/**
+ * JobPositionPublic
+ */
+export type JobPositionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Level
+     */
+    level: string | null;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * JobPositionUpdate
+ */
+export type JobPositionUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Level
+     */
+    level?: string | null;
+    /**
+     * Status
+     */
+    status?: 'open' | 'closed' | null;
+};
+
+/**
+ * JobPositionsPublic
+ */
+export type JobPositionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<JobPositionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * JobStatus
+ */
+export type JobStatus = 'open' | 'closed';
+
+/**
  * Message
  */
 export type Message = {
@@ -616,6 +709,163 @@ export type usersUpdateUserResponses = {
 };
 
 export type usersUpdateUserResponse = usersUpdateUserResponses[keyof usersUpdateUserResponses];
+
+export type jobPositionsListPositionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Status
+         */
+        status?: JobStatus | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/job-positions/';
+};
+
+export type jobPositionsListPositionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsListPositionsError = jobPositionsListPositionsErrors[keyof jobPositionsListPositionsErrors];
+
+export type jobPositionsListPositionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionsPublic;
+};
+
+export type jobPositionsListPositionsResponse = jobPositionsListPositionsResponses[keyof jobPositionsListPositionsResponses];
+
+export type jobPositionsCreatePositionData = {
+    body: JobPositionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/job-positions/';
+};
+
+export type jobPositionsCreatePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsCreatePositionError = jobPositionsCreatePositionErrors[keyof jobPositionsCreatePositionErrors];
+
+export type jobPositionsCreatePositionResponses = {
+    /**
+     * Successful Response
+     */
+    201: JobPositionPublic;
+};
+
+export type jobPositionsCreatePositionResponse = jobPositionsCreatePositionResponses[keyof jobPositionsCreatePositionResponses];
+
+export type jobPositionsDeletePositionData = {
+    body?: never;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsDeletePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsDeletePositionError = jobPositionsDeletePositionErrors[keyof jobPositionsDeletePositionErrors];
+
+export type jobPositionsDeletePositionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type jobPositionsDeletePositionResponse = jobPositionsDeletePositionResponses[keyof jobPositionsDeletePositionResponses];
+
+export type jobPositionsGetPositionData = {
+    body?: never;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsGetPositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsGetPositionError = jobPositionsGetPositionErrors[keyof jobPositionsGetPositionErrors];
+
+export type jobPositionsGetPositionResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionPublic;
+};
+
+export type jobPositionsGetPositionResponse = jobPositionsGetPositionResponses[keyof jobPositionsGetPositionResponses];
+
+export type jobPositionsUpdatePositionData = {
+    body: JobPositionUpdate;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsUpdatePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsUpdatePositionError = jobPositionsUpdatePositionErrors[keyof jobPositionsUpdatePositionErrors];
+
+export type jobPositionsUpdatePositionResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionPublic;
+};
+
+export type jobPositionsUpdatePositionResponse = jobPositionsUpdatePositionResponses[keyof jobPositionsUpdatePositionResponses];
 
 export type utilsTestEmailData = {
     body?: never;
