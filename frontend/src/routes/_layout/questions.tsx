@@ -9,6 +9,10 @@ import {
   QuestionsService,
 } from "@/client"
 import {
+  ApproveQuestion,
+  GenerateQuestions,
+} from "@/components/Questions/AISuggestionDialogs"
+import {
   DeleteQuestion,
   difficultyLabels,
   QuestionDetails,
@@ -66,6 +70,8 @@ function Questions() {
   )
   const [viewing, setViewing] = useState<QuestionPublic | null>(null)
   const [deleting, setDeleting] = useState<QuestionPublic | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const [approving, setApproving] = useState<QuestionPublic | null>(null)
   const positions = useQuery({
     queryKey: ["job-positions", "question-options"],
     queryFn: loadPositions,
@@ -109,12 +115,21 @@ function Questions() {
           </p>
         </div>
         {canWrite && (
-          <Button
-            disabled={!positions.isSuccess}
-            onClick={() => setForm({ question: null })}
-          >
-            Add question
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={!positions.isSuccess}
+              onClick={() => setGenerating(true)}
+            >
+              Generate AI questions
+            </Button>
+            <Button
+              disabled={!positions.isSuccess}
+              onClick={() => setForm({ question: null })}
+            >
+              Add question
+            </Button>
+          </div>
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -273,7 +288,16 @@ function Questions() {
                       {question.source === "manual" ? "Manual" : "AI"}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {canWrite && question.status === "draft" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setApproving(question)}
+                          >
+                            Approve
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
@@ -361,6 +385,28 @@ function Questions() {
           question={deleting}
           onClose={() => setDeleting(null)}
           onDeleted={() => setPage(0)}
+        />
+      )}
+      {generating && positions.data && (
+        <GenerateQuestions
+          positions={positions.data}
+          initialPosition={scope && scope !== "shared" ? scope : undefined}
+          onClose={() => setGenerating(false)}
+          onGenerated={(positionId) => {
+            setScope(positionId)
+            setSource("ai")
+            setStatus("draft")
+            setSearch("")
+            setSkill("")
+            setDifficulty("")
+            setPage(0)
+          }}
+        />
+      )}
+      {approving && (
+        <ApproveQuestion
+          question={approving}
+          onClose={() => setApproving(null)}
         />
       )}
     </div>

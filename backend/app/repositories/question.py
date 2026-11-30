@@ -106,6 +106,17 @@ class QuestionRepository:
         )
         return self.session.exec(query).first() is not None
 
+    def save_all(self, questions: list[Question]) -> list[Question]:
+        try:
+            self.session.add_all(questions)
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
+        for question in questions:
+            self.session.refresh(question)
+        return questions
+
     def save(self, question: Question) -> Question:
         self.session.add(question)
         self.session.commit()

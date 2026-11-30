@@ -109,6 +109,7 @@ export function QuestionForm({
             Content
             <textarea
               id="question-content"
+              aria-label="Content"
               required
               className={textareaClass}
               value={form.content}

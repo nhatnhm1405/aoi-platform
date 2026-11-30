@@ -5,6 +5,7 @@ from app.schemas.ai import (
     EvaluationCriterion,
     EvaluationResult,
     SpeechAudio,
+    SuggestedDifficulty,
     SuggestedQuestion,
     TurnText,
 )
@@ -38,10 +39,15 @@ class FakeAIService(AIService):
         self,
         job_description: str,
         count: int,
+        *,
+        skill: str | None = None,
+        difficulty: SuggestedDifficulty | None = None,
     ) -> list[SuggestedQuestion]:
         return [
             SuggestedQuestion(
-                content=f"Fake question {i}?", skill="General", difficulty="medium"
+                content=f"Fake question {i}?",
+                skill=skill or "General",
+                difficulty=difficulty or "medium",
             )
             for i in range(1, count + 1)
         ]

@@ -12,6 +12,7 @@ from app.schemas.ai import (
     EvaluationCriterion,
     EvaluationResult,
     SpeechAudio,
+    SuggestedDifficulty,
     SuggestedQuestion,
     TurnText,
 )
@@ -43,7 +44,12 @@ class AIService(ABC):
 
     @abstractmethod
     def suggest_questions(
-        self, job_description: str, count: int
+        self,
+        job_description: str,
+        count: int,
+        *,
+        skill: str | None = None,
+        difficulty: SuggestedDifficulty | None = None,
     ) -> list[SuggestedQuestion]:
         """Propose `count` interview questions from a job description (UC-09)."""
 

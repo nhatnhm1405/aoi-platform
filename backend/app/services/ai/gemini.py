@@ -20,6 +20,7 @@ from app.schemas.ai import (
     EvaluationCriterion,
     EvaluationResult,
     SpeechAudio,
+    SuggestedDifficulty,
     SuggestedQuestion,
     TurnText,
 )
@@ -197,13 +198,20 @@ class GeminiAIService(AIService):
         return SpeechAudio(data=data, mime_type=mime_type or WAV_MIME_TYPE)
 
     def suggest_questions(
-        self, job_description: str, count: int
+        self,
+        job_description: str,
+        count: int,
+        *,
+        skill: str | None = None,
+        difficulty: SuggestedDifficulty | None = None,
     ) -> list[SuggestedQuestion]:
         result = self._generate_json(
             "suggest_questions",
             self._limits.default,
             prompts.SUGGEST_SYSTEM,
-            prompts.suggest_user(job_description, count),
+            prompts.suggest_user(
+                job_description, count, skill=skill, difficulty=difficulty
+            ),
             _Questions,
             temperature=0.7,
         )
