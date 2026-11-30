@@ -10,7 +10,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `a22a74a` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). Trước Sprint 0 các nhánh setup merge ở local. |
+| `develop` | `1874ca9` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13) và PR #64 (issue #14) đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/14-job-positions` | `427642b` | Đã merge vào `develop` qua PR #64 (`1874ca9`), issue #14 đã đóng. Nhánh được giữ lại; không xóa nhánh. |
 | `feature/branching-setup`, `feature/ignore-launch-json`, `feature/update-handoff`, `feature/handoff-fe-be-sections`, `feature/5-sprint0-setup`, `feature/handoff-mvp-scope`, `feature/7-backend-layering`, `feature/8-db-v02-models`, `feature/9-rename-aoi`, `chore/handoff-after-9`, `chore/handoff-before-10`, `feature/10-ai-adapter`, `chore/handoff-after-10`, `feature/51-ai-voice-demo`, `feature/53-vieneu-tts`, `feature/55-vieneu-main-tts`, `chore/handoff-after-55`, `feature/11-role-permissions`, `feature/12-role-login`, `feature/13-admin-manage-users`, `chore/promote-via-pr` | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). Các nhánh handoff dùng tiền tố `chore/`, khác mô hình `feature/*` trong `rules/git.md`; chưa chốt có ghi vào quy tắc không. |
 
 - Local còn `stash@{0}` ("handoff mvp scope", tạo trên `feature/5-sprint0-setup`); nội dung có vẻ đã nằm trong `9f65e19`, chưa xóa.
@@ -27,6 +28,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Repo private gói free nên không bật được branch protection (API 403); hook local là lớp chặn duy nhất.
 
 ## 2. CI thực tế trên GitHub
+
+- PR #64 (#14), commit `427642b`: toàn bộ 14 check pass, gồm pre-commit, backend, Docker Compose, Zizmor và Playwright 4 shard. Lần trước `2385b96` thất bại ở Generate Frontend SDK vì chưa sinh client; bước tự push cũng không lấy được token. Đã sinh client và push `427642b`; pre-commit sau đó pass.
 
 - `main` (`bd4940c`): Test Backend, Test Docker Compose pass; Zizmor và pre-commit fail do `validate-control.yml` (đã sửa trên `develop`); Playwright fail.
 - `develop` (`151f4b1`, sau merge #47, kiểm tra 16/11 bằng `gh run list`): Zizmor, Test Backend, Test Docker Compose, Conflict detector, Playwright đều pass.
@@ -55,7 +58,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
 - Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
 - `README.md` ở root đã thay bằng bản AOI 10 dòng (PR #61, người dùng yêu cầu 30/11, không có issue). Ảnh chụp màn hình của template trong `img/` không còn được dùng, chưa xóa.
-- Phần AOI duy nhất là prototype Candidate (3.2). Chưa có console HR/Admin.
+- Ngoài phần quản trị tài khoản, đã có trang Job Positions (#14); các màn hình nghiệp vụ tuyển dụng khác chưa triển khai. Prototype Candidate xem mục 3.2.
+
+- Issue #14 (PR #64): trang `/job-positions` cho Admin và HR xem danh sách, tìm kiếm và lọc trạng thái; HR thêm, sửa, đổi trạng thái và xóa. Trang hiện gọi API qua Axios riêng; SDK sinh tự động đã được cập nhật nhưng trang chưa dùng SDK đó. Chưa kiểm thử giao diện trực tiếp hoặc có Playwright riêng cho #14.
 
 ### 3.2 Prototype Candidate
 
@@ -93,7 +98,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.1 Hiện trạng
 
-- Chưa có nghiệp vụ AOI ở backend; vẫn là code template `fastapi/full-stack-fastapi-template`, đã phân lớp (nhánh `feature/7-backend-layering`, giữ lại, không xóa) (issue #7, PR #43, CI pass hết, người dùng đã merge vào `develop` 16/11 ở `8ac846b`; issue đã đóng).
+- Backend xuất phát từ template `fastapi/full-stack-fastapi-template`, đã phân lớp (nhánh `feature/7-backend-layering`, giữ lại, không xóa) (issue #7, PR #43, CI pass hết, người dùng đã merge vào `develop` 16/11 ở `8ac846b`; issue đã đóng).
 - Stack: Python >=3.14, FastAPI, SQLModel (giữ, người dùng chốt 16/11), Psycopg, PostgreSQL, Alembic (`backend/app/alembic/`), uv.
 - Phân lớp (quy ước ở `backend/README.md`): `api/routes/` (router), `schemas/`, `models/`, `services/`, `repositories/`; DI nối trong `api/deps.py` (Session → Repository → Service). `models.py` và `crud.py` đã bỏ. Repository dùng `list_page` (không đặt tên `list` vì che kiểu `list[...]` trong class, `ty` báo lỗi). Service raise `HTTPException` trực tiếp.
 - Issue #8 (nhánh `feature/8-db-v02-models`, PR #45, người dùng merge vào `develop` 16/11 ở `b673907`; issue đã đóng): 10 bảng và 9 enum DB v0.2 là model SQLModel (`models/`, mixin audit ở `models/base.py`, enum ở `models/enums.py`); một migration `0001` thay 5 migration của template (DB local cũ phải tạo lại). Template Items đã gỡ cả backend và frontend (chuyển từ #9 sang #8, người dùng duyệt 16/11; đã sửa tiêu chí và comment trên issue).
@@ -139,6 +144,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Đã gỡ `/private`, email tài khoản mới (gửi mật khẩu dạng chữ thường) cùng template `new_account`. Admin tự báo mật khẩu cho người dùng.
   - `DELETE /users/{id}` giữ nguyên cho #30 (lỗi vẫn dạng template, tự xóa mình trả 403 thay vì 409 `CANNOT_MODIFY_SELF` của spec).
 
+- Issue #14 (PR #64, merge `1874ca9`): API `/job-positions` tạo, đọc, sửa, tìm/lọc và xóa mềm. Admin/HR được đọc, chỉ HR được ghi; chặn xóa khi còn candidate chưa xóa với `409 JOB_POSITION_IN_USE`. Model/migration đã có từ #8. Người dùng chốt `candidate_count` để sang #21.
+
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
@@ -182,21 +189,25 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - PR #59 (#12): 13/13 check pass trước khi merge.
 - Nhánh `feature/13-admin-manage-users` (30/11), chạy trong Docker như #11 (mạng `aoi13`, đã xóa): `pytest tests/` 202 passed, coverage 96%, `services/user.py`, `repositories/user.py`, `routes/users.py`, `core/errors.py` 100%; `ruff`, `mypy app tests`, `ty check app` sạch; `alembic check` không có thay đổi. Frontend: sinh lại client, `tsc`, `vite build` pass, `biome check` sạch trên file đã sửa (file khác chỉ báo CRLF). Playwright ở local với Chrome có sẵn (config tạm `channel: chrome`, không commit), vite dev, backend Docker: 43/43 pass khi chạy 1 worker; khi chạy 8 worker, test chập chờn cũ "Selected mode is preserved across sessions" lỗi 1 lần, chạy riêng 3 lần đều pass.
 
+- Issue #14: pytest backend 204 pass trên PostgreSQL tạm; sau sửa type, hai test mới pass lại. Ruff, mypy, ty, frontend build và Biome trên file frontend sửa pass. SDK được sinh lại và CI PR #64 pass; Playwright hiện có chưa bao phủ riêng luồng #14.
+
 ### 4.4 Chưa xác minh hoặc chưa làm
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
-- Đã có bảng DB v0.2 (#8) và lớp AI services (#10) và phân quyền Admin/HR (#11) nhưng chưa có API nghiệp vụ hay tác vụ nền.
-- #12, #13 chưa thử với image build ở local; CI trên PR và trên `develop` sau merge đã chạy Compose và Playwright (pass). Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` mới được thử trên app nhỏ trong test vì chưa có endpoint nghiệp vụ.
+- Đã có model DB v0.2 (#8), AI services (#10), phân quyền (#11) và API vị trí tuyển dụng (#14); chưa có các API nghiệp vụ tuyển dụng còn lại hay tác vụ nền.
+- #12, #13 chưa thử với image build ở local; CI trên PR và trên `develop` sau merge đã chạy Compose và Playwright (pass). Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` đã được sử dụng ở API vị trí tuyển dụng #14.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
 - #55: **vòng Live bằng mic thật với VieNeu chưa kiểm chứng.** Người dùng báo "thử và đã oke" (23/11), nhưng trong log chỉ một lượt không dùng câu mẫu (86.444 byte, khoảng 2,7 giây) và lớp chặn im lặng bỏ qua lượt đó. Không biết lúc đó có nói hay không; nếu có thì là lỗi của `may_contain_speech`. Nên thử lại trước khi làm #23, #25.
 - #55 chưa thử: cài lại môi trường VieNeu trên máy khác, Traefik khi backend ở hai mạng (chưa có image), `docker compose up` đầy đủ với image backend build, máy chủ có GPU khác; chưa đánh giá riêng cách đọc từ tiếng Anh.
 - STT tiếng Việt thật còn nghe sai thuật ngữ. Hỏi thêm chạy đủ 2 lần ở mọi câu gốc, kể cả khi trả lời "chưa biết".
 
+- Chưa test thủ công #14 vì database Docker local `app` vẫn là schema template: bảng `user`, `item`, migration `fe56fa70289e`; backend AOI báo 500 khi đăng nhập do không có bảng `users`. PostgreSQL kết nối thành công sau khi người dùng đồng bộ mật khẩu. Health check `SELECT 1` không xác minh schema. Đã đề xuất tạo database/volume AOI riêng, giữ dữ liệu cũ; chưa thực hiện.
+
 ### 4.5 Bước tiếp theo (Backend)
 
-- Code theo `AOI-api-spec-v0.1.md` và DB v0.2. M0 đã xong, đang làm M1 (mục 4.2).
+- Chuẩn bị database local riêng theo migration DB v0.2 sau khi thống nhất với người dùng, rồi test thủ công #14 (HR tạo/sửa/xóa, Admin chỉ đọc). Không xóa volume cũ. Code tiếp theo theo API spec và DB v0.2; M1 còn #30.
 - Lưu ý cho #30: viết lại `DELETE /users/{id}` theo spec (409 `CANNOT_MODIFY_SELF`, lỗi có `code`, 404 cho tài khoản đã vô hiệu hóa), thêm `POST /users/{id}/restore` (409 `EMAIL_TAKEN` nếu email đã bị tài khoản khác dùng); trang `/admin` cần bật `include_deleted` để thấy và khôi phục tài khoản.
 - Máy chủ thật chưa biết có GPU NVIDIA không (#55 để ngoài phạm vi). Không có GPU thì ứng viên chỉ thấy chữ, trừ khi đặt `AI_TTS_PROVIDER=gemini` (gói trả phí).
 - Sơ đồ còn ghi Gemini cho TTS, chưa sửa: `aoi-spec-v2/AOI-system-architecture-mvp-v2.drawio` (ô "Gemini"), `docs/AOI-system-architecture-mvp.drawio` (ô "Gemini API").
