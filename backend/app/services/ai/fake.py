@@ -70,6 +70,8 @@ class FakeAIService(AIService):
         self,
         turns: list[TurnText],
         criteria: list[EvaluationCriterion],
+        *,
+        job_description: str = "",
     ) -> EvaluationResult:
         return EvaluationResult(
             scores=[

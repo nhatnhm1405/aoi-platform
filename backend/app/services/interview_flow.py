@@ -68,6 +68,7 @@ class InterviewFlowService:
         session.updated_at = now
         session.updated_by = None
         self.repository.add(session)
+        self.repository.enqueue_evaluation(session.id, now)
 
     def _require_running(self, session: InterviewSession, now: datetime) -> None:
         if session.status == SessionStatus.completed:

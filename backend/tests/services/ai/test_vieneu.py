@@ -11,7 +11,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.config import settings
-from app.schemas.ai import TurnText
+from app.schemas.ai import EvaluationCriterion, EvaluationResult, TurnText
 from app.services.ai.base import AIInvalidResponseError, AIUnavailableError
 from app.services.ai.factory import build_ai_service
 from app.services.ai.fake import FAKE_TRANSCRIPT, FakeAIService
@@ -200,3 +200,28 @@ def test_fake_provider_ignores_the_tts_choice() -> None:
     )
     assert isinstance(service, FakeAIService)
     assert service.tts_provider == "fake"
+
+
+def test_evaluation_passes_job_description_to_base() -> None:
+    seen: list[str] = []
+
+    class Base(FakeAIService):
+        def evaluate(
+            self,
+            turns: list[TurnText],
+            criteria: list[EvaluationCriterion],
+            *,
+            job_description: str = "",
+        ) -> EvaluationResult:
+            seen.append(job_description)
+            return super().evaluate(turns, criteria, job_description=job_description)
+
+    service = VieNeuAIService(
+        Base(),
+        httpx.Client(base_url="http://vieneu:8000"),
+        voice="test",
+        timeout_seconds=8,
+        max_retries=0,
+    )
+    assert service.evaluate([], [], job_description="Backend role").feedback
+    assert seen == ["Backend role"]

@@ -143,6 +143,10 @@ class VieNeuAIService(AIService):
         return self._base.decide_follow_up(base_question, turns)
 
     def evaluate(
-        self, turns: list[TurnText], criteria: list[EvaluationCriterion]
+        self,
+        turns: list[TurnText],
+        criteria: list[EvaluationCriterion],
+        *,
+        job_description: str = "",
     ) -> EvaluationResult:
-        return self._base.evaluate(turns, criteria)
+        return self._base.evaluate(turns, criteria, job_description=job_description)

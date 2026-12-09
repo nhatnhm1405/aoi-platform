@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import InterviewSessionServiceDep, require_role
+from app.api.deps import EvaluationServiceDep, InterviewSessionServiceDep, require_role
 from app.models import (
     EvaluationStatus,
     HrDecision,
@@ -11,6 +11,7 @@ from app.models import (
     User,
     UserRole,
 )
+from app.schemas.evaluation import EvaluationRetryAccepted
 from app.schemas.interview_session import (
     CriteriaSuggestions,
     SessionCreate,
@@ -124,3 +125,15 @@ def suggest_session_criteria(
     _source: Annotated[Literal["questions"], Query(alias="source")] = "questions",
 ) -> CriteriaSuggestions:
     return service.suggest_criteria(session_id)
+
+
+@router.post(
+    "/{session_id}/evaluation/retry",
+    status_code=202,
+    response_model=EvaluationRetryAccepted,
+)
+def retry_evaluation(
+    session_id: uuid.UUID, service: EvaluationServiceDep, hr: HR
+) -> EvaluationRetryAccepted:
+    service.retry(session_id, hr.id)
+    return EvaluationRetryAccepted()

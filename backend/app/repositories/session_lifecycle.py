@@ -5,6 +5,7 @@ from sqlmodel import Session, col, update
 
 from app.core.config import settings
 from app.models import InterviewSession, SessionStatus
+from app.repositories.evaluation import prepare_evaluation
 
 
 def complete_overdue(
@@ -12,8 +13,8 @@ def complete_overdue(
 ) -> None:
     """Conditional UPDATE serializes with answers/start, including multiple sweepers.
 
-    Completion/evaluation dispatch is deliberately separate: issue #27 owns AI
-    evaluation. No processing evaluation is left behind without a worker.
+    Enqueue evaluation in the same transaction as completion. The caller commits
+    before any background worker reads the transcript.
     """
     ends_at = col(InterviewSession.started_at) + (
         col(InterviewSession.duration_minutes) * timedelta(minutes=1)
@@ -26,11 +27,20 @@ def complete_overdue(
     )
     if session_id is not None:
         query = query.where(col(InterviewSession.id) == session_id)
-    session.exec(
-        query.values(
-            status=SessionStatus.completed,
-            completed_at=ends_at,
-            updated_at=now,
-            updated_by=None,
-        ).execution_options(synchronize_session=False)
+    completed = (
+        session.connection()
+        .execute(
+            query.values(
+                status=SessionStatus.completed,
+                completed_at=ends_at,
+                updated_at=now,
+                updated_by=None,
+            )
+            .returning(col(InterviewSession.id))
+            .execution_options(synchronize_session=False)
+        )
+        .scalars()
+        .all()
     )
+    for completed_id in completed:
+        prepare_evaluation(session, completed_id, now)

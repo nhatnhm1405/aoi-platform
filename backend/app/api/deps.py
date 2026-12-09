@@ -3,7 +3,7 @@ from functools import lru_cache
 from typing import Annotated
 
 import jwt
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
@@ -17,6 +17,7 @@ from app.models import User, UserRole
 from app.repositories.candidate import CandidateRepository
 from app.repositories.candidate_access import CandidateAccessRepository
 from app.repositories.dashboard import DashboardRepository
+from app.repositories.evaluation import DISPATCH_KEY, EvaluationRepository
 from app.repositories.interview_flow import InterviewFlowRepository
 from app.repositories.interview_session import InterviewSessionRepository
 from app.repositories.job_position import JobPositionRepository
@@ -31,6 +32,7 @@ from app.services.candidate import CandidateService
 from app.services.candidate_access import CandidateAccessService
 from app.services.dashboard import DashboardService
 from app.services.dev_ai_demo import DevAIDemoService
+from app.services.evaluation import EvaluationService
 from app.services.health import HealthService
 from app.services.interview_flow import InterviewFlowService
 from app.services.interview_session import InterviewSessionService
@@ -45,8 +47,20 @@ reusable_oauth2 = OAuth2PasswordBearer(
 )
 
 
-def get_db() -> Generator[Session]:
+@lru_cache
+def get_ai_service() -> AIService:
+    """One AI client per process, chosen by `AI_PROVIDER`."""
+    return build_ai_service(settings)
+
+
+def get_db(
+    request: Request, ai: Annotated[AIService, Depends(get_ai_service)]
+) -> Generator[Session]:
     with Session(engine) as session:
+        jobs = getattr(request.state, "evaluation_jobs", {})
+        session.info[DISPATCH_KEY] = lambda session_id, generation: jobs.update(
+            {(session_id, generation): ai}
+        )
         yield session
 
 
@@ -85,12 +99,6 @@ def get_health_service(system_repo: SystemRepositoryDep) -> HealthService:
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
-
-
-@lru_cache
-def get_ai_service() -> AIService:
-    """One AI client per process, chosen by `AI_PROVIDER`."""
-    return build_ai_service(settings)
 
 
 AIServiceDep = Annotated[AIService, Depends(get_ai_service)]
@@ -204,3 +212,10 @@ def get_dashboard_service(session: SessionDep) -> DashboardService:
 
 
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+
+
+def get_evaluation_service(session: SessionDep) -> EvaluationService:
+    return EvaluationService(EvaluationRepository(session))
+
+
+EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]

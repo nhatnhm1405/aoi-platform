@@ -67,7 +67,11 @@ class AIService(ABC):
 
     @abstractmethod
     def evaluate(
-        self, turns: list[TurnText], criteria: list[EvaluationCriterion]
+        self,
+        turns: list[TurnText],
+        criteria: list[EvaluationCriterion],
+        *,
+        job_description: str = "",
     ) -> EvaluationResult:
         """Score the transcript 0-10 on every criterion, with feedback."""
 

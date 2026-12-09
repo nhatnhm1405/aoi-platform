@@ -314,7 +314,9 @@ def test_evaluate_maps_criteria_and_rounds_scores() -> None:
         TurnText(question_text="Q?", answer_text="A"),
         TurnText(question_text="More?", answer_text=None, is_follow_up=True),
     ]
-    result = service.evaluate(turns, criteria)
+    result = service.evaluate(
+        turns, criteria, job_description="Backend PostgreSQL role"
+    )
     scores = {s.criterion_id: s.score for s in result.scores}
     assert scores == {
         criteria[0].criterion_id: Decimal("7.46"),
@@ -322,6 +324,7 @@ def test_evaluate_maps_criteria_and_rounds_scores() -> None:
     }
     assert result.feedback == "Good"
     prompt = models.calls[0]["contents"]
+    assert "Backend PostgreSQL role" in prompt
     assert "1. Java (weight 60%): Core Java" in prompt
     assert "Answer: (no answer)" in prompt
 

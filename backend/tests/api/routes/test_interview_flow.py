@@ -281,7 +281,7 @@ def test_current_turn_is_stable_and_does_not_restart_clock(
     assert len(rows(db, session.id)) == 1
 
 
-def test_answers_advance_to_question_count_without_evaluation(
+def test_answers_advance_to_question_count_and_enqueue_evaluation(
     client: TestClient, db: Session
 ):
     session, token, questions = configured(db)
@@ -299,7 +299,7 @@ def test_answers_advance_to_question_count_without_evaluation(
         session.status == SessionStatus.completed and session.completed_at is not None
     )
     assert len(rows(db, session.id)) == 2
-    assert db.get(Evaluation, session.id) is None  # #27 owns evaluations.
+    assert db.get(Evaluation, session.id) is not None  # #27 enqueues on completion.
     response = client.get(f"{URL}/current-turn", headers={"X-Session-Token": token})
     assert response.json()["detail"]["code"] == "SESSION_ENDED"
 
