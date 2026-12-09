@@ -219,3 +219,34 @@ The pending answer is accepted through `ANSWER_GRACE_SECONDS` after that deadlin
 and the periodic sweep persist overdue completion. Completion is safe to repeat
 and uses `ends_at` as `completed_at` for timeouts. There is no schema migration.
 AI evaluation dispatch/results are owned by #27; #24 creates no evaluation rows.
+
+### Voice and text answers (#25)
+
+Under `/api/v1/candidate/turns/{turn_id}`, `GET /audio` synthesizes the stored
+question text on demand and returns binary audio. It requires the session token
+in `X-Session-Token`, including when fetching audio for playback; the frontend
+fetches a Blob rather than putting a token in the audio URL. TTS failures return
+`502 TTS_UNAVAILABLE`; the question text remains available.
+
+`POST /answer/text` accepts `{text}` with 1–5000 characters after trimming.
+`POST /answer/voice` accepts one multipart file named `audio`: WAV, WebM/Opus or
+Ogg/Opus, at most 10 MiB. The candidate UI converts recordings to 16 kHz mono
+WAV and caps recording at five minutes. The multipart parser rejects oversized
+files before they can spool to disk; audio is only used in memory, never stored.
+Bad uploads return `400 INVALID_FILE`. STT failures return `502 STT_UNAVAILABLE`;
+empty transcripts return `422 STT_EMPTY`. Both leave the turn unanswered so the
+candidate can use text. Only the transcript, answer mode and timestamps persist.
+
+Both transports serialize with the session lock through answer submission and
+next-turn creation. Voice validates the pending turn and grace deadline before
+STT, retaining the lock through transcription so a concurrent sweep or duplicate
+answer cannot invalidate the accepted submission. STT latency never opens a new
+turn after `ends_at`. This holds the candidate/session locks for the bounded STT
+call as well as the existing LLM call. Candidate responses, including validation
+and provider errors, use `Cache-Control: no-store`.
+
+The candidate flow offers text-only entry when a microphone cannot be used.
+During an interview, text remains available; sending disables additional
+submissions until the request finishes. Switching to text releases recordings
+and media tracks; changing turns or unmounting also releases playback Blob URLs. Re-recording,
+streaming, full reconnect UI and evaluation dispatch are outside this feature.

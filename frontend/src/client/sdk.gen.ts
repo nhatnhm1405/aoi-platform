@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidateGetCandidateSessionData, candidateGetCandidateSessionResponses, candidateGetCurrentTurnData, candidateGetCurrentTurnResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidateStartInterviewData, candidateStartInterviewResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, dashboardGetSummaryData, dashboardGetSummaryResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, questionsApproveQuestionData, questionsApproveQuestionErrors, questionsApproveQuestionResponses, questionsCreateQuestionData, questionsCreateQuestionErrors, questionsCreateQuestionResponses, questionsDeleteQuestionData, questionsDeleteQuestionErrors, questionsDeleteQuestionResponses, questionsGetQuestionData, questionsGetQuestionErrors, questionsGetQuestionResponses, questionsListQuestionsData, questionsListQuestionsErrors, questionsListQuestionsResponses, questionsSuggestQuestionsData, questionsSuggestQuestionsErrors, questionsSuggestQuestionsResponses, questionsUpdateQuestionData, questionsUpdateQuestionErrors, questionsUpdateQuestionResponses, sessionsCreateSessionData, sessionsCreateSessionErrors, sessionsCreateSessionResponses, sessionsGetSessionData, sessionsGetSessionErrors, sessionsGetSessionResponses, sessionsListSessionsData, sessionsListSessionsErrors, sessionsListSessionsResponses, sessionsOpenSessionData, sessionsOpenSessionErrors, sessionsOpenSessionResponses, sessionsReissueLinkData, sessionsReissueLinkErrors, sessionsReissueLinkResponses, sessionsSetSessionCriteriaData, sessionsSetSessionCriteriaErrors, sessionsSetSessionCriteriaResponses, sessionsSetSessionQuestionsData, sessionsSetSessionQuestionsErrors, sessionsSetSessionQuestionsResponses, sessionsSuggestSessionCriteriaData, sessionsSuggestSessionCriteriaErrors, sessionsSuggestSessionCriteriaResponses, sessionsUpdateSessionData, sessionsUpdateSessionErrors, sessionsUpdateSessionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidateAnswerTextData, candidateAnswerTextErrors, candidateAnswerTextResponses, candidateAnswerVoiceData, candidateAnswerVoiceErrors, candidateAnswerVoiceResponses, candidateGetCandidateSessionData, candidateGetCandidateSessionResponses, candidateGetCurrentTurnData, candidateGetCurrentTurnResponses, candidateGetQuestionAudioData, candidateGetQuestionAudioErrors, candidateGetQuestionAudioResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidateStartInterviewData, candidateStartInterviewResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, dashboardGetSummaryData, dashboardGetSummaryResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, questionsApproveQuestionData, questionsApproveQuestionErrors, questionsApproveQuestionResponses, questionsCreateQuestionData, questionsCreateQuestionErrors, questionsCreateQuestionResponses, questionsDeleteQuestionData, questionsDeleteQuestionErrors, questionsDeleteQuestionResponses, questionsGetQuestionData, questionsGetQuestionErrors, questionsGetQuestionResponses, questionsListQuestionsData, questionsListQuestionsErrors, questionsListQuestionsResponses, questionsSuggestQuestionsData, questionsSuggestQuestionsErrors, questionsSuggestQuestionsResponses, questionsUpdateQuestionData, questionsUpdateQuestionErrors, questionsUpdateQuestionResponses, sessionsCreateSessionData, sessionsCreateSessionErrors, sessionsCreateSessionResponses, sessionsGetSessionData, sessionsGetSessionErrors, sessionsGetSessionResponses, sessionsListSessionsData, sessionsListSessionsErrors, sessionsListSessionsResponses, sessionsOpenSessionData, sessionsOpenSessionErrors, sessionsOpenSessionResponses, sessionsReissueLinkData, sessionsReissueLinkErrors, sessionsReissueLinkResponses, sessionsSetSessionCriteriaData, sessionsSetSessionCriteriaErrors, sessionsSetSessionCriteriaResponses, sessionsSetSessionQuestionsData, sessionsSetSessionQuestionsErrors, sessionsSetSessionQuestionsResponses, sessionsSuggestSessionCriteriaData, sessionsSuggestSessionCriteriaErrors, sessionsSuggestSessionCriteriaResponses, sessionsUpdateSessionData, sessionsUpdateSessionErrors, sessionsUpdateSessionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -577,6 +577,51 @@ export class CandidateService {
             security: [{ name: 'X-Session-Token', type: 'apiKey' }],
             url: '/api/v1/candidate/session/current-turn',
             ...options
+        });
+    }
+    
+    /**
+     * Get Question Audio
+     */
+    public static getQuestionAudio<ThrowOnError extends boolean = true>(options: Options<candidateGetQuestionAudioData, ThrowOnError>) {
+        return (options.client ?? client).get<candidateGetQuestionAudioResponses, candidateGetQuestionAudioErrors, ThrowOnError>({
+            responseType: 'blob',
+            security: [{ name: 'X-Session-Token', type: 'apiKey' }],
+            url: '/api/v1/candidate/turns/{turn_id}/audio',
+            ...options
+        });
+    }
+    
+    /**
+     * Answer Text
+     */
+    public static answerText<ThrowOnError extends boolean = true>(options: Options<candidateAnswerTextData, ThrowOnError>) {
+        return (options.client ?? client).post<candidateAnswerTextResponses, candidateAnswerTextErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ name: 'X-Session-Token', type: 'apiKey' }],
+            url: '/api/v1/candidate/turns/{turn_id}/answer/text',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Answer Voice
+     */
+    public static answerVoice<ThrowOnError extends boolean = true>(options: Options<candidateAnswerVoiceData, ThrowOnError>) {
+        return (options.client ?? client).post<candidateAnswerVoiceResponses, candidateAnswerVoiceErrors, ThrowOnError>({
+            ...formDataBodySerializer,
+            responseType: 'json',
+            security: [{ name: 'X-Session-Token', type: 'apiKey' }],
+            url: '/api/v1/candidate/turns/{turn_id}/answer/voice',
+            ...options,
+            headers: {
+                'Content-Type': null,
+                ...options.headers
+            }
         });
     }
 }

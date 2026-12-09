@@ -1,13 +1,23 @@
-"""REST turn contract; answer transports are implemented in issue #25."""
+"""Candidate REST turn and answer contracts."""
 
 import uuid
 from datetime import datetime
 from typing import Literal
 
+from pydantic import Field, field_validator
 from sqlmodel import SQLModel
 
 from app.models import AnswerMode
 from app.schemas.candidate_access import CandidateProgress
+
+
+class TextAnswerRequest(SQLModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def strip_text(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
 
 
 class InterviewTurnPublic(SQLModel):
