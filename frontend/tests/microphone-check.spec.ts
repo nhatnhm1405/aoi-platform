@@ -7,6 +7,8 @@ const testOrigin = new URL(
 test.use({
   storageState: { cookies: [], origins: [] },
   permissions: ["microphone"],
+  // Full Chromium applies the test-origin override; headless shell does not.
+  channel: "chromium",
   launchOptions: {
     args: [
       "--use-fake-device-for-media-stream",
