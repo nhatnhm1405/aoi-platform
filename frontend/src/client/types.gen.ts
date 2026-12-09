@@ -511,6 +511,45 @@ export type HealthStatus = {
 export type HrDecision = 'pending' | 'pass' | 'fail';
 
 /**
+ * InterviewTurnPublic
+ */
+export type InterviewTurnPublic = {
+    /**
+     * Turn Id
+     */
+    turn_id: string;
+    /**
+     * Turn No
+     */
+    turn_no: number;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Question Text
+     */
+    question_text: string;
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    progress: CandidateProgress;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Remaining Seconds
+     */
+    remaining_seconds: number;
+    /**
+     * Server Time
+     */
+    server_time: string;
+};
+
+/**
  * JobPositionCreate
  */
 export type JobPositionCreate = {
@@ -2378,6 +2417,38 @@ export type candidateGetCandidateSessionResponses = {
 };
 
 export type candidateGetCandidateSessionResponse = candidateGetCandidateSessionResponses[keyof candidateGetCandidateSessionResponses];
+
+export type candidateStartInterviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session/start';
+};
+
+export type candidateStartInterviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewTurnPublic;
+};
+
+export type candidateStartInterviewResponse = candidateStartInterviewResponses[keyof candidateStartInterviewResponses];
+
+export type candidateGetCurrentTurnData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session/current-turn';
+};
+
+export type candidateGetCurrentTurnResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewTurnPublic;
+};
+
+export type candidateGetCurrentTurnResponse = candidateGetCurrentTurnResponses[keyof candidateGetCurrentTurnResponses];
 
 export type utilsTestEmailData = {
     body?: never;

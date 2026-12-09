@@ -15,6 +15,7 @@ from app.api.main import api_router
 from app.core.config import settings
 from app.core.db import engine
 from app.models import InterviewSession, SessionStatus, get_datetime_utc
+from app.repositories.session_lifecycle import complete_overdue
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 
@@ -22,6 +23,7 @@ FRONTEND_DIR = Path(__file__).parent / "frontend"
 def expire_sessions() -> None:
     now = get_datetime_utc()
     with Session(engine) as session:
+        complete_overdue(session, now)
         session.exec(
             update(InterviewSession)
             .where(

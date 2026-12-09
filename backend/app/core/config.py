@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     SESSION_SWEEP_INTERVAL_SECONDS: int = Field(default=60, gt=0)
     # Answers for the open turn are still accepted this long after ends_at.
     ANSWER_GRACE_SECONDS: int = Field(default=30, ge=0)
+    INTERVIEW_MAX_FOLLOW_UPS: int = Field(default=2, ge=0)
     FASTAPI_ENV: Literal["development"] | None = None
 
     PROJECT_NAME: str

@@ -281,9 +281,9 @@ def test_in_progress_past_grace_reads_as_completed(
     body = get(client, token).json()
     assert body["access_state"] == "completed"
     assert present(body) == {"access_state", "server_time", "progress"}
-    # Closing the session is left to the interview flow (#24).
+    # Interview flow #24 now persists completion during the late check.
     db.expire_all()
-    assert session.status == SessionStatus.in_progress
+    assert session.status == SessionStatus.completed
 
 
 def test_reissued_link_replaces_the_old_one(client: TestClient, db: Session) -> None:

@@ -64,6 +64,20 @@ class InterviewSessionService:
         if session is None:
             raise not_found("Interview session")
         if (
+            session.status == SessionStatus.in_progress
+            and session.started_at is not None
+            and get_datetime_utc()
+            > session.started_at
+            + timedelta(
+                minutes=session.duration_minutes, seconds=settings.ANSWER_GRACE_SECONDS
+            )
+        ):
+            self.repository.complete_due(get_datetime_utc(), session_id=session_id)
+            self.repository.commit()
+            session = self.repository.get(session_id, lock=write)
+            if session is None:
+                raise not_found("Interview session")
+        if (
             session.status == SessionStatus.open
             and session.available_until is not None
             and session.available_until <= get_datetime_utc()

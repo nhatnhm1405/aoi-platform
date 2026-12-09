@@ -194,3 +194,28 @@ Once you are done, regenerate the templates used by the application:
 ```console
 $ bun run email:export
 ```
+
+
+### Interview flow (#24)
+
+Candidate endpoints use `X-Session-Token`: `POST /api/v1/candidate/session/start`
+creates the first turn, and `GET /api/v1/candidate/session/current-turn` returns
+the pending turn without resetting the clock. Both return `Cache-Control: no-store`.
+Repeated Start returns `SESSION_ALREADY_STARTED`; unavailable sessions return
+`SESSION_NOT_AVAILABLE`. Start revalidates the questions and criterion weights
+under the same lock order as session configuration.
+
+`InterviewFlowService.record_answer(token, turn_id, text, mode)` is the internal
+entry point for the answer transports in #25. It stores the normalized transcript
+and the next turn atomically, rejects duplicate/stale turns, and serializes with
+Start and expiry checks. `INTERVIEW_MAX_FOLLOW_UPS` defaults to 2 (0 disables
+follow-ups). AI question failures skip follow-ups and use the next base question
+verbatim. No audio is stored. The turn's `audio_url` reserves the #25 TTS endpoint;
+that endpoint and the HTTP answer transports are not implemented by #24.
+
+The deadline is `started_at + duration_minutes`, independent of the entry window.
+The pending answer is accepted through `ANSWER_GRACE_SECONDS` after that deadline
+(default 30); no new turn is opened at or after the deadline. Candidate/HR reads
+and the periodic sweep persist overdue completion. Completion is safe to repeat
+and uses `ends_at` as `completed_at` for timeouts. There is no schema migration.
+AI evaluation dispatch/results are owned by #27; #24 creates no evaluation rows.

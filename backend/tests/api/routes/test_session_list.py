@@ -285,8 +285,9 @@ def test_expires_open_sessions_on_read(client: TestClient, db: Session) -> None:
     future = make_session(db, candidate, status=SessionStatus.open)
     future.available_until = now + timedelta(hours=1)
     running = make_session(db, candidate, status=SessionStatus.in_progress)
-    running.started_at = now - timedelta(hours=2)
-    running.available_until = now - timedelta(hours=1)
+    # A started session keeps its full duration beyond the entry window (#24).
+    running.started_at = now - timedelta(minutes=2)
+    running.available_until = now - timedelta(minutes=1)
     for row in (due, future, running):
         db.add(row)
     db.commit()

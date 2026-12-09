@@ -3,7 +3,6 @@ from datetime import timedelta
 
 from fastapi import status
 
-from app.core.config import settings
 from app.core.errors import AppError, ErrorCode
 from app.models import InterviewSession, SessionStatus, get_datetime_utc
 from app.repositories.candidate_access import CandidateAccessRepository
@@ -45,6 +44,9 @@ class CandidateAccessService:
     def get_session(self, token: str | None) -> CandidateSessionAccess:
         session = self._find(token)
         now = get_datetime_utc()
+        if session.status == SessionStatus.in_progress:
+            self.repository.complete_if_overdue(session.id, now)
+            session = self._find(token)
         if (
             session.status == SessionStatus.open
             and session.available_until is not None
@@ -106,12 +108,6 @@ class CandidateAccessService:
             # Starting an interview (#24) always sets started_at.
             return info
         ends_at = session.started_at + timedelta(minutes=session.duration_minutes)
-        if now > ends_at + timedelta(seconds=settings.ANSWER_GRACE_SECONDS):
-            # Closing the session and starting the evaluation belongs to the
-            # interview flow (#24); here the candidate only learns it is over.
-            base.access_state = AccessState.completed
-            base.progress = progress
-            return base
         info.started_at = session.started_at
         info.ends_at = ends_at
         info.remaining_seconds = max(0, int((ends_at - now).total_seconds()))
