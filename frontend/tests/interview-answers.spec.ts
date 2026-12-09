@@ -1,14 +1,7 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 
-import { createUser } from "./utils/api"
-import { randomEmail, randomPassword } from "./utils/random"
+import { createInterviewSession } from "./utils/candidate-session"
 
-const api = `${process.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1`
 const origin = new URL(
   process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5173",
 ).origin
@@ -377,63 +370,11 @@ test("Successful microphone check starts in voice mode and supports text while r
   })
 })
 
-async function realLink(request: APIRequestContext) {
-  const email = randomEmail(),
-    password = randomPassword()
-  await createUser({ email, password, role: "hr" })
-  const login = await request.post(`${api}/auth/login`, {
-    form: { username: email, password },
-  })
-  const headers = {
-    Authorization: `Bearer ${(await login.json()).access_token}`,
-  }
-  const position = await request.post(`${api}/job-positions/`, {
-    headers,
-    data: { title: `Voice ${crypto.randomUUID()}` },
-  })
-  const candidate = await request.post(`${api}/candidates/`, {
-    headers,
-    data: {
-      full_name: "Interview Candidate",
-      email: randomEmail(),
-      job_position_id: (await position.json()).id,
-    },
-  })
-  const question = await request.post(`${api}/questions/`, {
-    headers,
-    data: {
-      content: "Describe a successful project.",
-      skill: "Communication",
-      difficulty: "medium",
-    },
-  })
-  const session = await request.post(`${api}/sessions/`, {
-    headers,
-    data: {
-      candidate_id: (await candidate.json()).id,
-      question_count: 1,
-      duration_minutes: 10,
-    },
-  })
-  const url = `${api}/sessions/${(await session.json()).id}`
-  for (const [path, data] of [
-    ["questions", { question_ids: [(await question.json()).id] }],
-    ["criteria", { items: [{ name: "Communication", weight_percent: 100 }] }],
-  ] as const) {
-    expect(
-      (await request.put(`${url}/${path}`, { headers, data })).ok(),
-    ).toBeTruthy()
-  }
-  const opened = await request.post(`${url}/open`, { headers })
-  expect(opened.ok()).toBeTruthy()
-  return new URL((await opened.json()).join_url).pathname
-}
-
 test("Real backend with fake AI accepts voice and text through completion", async ({
   page,
   request,
 }) => {
-  await page.goto(await realLink(request))
+  await page.goto((await createInterviewSession(request)).path)
   await page.getByRole("button", { name: "Confirm", exact: true }).click()
   await page.getByRole("button", { name: "Continue using text" }).click()
   await expect(
@@ -470,4 +411,58 @@ test("Real backend with fake AI accepts voice and text through completion", asyn
   await expect(
     page.getByRole("heading", { name: "Interview completed" }),
   ).toBeVisible()
+})
+
+test("Orb follows audio, recording and submit states; follow-ups keep base progress", async ({
+  page,
+}) => {
+  await openMock(page, { audio: true })
+  await page.getByRole("button", { name: "Continue using text" }).click()
+  const player = page.getByLabel("Question audio")
+  await expect(player).toBeVisible()
+  await player.evaluate((element: HTMLAudioElement) => {
+    element.loop = true
+    return element.play()
+  })
+  const phase = page.getByTestId("interview-phase")
+  await expect(phase).toHaveAttribute("data-state", "speaking")
+  await player.evaluate((element: HTMLAudioElement) => element.pause())
+  await expect(phase).toHaveAttribute("data-state", "listening")
+  let complete: (() => void) | undefined
+  await page.route(
+    "**/api/v1/candidate/turns/turn-1/answer/text",
+    async (route) => {
+      await new Promise<void>((resolve) => {
+        complete = resolve
+      })
+      await route.fulfill({
+        json: {
+          answered_turn: {
+            turn_id: "turn-1",
+            answer_text: "My answer",
+            answer_mode: "text",
+          },
+          session_state: "in_progress",
+          next_turn: {
+            ...turn("follow-up", "What was your contribution?"),
+            turn_no: 2,
+            is_follow_up: true,
+          },
+        },
+      })
+    },
+  )
+  await page.getByLabel("Type your answer").fill("My answer")
+  await page.getByRole("button", { name: "Send answer", exact: true }).click()
+  await expect(phase).toHaveAttribute("data-state", "thinking")
+  complete?.()
+  await expect(
+    page.getByRole("heading", { name: "Follow-up question" }),
+  ).toBeVisible()
+  await expect(
+    page.getByText("What was your contribution?", { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("progressbar", { name: "Interview progress" }),
+  ).toHaveAttribute("aria-valuenow", "0")
 })

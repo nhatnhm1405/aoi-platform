@@ -1,9 +1,10 @@
 import { AxiosError } from "axios"
-import { CircleCheck } from "lucide-react"
+import { Mic, Square } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { CandidateService, type InterviewTurnPublic } from "@/client"
-import { StatusMessage, Title } from "@/components/Candidate/parts"
+import { CompletedScreen } from "@/components/Candidate/CompletedScreen"
+import { InterviewFrame } from "@/components/Candidate/InterviewFrame"
 import { Button } from "@/components/ui/button"
 import { useAnswerRecorder } from "@/hooks/useAnswerRecorder"
 
@@ -28,9 +29,9 @@ export function InterviewRoom({
   const finish = useCallback(() => setCompleted(true), [])
   if (completed)
     return (
-      <StatusMessage icon={CircleCheck} title="Interview completed">
-        Your interview has ended. Thank you for your time.
-      </StatusMessage>
+      <div className="flex flex-1 items-center justify-center px-4 pb-24 sm:px-6">
+        <CompletedScreen />
+      </div>
     )
   return (
     <AnswerTurn
@@ -68,6 +69,7 @@ function AnswerTurn({
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [audioStatus, setAudioStatus] = useState("Loading question audio…")
   const [autoPlay, setAutoPlay] = useState(true)
+  const [audioPlaying, setAudioPlaying] = useState(false)
   const [remaining, setRemaining] = useState(turn.remaining_seconds)
   const audio = useRef<HTMLAudioElement | null>(null)
   const pending = useRef(false)
@@ -263,43 +265,50 @@ function AnswerTurn({
     mic.state === "recording" ||
     mic.state === "requesting" ||
     mic.state === "converting"
+  const phase =
+    busy || mic.state === "converting"
+      ? "thinking"
+      : mic.state === "recording"
+        ? "recording"
+        : audioPlaying
+          ? "speaking"
+          : mic.state === "requesting" || terminal
+            ? "idle"
+            : "listening"
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>
-          Answered: {turn.progress.answered_base} /{" "}
-          {turn.progress.question_count}
-        </span>
-        <span role="timer" aria-label="Time remaining">
-          {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
-        </span>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <Title>
-          {turn.is_follow_up ? "Follow-up question" : "Interview question"}
-        </Title>
-        <p className="whitespace-pre-wrap break-words">{turn.question_text}</p>
-        <p role="status" className="text-sm text-muted-foreground">
-          {audioStatus}
-        </p>
-        {audioUrl && (
-          <audio
-            ref={audio}
-            controls
-            autoPlay={autoPlay}
-            src={audioUrl}
-            aria-label="Question audio"
-            className="w-full min-w-0"
-            onError={() =>
-              setAudioStatus(
-                "Question audio is unavailable. Read the question above.",
-              )
-            }
-          >
-            <track kind="captions" />
-          </audio>
-        )}
-      </div>
+    <InterviewFrame
+      turn={turn}
+      remaining={remaining}
+      phase={phase}
+      audio={
+        <>
+          <p role="status" className="text-sm text-muted-foreground">
+            {audioStatus}
+          </p>
+          {audioUrl && (
+            <audio
+              ref={audio}
+              controls
+              autoPlay={autoPlay}
+              src={audioUrl}
+              aria-label="Question audio"
+              className="w-full min-w-0"
+              onPlaying={() => setAudioPlaying(true)}
+              onPause={() => setAudioPlaying(false)}
+              onEnded={() => setAudioPlaying(false)}
+              onError={() => {
+                setAudioPlaying(false)
+                setAudioStatus(
+                  "Question audio is unavailable. Read the question above.",
+                )
+              }}
+            >
+              <track kind="captions" />
+            </audio>
+          )}
+        </>
+      }
+    >
       {remaining === 0 && (
         <p role="status" className="text-sm">
           Time is up. Send your current answer now.
@@ -309,17 +318,19 @@ function AnswerTurn({
         disabled={busy || terminal}
         className="flex min-w-0 flex-col gap-4"
       >
-        <legend className="mb-3 font-medium">Your answer</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="sr-only">Your answer</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
           <Button
-            variant={mode === "voice" ? "default" : "outline"}
+            variant="ghost"
+            className={`rounded-full ${mode === "voice" ? "bg-background shadow-sm" : "text-muted-foreground"}`}
             aria-pressed={mode === "voice"}
             onClick={() => changeMode("voice")}
           >
             Voice answer
           </Button>
           <Button
-            variant={mode === "text" ? "default" : "outline"}
+            variant="ghost"
+            className={`rounded-full ${mode === "text" ? "bg-background shadow-sm" : "text-muted-foreground"}`}
             aria-pressed={mode === "text"}
             onClick={() => {
               mic.clear()
@@ -338,7 +349,7 @@ function AnswerTurn({
               id="answer-text"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              rows={7}
+              rows={4}
               maxLength={5000}
               className="max-h-80 w-full min-w-0 resize-y rounded-md border bg-background p-3 text-sm focus-visible:outline-ring"
             />
@@ -365,12 +376,17 @@ function AnswerTurn({
               </p>
             )}
             {mic.state === "recording" ? (
-              <Button variant="outline" onClick={mic.stop}>
-                Stop recording
+              <Button
+                className="size-16 self-center rounded-full bg-foreground text-background hover:bg-foreground/90"
+                onClick={mic.stop}
+                aria-label="Stop recording"
+              >
+                <Square className="size-5 fill-current" />
               </Button>
             ) : (
               <Button
-                variant="outline"
+                className="size-16 self-center rounded-full"
+                aria-label="Record answer"
                 disabled={recording || !!mic.blob}
                 onClick={() => {
                   audio.current?.pause()
@@ -378,7 +394,7 @@ function AnswerTurn({
                   void mic.record()
                 }}
               >
-                Record answer
+                <Mic className="size-6" />
               </Button>
             )}
           </>
@@ -395,6 +411,6 @@ function AnswerTurn({
           {error}
         </p>
       )}
-    </>
+    </InterviewFrame>
   )
 }
