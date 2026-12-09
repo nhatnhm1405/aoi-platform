@@ -1,11 +1,14 @@
 # AOI — Handoff
 
-Cập nhật: 30/11/2026 (Asia/Saigon).
+Cập nhật: 09/12/2026 (Asia/Saigon).
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
 
-## 1. Trạng thái nhánh (kiểm tra 30/11)
+## 1. Trạng thái nhánh (kiểm tra 09/12)
 
+- #20 và #22 làm song song, mỗi issue một worktree (`../aoi-worktrees/issue-20`, `../aoi-worktrees/issue-22`), theo `rules/git.md`. #20 merge qua [PR #75](https://github.com/nhatnhm1405/aoi-platform/pull/75) tại `714b8b7` ngày 30/11 (commit tính năng `9381cb9`). #22 merge qua [PR #76](https://github.com/nhatnhm1405/aoi-platform/pull/76) tại `0af9ed0` ngày 09/12 (commit tính năng `243f0ba`). Cả hai issue đã đóng.
+- Sau khi #20 merge, PR #76 xung đột ở `frontend/src/client/index.ts` và `sdk.gen.ts`: hai bên cùng sửa một dòng export/import dài do generator viết. Người dùng tự giải theo cách của `rules/git.md`: merge `origin/develop`, sinh lại client từ OpenAPI của code đã gộp, commit `585604e`. Kiểm tra 09/12: merge commit không còn dấu conflict; `index.ts` có cả `CandidateService` lẫn `SessionListItem`, `sdk.gen.ts` có cả `listSessions` lẫn `getCandidateSession`; sinh lại SDK từ backend tại `585604e` không tạo diff.
+- Handoff sau #20, #22 gộp một lần trên `chore/handoff-after-20-22`, tạo từ `origin/develop` (`0af9ed0`), worktree `../aoi-worktrees/handoff-after-20-22`. Chưa commit, chưa push khi viết.
 - #17 đã merge qua [PR #72](https://github.com/nhatnhm1405/aoi-platform/pull/72) tại `6b77ba9`; #18 qua [PR #71](https://github.com/nhatnhm1405/aoi-platform/pull/71) tại `60e4b2f`, đều vào `develop` ngày 30/11. Hai issue đã đóng. Commit tính năng #17: `6db013c`; #18: `d7961dc`, sau tích hợp `develop` và sửa lỗi HTTP: `1ecc69c`.
 - #19 đã merge qua [PR #73](https://github.com/nhatnhm1405/aoi-platform/pull/73) vào `develop` tại `cbbefa1` ngày 30/11, issue đã đóng. Commit tính năng `3d6f8a9` (phiên Codex, worktree `C:/Users/nghmi/.codex/worktrees/8c87/aoi-platform`); sau review, `41ca30e` sửa lỗi frontend và thêm test (người dùng duyệt sửa, commit, push).
 - Handoff sau #17, #18, #19 gộp một lần trên `chore/handoff-after-19`, tạo từ `origin/develop` (`cbbefa1`), dựa trên bản nháp chưa commit ở `../aoi-worktrees/handoff-after-17-18` (người dùng chọn gộp 30/11). Bản nháp đó và nhánh `chore/handoff-after-17-18` không còn dùng; chưa xóa. Checkout chính khi kiểm tra còn ở `feature/17-ai-question-suggestions` tại `6db013c`, chưa chuyển sang `develop`. Giữ tất cả nhánh, không xóa.
@@ -14,7 +17,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. 3 commit 15/11 đi thẳng vào đây, trước khi có mô hình nhánh. |
 | `staging` | `bd4940c` | Tạo từ `main`, chưa promote gì. |
-| `develop` | `cbbefa1` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13), PR #64 (issue #14), PR #65 (handoff sau #14), PR #66 (issue #15), PR #67 (handoff sau #15) và PR #68 (issue #16) đã merge ngày 30/11. PR #69 (handoff sau #16), #70 (quy tắc làm song song), #72 (#17), #71 (#18) và #73 (#19) cũng đã merge ngày 30/11. Trước Sprint 0 các nhánh setup merge ở local. |
+| `develop` | `0af9ed0` | Default branch trên GitHub. Đã merge (trên GitHub) PR #6 (#5 Sprint 0), #29, #40, #42, #43 (#7 phân lớp), #44, #45 (#8 DB v0.2), #46 (#9 đổi tên AOI), #47 (handoff sau #9), #48 (handoff trước #10), #49 (#10 AI adapter, merge 22/11), #50 (handoff sau #10), #52 (#51 demo giọng nói, merge 23/11), #54 (#53 spike VieNeu-TTS, merge 23/11), #56 (#55 VieNeu-TTS là TTS chính, merge 23/11), #57 (handoff sau #55, merge 23/11), #58 (#11 phân quyền, merge 23/11), #59 (#12 đăng nhập theo vai trò, merge 30/11), #60 (#13 Admin quản lý tài khoản, merge 30/11), #61 (promote bằng PR và README ngắn, merge 30/11). PR #62 (handoff sau #13), PR #64 (issue #14), PR #65 (handoff sau #14), PR #66 (issue #15), PR #67 (handoff sau #15) và PR #68 (issue #16) đã merge ngày 30/11. PR #69 (handoff sau #16), #70 (quy tắc làm song song), #72 (#17), #71 (#18) và #73 (#19) cũng đã merge ngày 30/11. PR #74 (handoff sau #19) và #75 (#20) merge 30/11; PR #76 (#22) merge 09/12. Trước Sprint 0 các nhánh setup merge ở local. |
+| `feature/22-candidate-access` | `585604e` | Đã merge qua PR #76 (`0af9ed0`), issue #22 đã đóng. Worktree `../aoi-worktrees/issue-22` còn, sạch. Giữ nhánh. |
+| `feature/20-session-monitoring` | `9381cb9` | Đã merge qua PR #75 (`714b8b7`), issue #20 đã đóng. Worktree `../aoi-worktrees/issue-20` còn. Giữ nhánh. |
 | `feature/19-open-session-link` | `41ca30e` | Đã merge qua PR #73 (`cbbefa1`), issue #19 đã đóng. Bản local trong worktree Codex còn ở `3d6f8a9` (chậm 1 commit). Giữ nhánh. |
 | `feature/17-ai-question-suggestions` | `6db013c` | Đã merge qua PR #72 (`6b77ba9`), issue #17 đã đóng. Giữ nhánh. |
 | `feature/18-draft-sessions` | `1ecc69c` | Đã merge qua PR #71 (`60e4b2f`), issue #18 đã đóng. Giữ nhánh. |
@@ -38,6 +43,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ## 2. CI thực tế trên GitHub
 
+- [PR #76](https://github.com/nhatnhm1405/aoi-platform/pull/76) (#22): trên `243f0ba` 13/13 check pass; sau merge `develop` (`585604e`) **13/13 check pass**, gồm pre-commit, Test Backend, Test Docker Compose, Zizmor và bốn shard Playwright. Trên `develop` tại `0af9ed0` (kiểm tra 09/12): Zizmor, Test Backend pass; Test Docker Compose, Conflict detector, Playwright còn đang chạy.
+- [PR #75](https://github.com/nhatnhm1405/aoi-platform/pull/75) (#20): **13/13 check pass**. Trên `develop` tại `714b8b7`: Test Docker Compose, Conflict detector pass (các workflow khác chưa xem lại).
 - [PR #73](https://github.com/nhatnhm1405/aoi-platform/pull/73) (#19): trên `3d6f8a9` 13/13 check pass; trên commit cuối `41ca30e` **14/14 check pass**, gồm pre-commit, Test Backend, Test Docker Compose, Zizmor và bốn shard Playwright (có test UI mới). Sau merge lên `cbbefa1`: cả năm workflow (Conflict detector, Zizmor, Test Backend, Test Docker Compose, Playwright) đều pass.
 - [PR #72](https://github.com/nhatnhm1405/aoi-platform/pull/72) (#17), commit `6db013c`: **13/13 check pass**, gồm backend, Docker Compose, pre-commit, Zizmor và bốn shard Playwright. Sau merge, cả năm workflow trên `develop` tại `6b77ba9` đều pass.
 - [PR #71](https://github.com/nhatnhm1405/aoi-platform/pull/71) (#18), commit cuối `1ecc69c`: **14/14 check pass**. Commit đầu `d7961dc` lỗi hai test tiêu chí trên HTTP nội bộ vì `crypto.randomUUID()` chỉ có ở secure context; đã thay bằng React ID/counter và thêm test hồi quy. Conflict với #17 được giải bằng cách giữ mã lỗi hai phía, sinh lại SDK từ OpenAPI kết hợp. Sau merge lên `60e4b2f`, cả năm workflow (Backend, Docker Compose, Playwright, Zizmor, Conflict detector) đều hoàn tất thành công, đã xác minh lại khi chốt handoff. Kết quả local cuối: **385 test backend pass**, coverage module phiên **100%** (mục 4.3).
@@ -75,7 +82,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - Đổi tên AOI (issue #9, PR #46, merge 16/11): tiêu đề HTML "AOI - AI Online Interview Platform", tiêu đề trang `... - AOI`, footer `AOI - {năm}` (bỏ 3 link mạng xã hội của FastAPI), alt logo "AOI", bỏ link icon `/vite.svg` không tồn tại. Backend/email không sửa vì đã lấy tên từ `PROJECT_NAME`.
 - Còn lại sau #9, người dùng duyệt để ngoài phạm vi, **chưa tạo issue**: ảnh logo FastAPI (`public/assets/images/fastapi-*.svg`) và `favicon.png`; tên template trong `frontend/README.md`, `backend/README.md`, `development.md`, `deployment*.md`, `.vscode/launch.json`. `react-icons` không còn được import nhưng vẫn trong `package.json`.
 - `README.md` ở root đã thay bằng bản AOI 10 dòng (PR #61, người dùng yêu cầu 30/11, không có issue). Ảnh chụp màn hình của template trong `img/` không còn được dùng, chưa xóa.
-- Ngoài quản trị tài khoản, đã có Job Positions (#14), Candidates (#15), Question Bank (#16, sinh/duyệt AI ở #17) cấu hình phiên nháp (#18) và mở phiên/lấy link (#19). Danh sách phiên (#20), sửa/hủy phiên (#33) và phòng phỏng vấn thật chưa triển khai. Prototype Candidate xem mục 3.2.
+- Ngoài quản trị tài khoản, đã có Job Positions (#14), Candidates (#15), Question Bank (#16, sinh/duyệt AI ở #17) cấu hình phiên nháp (#18) và mở phiên/lấy link (#19). Danh sách phiên (#20) và màn hình Candidate vào bằng link (#22) đã có; sửa/hủy phiên (#33), kiểm tra thiết bị và phòng phỏng vấn thật (#24, #25) chưa triển khai. Prototype Candidate xem mục 3.2.
 
 - Issue #14 (PR #64): trang `/job-positions` cho Admin và HR xem danh sách, tìm kiếm và lọc trạng thái; HR thêm, sửa, đổi trạng thái và xóa. Trang hiện gọi API qua Axios riêng; SDK sinh tự động đã được cập nhật nhưng trang chưa dùng SDK đó. Chưa kiểm thử giao diện trực tiếp hoặc có Playwright riêng cho #14.
 
@@ -88,6 +95,10 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - #18 (PR #71, đã merge): từ chi tiết Candidate, HR tạo nháp và vào `/sessions/$sessionId` để sửa cấu hình, chọn/sắp xếp câu hỏi, chỉnh tiêu chí/trọng số; có link mở lại từ lịch sử phiên của Candidate. Admin chỉ đọc, UI chỉ sửa `draft`. Bộ chọn tải hết các trang câu `active` dùng chung/cùng vị trí, gồm câu AI đã duyệt. Gợi ý theo skill cần xác nhận trước khi thay tiêu chí đang chỉnh, không tự lưu; lưu phần khác không xóa chỉnh sửa tiêu chí chưa lưu. Dùng React `useId`/counter cho khóa phần tử để chạy trên HTTP nội bộ. SDK đã sinh lại sau tích hợp #17; mobile 390px với nội dung dài không tràn ngang. Nút mở phiên/lấy link thêm ở #19.
 
 - #19 (PR #73, đã merge): trang `/sessions/$sessionId` có nút Open session (phiên `draft`) và Reissue link (phiên `open`, hỏi xác nhận vì link cũ hết hiệu lực), chỉ HR thấy. Link hiện trong ô chỉ đọc, chọn khi focus; Copy link dùng clipboard, lỗi clipboard (HTTP nội bộ) thì báo tự copy. Lỗi `SESSION_NOT_READY` liệt kê từng điều kiện. Mọi lỗi mở/cấp lại đều tải lại chi tiết phiên (sửa ở `41ca30e`: bản đầu gọi `refetch()` trên body lỗi do trùng tên biến, gây `TypeError` và trang giữ trạng thái cũ). Link chỉ có trong state của trang, tải lại thì mất; HR cấp lại khi cần. SDK sinh lại.
+
+- #20 (PR #75, đã merge): trang `/sessions` và menu Sessions cho Admin/HR: ứng viên, vị trí, trạng thái, tiến độ `x/y`, bắt đầu, kết thúc, đánh giá, kết luận, link sang chi tiết phiên. Lọc trạng thái và vị trí, 50 dòng mỗi trang; dropdown vị trí tải hết các trang. Test ở file riêng `tests/session-list.spec.ts`.
+
+- #22 (PR #76, đã merge): route công khai `/join/$token` (`routes/join.$token.tsx`, `components/Candidate/parts.tsx`), gọi `GET /candidate/session` với header `X-Session-Token`. Mỗi trạng thái một màn hình: không hợp lệ, đã hủy, hết hạn, đã hoàn thành, chưa đến giờ, đang làm (còn bao lâu), sẵn sàng. Màn hình xác nhận chỉ hiện tên, email, vị trí; nút Confirm chỉ chuyển bước ở frontend, không gọi API (bước kiểm tra thiết bị thuộc #24). Không thử lại khi `INVALID_TOKEN`; trang đặt `referrer no-referrer`. `main.tsx`: callback `auth` chỉ trả JWT khi `scheme === "bearer"` (không gửi JWT của HR sang API Candidate), handler 401 toàn cục bỏ qua `INVALID_TOKEN` để không đăng xuất HR. Test `tests/join.spec.ts` (10 test). Prototype `/prototype/*` vẫn giữ.
 
 ### 3.2 Prototype Candidate
 
@@ -187,6 +198,14 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
   - Điểm nhỏ còn lại (ghi ở Risks của PR, chưa sửa): vòng quét ghi thẳng bằng `engine` trong `main.py`, không qua service/repository, và chạy ở mọi process; nhánh hết hạn khi cấp lại không ghi `updated_at`/`updated_by`. `GET /sessions` (#20) phải kiểm tra hạn khi đọc. Luồng Candidate dùng token thuộc #22; khi bắt đầu phiên (#24) phải kiểm tra lại điều kiện như lúc mở.
 - #18 phối hợp khóa với #15–#17: tạo phiên khóa Candidate rồi vị trí; chọn câu khóa vị trí trước, sau đó khóa Question theo ID ổn định và đọc lại dữ liệu. Test tích hợp xác minh AI draft bị chặn, duyệt active thì chọn được, câu đang dùng không xóa được. #19 và luồng bắt đầu phiên phải giữ quy ước khóa, kiểm tra lại câu hỏi; `question_count` không vượt số câu đã chọn và tổng trọng số = 100 là điều kiện mở phiên. Regenerate câu AI vẫn thuộc #32.
 
+- #20 (PR #75, đã merge, phiên khác): `GET /sessions/` cho Admin/HR, mới nhất trước, `skip`/`limit` (mặc định 50, tối đa 200), lọc `status`, `job_position_id`, `candidate_id`, `hr_decision`, `evaluation_status` (AND). Tiến độ = lượt gốc đã trả lời / `question_count`, kèm `answered_total`; đếm bằng một truy vấn gộp. Trước khi liệt kê, `InterviewSessionRepository.expire_due` chuyển các phiên `open` quá hạn sang `expired` (không đụng `in_progress`). Ẩn phiên đã xóa mềm; phiên của ứng viên đã xóa vẫn hiện. `_ends_at` dùng chung cho chi tiết và danh sách. Không đổi model/migration.
+- #22 (PR #76, đã merge): `GET /candidate/session` (router `api/routes/candidate.py`, service/repository/schema `candidate_access`), xác thực bằng header `X-Session-Token` (`APIKeyHeader`, `scheme_name=CandidateSessionToken`), trả `Cache-Control: no-store`.
+  - Tra SHA-256 của token trong `access_token_hash`. 401 `INVALID_TOKEN` khi thiếu token, dài hơn 128 ký tự, không khớp, phiên `draft`, phiên hoặc ứng viên đã xóa mềm.
+  - Trả `access_state`: `cancelled`, `expired`, `completed` (kèm tiến độ), `not_yet_open`, `ready`, `in_progress` (kèm `remaining_seconds`), cùng `server_time`; API trả đủ trường spec 4.1, màn hình chỉ dùng một phần.
+  - Phiên `open` quá `available_until` được chuyển `expired` bằng `UPDATE` có điều kiện trong repository riêng (người dùng chốt không sửa `_get` hay vòng quét của #19/#20 để tránh xung đột).
+  - `in_progress` quá `ends_at` + `ANSWER_GRACE_SECONDS` (config mới, mặc định 30) trả `completed` nhưng **không ghi DB**; đóng phiên thật thuộc #24.
+  - Không đổi model/migration. Thêm mã lỗi `INVALID_TOKEN` vào `core/errors.py`.
+
 ### 4.2 Task đang hướng tới
 
 - "Backend Project Initialization" đã đạt đủ 5 tiêu chí qua #7 và việc environment 15/11 (xem `project-context.md` mục 6 và mục 4.3 dưới đây).
@@ -194,6 +213,10 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 - M1 Auth and roles: #11 merge 23/11, #12 merge 30/11 (PR #59), #13 merge 30/11 (PR #60). Còn #30 khóa và khôi phục tài khoản, xong thì M1 hoàn tất.
 
 ### 4.3 Đã kiểm tra
+
+- #22 (`243f0ba`, phiên Claude): Docker uv image Python 3.14 + PostgreSQL 18 tạm (`aoi22`), `AI_PROVIDER=fake`. `pytest tests/` → **420 passed** (19 test mới trong `test_candidate_access.py`), coverage module mới 99%. `ruff`, `mypy app tests`, `ty check app` sạch; `alembic check` không có thay đổi. Frontend: `bun install` (cache ở ổ D), `bun run build` pass, Biome sạch trên file viết tay; Playwright bằng Chrome có sẵn, production preview, API riêng: **74/74 pass**. Bỏ thử guard đăng xuất ở `main.tsx` thì test fail. `tsc --noEmit` trên tsconfig đầy đủ vẫn báo lỗi `.at()` có sẵn ở `tests/sessions.spec.ts:257` (có từ trước trên `develop`). Sau khi giải conflict (`585604e`) không chạy lại test ở local; CI PR 13/13 pass.
+- #22 demo Live với VieNeu (09/12, chỉ prototype `/prototype/interview`): TTS khoảng 0,8 giây, STT khoảng 1,8 giây, hỏi thêm khoảng 0,7 giây, tới câu hỏi tiếp khoảng 3,5 giây. Lần gọi STT đầu lỗi `ConnectError` một lần, các lượt sau bình thường.
+- #20 (theo mô tả PR #75, phiên này không chạy lại): backend **416 passed** (15 test mới), coverage router/repository 100%; Playwright toàn bộ **67/67 pass**.
 
 - #19 commit cuối `41ca30e` (30/11, phiên Claude): image uv Python 3.14 + PostgreSQL 18 tạm trên mạng `aoi19fix`, không publish cổng, `AI_PROVIDER=fake`, venv `aoi10-venv` theo `uv.lock`. `pytest tests/ -q` → **401 passed**; `test_session_links.py` → **16 passed** (8 test mới: hết hạn khi đọc/ghi/cấp lại mà không chạy vòng quét trước, Admin cấp lại bị 403, ba tình huống khóa đồng thời ở mục 4.1). `ruff check`, `ruff format --check`, `mypy app tests`, `ty check app` sạch. Không chạy `alembic check` (không đổi model). Frontend **không kiểm được ở local**: `node_modules` ở checkout chính thiếu nhiều gói (Biome, TanStack, axios, `@types/node`), không cài thêm; tsc/Biome/Playwright chỉ được xác nhận qua CI PR #73 (mục 2), gồm test UI mới cho trang cũ sau xung đột mở phiên.
 - #19 commit đầu `3d6f8a9` (phiên Codex, theo mô tả PR ban đầu, phiên này không chạy lại): 387 test backend pass trước khi thêm sáu test cuối, nhóm link phiên 8/8; production build, Playwright setup và hai test #19 pass; Ruff, mypy, ty, Biome, `alembic check` pass.
@@ -252,7 +275,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - uv chưa có trên máy; chưa cài dependency Python.
 - Phạm vi MVP đã chốt trong repo tài liệu (xem mục 4.6): DB v0.2, kiến trúc v2 (REST, không WebSocket, Gemini cho STT/LLM, VieNeu-TTS cho TTS từ #55, BackgroundTasks, không lưu audio), MoSCoW cho UC, API spec v0.1. Các điểm cũ (Vbee, ViStreamASR, candidate xem báo cáo AI) không còn áp dụng.
-- Đã có model DB v0.2 (#8), AI services (#10), phân quyền (#11), vị trí (#14), hồ sơ (#15), ngân hàng câu hỏi (#16), đề xuất/duyệt AI (#17), cấu hình phiên (#18) và mở phiên/link/hết hạn (#19). Chưa có danh sách phiên (#20), sửa/hủy phiên (#33), luồng Candidate thật (#22, #24, #25) và đánh giá nền. #17–#19 chưa thử image build/Compose đầy đủ ở local; các check này trên CI PR đã pass. Vòng quét hết hạn #19 chưa chạy thật trong app (test gọi trực tiếp `expire_sessions`).
+- Đã có model DB v0.2 (#8), AI services (#10), phân quyền (#11), vị trí (#14), hồ sơ (#15), ngân hàng câu hỏi (#16), đề xuất/duyệt AI (#17), cấu hình phiên (#18) và mở phiên/link/hết hạn (#19). Đã có danh sách phiên (#20) và Candidate vào phiên bằng token (#22). Chưa có sửa/hủy phiên (#33), bắt đầu phiên/kiểm tra thiết bị và phỏng vấn thật (#24, #25) và đánh giá nền. #17–#19 chưa thử image build/Compose đầy đủ ở local; các check này trên CI PR đã pass. Vòng quét hết hạn #19 chưa chạy thật trong app (test gọi trực tiếp `expire_sessions`).
 - #12, #13 chưa thử với image build ở local; CI trên PR và trên `develop` sau merge đã chạy Compose và Playwright (pass). Trang `/admin` chưa có ô lọc, tìm kiếm hay phân trang theo API (bảng lấy tối đa 200 tài khoản); API đã hỗ trợ. `require_role(hr)` đã được sử dụng ở API vị trí tuyển dụng #14.
 - Chưa đo: TTS thành công với giới hạn mới (hết hạn mức 429), thời gian chấm điểm và đề xuất câu hỏi với giới hạn hiện tại, giọng Việt thật dài 1–2 phút.
 - Gói miễn phí TTS Gemini: 3 lần/phút, 10 lần/ngày mỗi model, không đủ cho một buổi phỏng vấn. Một lần TTS lỗi 429 tốn 2 yêu cầu (1 lần gọi và 1 lần thử lại).
@@ -264,7 +287,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 ### 4.5 Bước tiếp theo (Backend)
 
-- #17, #18, #19 đã hoàn tất qua PR #72, #71, #73, đã merge vào `develop`, ba issue đã đóng và check PR đều pass. Chưa chốt issue mới. Ứng viên tiếp theo: #20 danh sách phiên (cần kiểm tra hạn khi đọc như #19), #22 Candidate vào phiên bằng token (tra `access_token_hash`), #33 sửa/hủy phiên. Giữ quy ước khóa ở mục 4.1; regenerate AI thuộc #32. Không tự bắt đầu tính năng, merge hoặc xóa nhánh.
+- #20, #22 đã hoàn tất qua PR #75, #76, đã merge, hai issue đã đóng. Chưa chốt issue mới. Ứng viên tiếp theo: #24 bắt đầu phiên (kiểm tra lại điều kiện như lúc mở, đóng phiên `in_progress` quá `ends_at` + ân hạn mà #22 hiện chỉ báo `completed`), #33 sửa/hủy phiên.
+- Logic hết hạn phiên `open` hiện ở ba chỗ: `_get` của service (#19), `expire_due` (#20), `expire_if_overdue` của `candidate_access` (#22), cộng vòng quét trong `main.py`. Nên gộp vào một repository/service ở issue sau (chưa tạo issue). Giữ quy ước khóa ở mục 4.1; regenerate AI thuộc #32. Không tự bắt đầu tính năng, merge hoặc xóa nhánh.
 - Có thể gộp vào issue sau (chưa tạo issue): chuyển vòng quét hết hạn sang service/repository; ghi `updated_at` khi cấp lại gặp hết hạn; tách thông báo "chưa có tiêu chí" khỏi "tổng khác 100".
 
 - Chuẩn bị database local riêng theo migration DB v0.2 sau khi thống nhất với người dùng, rồi test thủ công #14 (HR tạo/sửa/xóa, Admin chỉ đọc). Không xóa volume cũ. Code tiếp theo theo API spec và DB v0.2; M1 còn #30.
@@ -294,6 +318,8 @@ Từ 16/11 bộ tài liệu MVP nằm trong `docs/aoi-spec-v2/` của repo tài 
 - 16/11: đã xóa bản copy `aoi-platform/docs/` (vào Thùng rác, không có file nào chỉ có ở đó); `project-context.md` mục 1, 4, 5 và `AGENTS.md` đã trỏ sang `aoi-spec-v2/` (trong nhánh `feature/7-backend-layering`).
 
 ## 5. Môi trường máy hiện tại
+
+- Kết thúc #22 (09/12, phiên Claude): đã xóa môi trường test `aoi22` và demo VieNeu (`aoi-demo-api`, `aoi-demo-db` cùng volume, `aoi-vieneu-vieneu-1`, mạng `aoi-vieneu_vieneu`, volume `aoi-demo-venv`). Volume `aoi10-venv` bị hỏng (alembic báo "required file not found"), chưa xóa; khi cần venv thì tạo volume mới hoặc dùng `UV_PROJECT_ENVIRONMENT=/tmp/venv`. Giữ `aoi10-uvcache`, `aoi-platform_app-db-data`. Docker Desktop đang bật. Không gọi AI thật ngoài demo Live, không sửa `.env`.
 
 - Kết thúc #19 (30/11, phiên Claude): đã xóa container `aoi19fix-db`, mạng `aoi19fix` và volume tạm (`docker rm -v`); lỡ tải `alpine:latest` khi kiểm tra venv, đã xóa. Giữ `aoi10-venv`/`aoi10-uvcache`. Không cài dependency lên host, không gọi AI thật, không sửa `.env`. Worktree Codex của #19 (`C:/Users/nghmi/.codex/worktrees/8c87/aoi-platform`, ổ C) còn đó, có các file client sinh tự động bị sửa chưa commit (có vẻ do CRLF); chưa dọn.
 
