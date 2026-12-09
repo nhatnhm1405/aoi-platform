@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { AxiosError } from "axios"
 import {
@@ -11,9 +11,10 @@ import {
   PlayCircle,
   WifiOff,
 } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 
 import { CandidateService, type CandidateSessionAccess } from "@/client"
+import { MicrophoneCheck } from "@/components/Candidate/MicrophoneCheck"
 import {
   CandidateLayout,
   InfoList,
@@ -52,6 +53,19 @@ function formatTime(value: string | null | undefined) {
 
 function Join() {
   const { token } = Route.useParams()
+  const queryClient = useQueryClient()
+  const checkConnection = useCallback(
+    async (signal: AbortSignal) => {
+      const { data } = await CandidateService.getCandidateSession({
+        headers: { "X-Session-Token": token },
+        signal,
+      })
+      if (signal.aborted) return false
+      queryClient.setQueryData(["candidate-session", token], data)
+      return data.access_state === "ready"
+    },
+    [queryClient, token],
+  )
   const query = useQuery({
     queryKey: ["candidate-session", token],
     queryFn: async () =>
@@ -98,7 +112,12 @@ function Join() {
           </StatusMessage>
         )
       ) : (
-        <AccessScreen access={query.data} onRefresh={() => query.refetch()} />
+        <AccessScreen
+          key={token}
+          access={query.data}
+          onRefresh={() => query.refetch()}
+          checkConnection={checkConnection}
+        />
       )}
     </CandidateLayout>
   )
@@ -107,13 +126,15 @@ function Join() {
 function AccessScreen({
   access,
   onRefresh,
+  checkConnection,
 }: {
   access: CandidateSessionAccess
   onRefresh: () => void
+  checkConnection: (signal: AbortSignal) => Promise<boolean>
 }) {
   switch (access.access_state) {
     case "ready":
-      return <Confirmation access={access} />
+      return <Confirmation access={access} checkConnection={checkConnection} />
     case "not_yet_open": {
       const until = formatTime(access.available_until)
       return (
@@ -160,15 +181,17 @@ function AccessScreen({
   }
 }
 
-function Confirmation({ access }: { access: CandidateSessionAccess }) {
+function Confirmation({
+  access,
+  checkConnection,
+}: {
+  access: CandidateSessionAccess
+  checkConnection: (signal: AbortSignal) => Promise<boolean>
+}) {
   const [confirmed, setConfirmed] = useState(false)
 
   if (confirmed) {
-    return (
-      <StatusMessage icon={CircleCheck} title="Details confirmed">
-        The microphone check comes next.
-      </StatusMessage>
-    )
+    return <MicrophoneCheck checkConnection={checkConnection} />
   }
   return (
     <>

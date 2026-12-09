@@ -127,7 +127,7 @@ test("Candidate opens the link and confirms their details", async ({
 
   await page.getByRole("button", { name: "Confirm" }).click()
   await expect(
-    page.getByRole("heading", { name: "Details confirmed" }),
+    page.getByRole("heading", { name: "Microphone check" }),
   ).toBeVisible()
 })
 
