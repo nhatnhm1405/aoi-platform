@@ -10,6 +10,26 @@ export type ClientOptions = {
 export type AccessState = 'not_yet_open' | 'ready' | 'in_progress' | 'completed' | 'expired' | 'cancelled';
 
 /**
+ * AnswerMode
+ */
+export type AnswerMode = 'voice' | 'text';
+
+/**
+ * AnsweredTurn
+ */
+export type AnsweredTurn = {
+    /**
+     * Turn Id
+     */
+    turn_id: string;
+    /**
+     * Answer Text
+     */
+    answer_text: string;
+    answer_mode: AnswerMode;
+};
+
+/**
  * Body_auth-login
  */
 export type Body_auth_login = {
@@ -563,6 +583,18 @@ export type HealthStatus = {
  * HrDecision
  */
 export type HrDecision = 'pending' | 'pass' | 'fail';
+
+/**
+ * InterviewAnswerResult
+ */
+export type InterviewAnswerResult = {
+    answered_turn: AnsweredTurn;
+    /**
+     * Session State
+     */
+    session_state: 'in_progress' | 'completed';
+    next_turn: InterviewTurnPublic | null;
+};
 
 /**
  * InterviewTurnPublic
@@ -1288,6 +1320,16 @@ export type StepTiming = {
      * Error
      */
     error?: string | null;
+};
+
+/**
+ * TextAnswerRequest
+ */
+export type TextAnswerRequest = {
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -2601,6 +2643,98 @@ export type candidateGetCurrentTurnResponses = {
 };
 
 export type candidateGetCurrentTurnResponse = candidateGetCurrentTurnResponses[keyof candidateGetCurrentTurnResponses];
+
+export type candidateGetQuestionAudioData = {
+    body?: never;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/audio';
+};
+
+export type candidateGetQuestionAudioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateGetQuestionAudioError = candidateGetQuestionAudioErrors[keyof candidateGetQuestionAudioErrors];
+
+export type candidateGetQuestionAudioResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type candidateGetQuestionAudioResponse = candidateGetQuestionAudioResponses[keyof candidateGetQuestionAudioResponses];
+
+export type candidateAnswerTextData = {
+    body: TextAnswerRequest;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/text';
+};
+
+export type candidateAnswerTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerTextError = candidateAnswerTextErrors[keyof candidateAnswerTextErrors];
+
+export type candidateAnswerTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerTextResponse = candidateAnswerTextResponses[keyof candidateAnswerTextResponses];
+
+export type candidateAnswerVoiceData = {
+    body: {
+        audio: Blob | File;
+    };
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/voice';
+};
+
+export type candidateAnswerVoiceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerVoiceError = candidateAnswerVoiceErrors[keyof candidateAnswerVoiceErrors];
+
+export type candidateAnswerVoiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerVoiceResponse = candidateAnswerVoiceResponses[keyof candidateAnswerVoiceResponses];
 
 export type utilsTestEmailData = {
     body?: never;

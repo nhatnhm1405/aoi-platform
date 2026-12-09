@@ -11,9 +11,17 @@ import {
   PlayCircle,
   WifiOff,
 } from "lucide-react"
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
-import { CandidateService, type CandidateSessionAccess } from "@/client"
+import {
+  CandidateService,
+  type CandidateSessionAccess,
+  type InterviewTurnPublic,
+} from "@/client"
+import {
+  candidateError,
+  InterviewRoom,
+} from "@/components/Candidate/InterviewRoom"
 import { MicrophoneCheck } from "@/components/Candidate/MicrophoneCheck"
 import {
   CandidateLayout,
@@ -114,6 +122,7 @@ function Join() {
       ) : (
         <AccessScreen
           key={token}
+          token={token}
           access={query.data}
           onRefresh={() => query.refetch()}
           checkConnection={checkConnection}
@@ -124,17 +133,25 @@ function Join() {
 }
 
 function AccessScreen({
+  token,
   access,
   onRefresh,
   checkConnection,
 }: {
+  token: string
   access: CandidateSessionAccess
   onRefresh: () => void
   checkConnection: (signal: AbortSignal) => Promise<boolean>
 }) {
   switch (access.access_state) {
     case "ready":
-      return <Confirmation access={access} checkConnection={checkConnection} />
+      return (
+        <Confirmation
+          token={token}
+          access={access}
+          checkConnection={checkConnection}
+        />
+      )
     case "not_yet_open": {
       const until = formatTime(access.available_until)
       return (
@@ -182,16 +199,73 @@ function AccessScreen({
 }
 
 function Confirmation({
+  token,
   access,
   checkConnection,
 }: {
+  token: string
   access: CandidateSessionAccess
   checkConnection: (signal: AbortSignal) => Promise<boolean>
 }) {
   const [confirmed, setConfirmed] = useState(false)
+  const [turn, setTurn] = useState<InterviewTurnPublic | null>(null)
+  const [mode, setMode] = useState<"voice" | "text">("voice")
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const startPending = useRef(false)
 
+  const startInterview = async (answerMode: "voice" | "text") => {
+    if (startPending.current) return
+    startPending.current = true
+    setStarting(true)
+    setError(null)
+    setMode(answerMode)
+    try {
+      const { data } = await CandidateService.startInterview({
+        headers: { "X-Session-Token": token },
+      })
+      setTurn(data)
+    } catch (cause) {
+      if (candidateError(cause) === "SESSION_ALREADY_STARTED") {
+        try {
+          const { data } = await CandidateService.getCurrentTurn({
+            headers: { "X-Session-Token": token },
+          })
+          setTurn(data)
+        } catch {
+          setError(
+            "Cannot load the current question. Check the interview link again.",
+          )
+        }
+      } else
+        setError(
+          candidateError(cause) === "SESSION_NOT_READY"
+            ? "The interview configuration is not ready. Contact HR."
+            : "Cannot start the interview. Check your connection or contact HR.",
+        )
+    } finally {
+      startPending.current = false
+      setStarting(false)
+    }
+  }
+
+  if (turn)
+    return <InterviewRoom token={token} initialTurn={turn} initialMode={mode} />
   if (confirmed) {
-    return <MicrophoneCheck checkConnection={checkConnection} />
+    return (
+      <>
+        <MicrophoneCheck
+          checkConnection={checkConnection}
+          onStart={(mode) => void startInterview(mode)}
+          starting={starting}
+        />
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </>
+    )
   }
   return (
     <>

@@ -15,10 +15,12 @@ const permissionLabels = {
 export function MicrophoneCheck({
   checkConnection,
   onStart,
+  starting = false,
 }: {
   checkConnection: (signal: AbortSignal) => Promise<boolean>
   // Starting a session belongs to the interview flow, not to the device check.
-  onStart?: () => void
+  onStart?: (mode: "voice" | "text") => void
+  starting?: boolean
 }) {
   const mic = useMicrophoneCheck()
   const [connection, setConnection] = useState<"checking" | "ready" | "error">(
@@ -179,16 +181,25 @@ export function MicrophoneCheck({
       </section>
       <Button
         size="lg"
-        disabled={!ready}
+        disabled={!ready || starting}
         onClick={async () => {
           if (!ready) return
           if ((await verifyConnection()) && microphoneReady.current) {
             setChecked(true)
-            onStart?.()
+            onStart?.("voice")
           }
         }}
       >
-        Start interview
+        {starting ? "Starting interview…" : "Start interview"}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={connection !== "ready" || starting || busy}
+        onClick={async () => {
+          if (await verifyConnection()) onStart?.("text")
+        }}
+      >
+        Continue using text
       </Button>
       {checked && mic.state === "recorded" && (
         <p role="status" className="text-sm">

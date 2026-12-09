@@ -88,7 +88,7 @@ async function trackResources(page: Page) {
   })
 }
 
-test("Requires a sample, plays it locally, and rechecks the API before reporting readiness", async ({
+test("Requires a sample, plays it locally, and rechecks the API before starting", async ({
   page,
 }) => {
   await trackResources(page)
@@ -124,16 +124,28 @@ test("Requires a sample, plays it locally, and rechecks the API before reporting
   })
   await expect.poll(() => page.evaluate("window.micResources.stopped")).toBe(1)
   const before = requests.length
+  await page.route("**/api/v1/candidate/session/start", (route) =>
+    route.fulfill({
+      status: 409,
+      json: { detail: { code: "SESSION_NOT_READY" } },
+    }),
+  )
   await start.click()
   await expect(
     page.getByText("Microphone and connection checks passed."),
   ).toBeVisible()
+  await expect(page.getByRole("alert")).toContainText(
+    "configuration is not ready",
+  )
   expect(requests.length).toBeGreaterThan(before)
   expect(
     requests.every(
       (request) =>
-        request.method === "GET" &&
-        new URL(request.url).pathname === "/api/v1/candidate/session" &&
+        ((request.method === "GET" &&
+          new URL(request.url).pathname === "/api/v1/candidate/session") ||
+          (request.method === "POST" &&
+            new URL(request.url).pathname ===
+              "/api/v1/candidate/session/start")) &&
         request.token === "microphone-test-token" &&
         !request.authorization &&
         !new URL(request.url).search,

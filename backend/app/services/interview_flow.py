@@ -17,7 +17,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.repositories.interview_flow import InterviewFlowRepository
-from app.schemas.ai import TurnText
+from app.schemas.ai import SpeechAudio, TurnText
 from app.schemas.candidate_access import CandidateProgress
 from app.schemas.interview_flow import (
     AnsweredTurn,
@@ -212,6 +212,55 @@ class InterviewFlowService:
             raise ValueError("An answer must contain text")
         if mode == AnswerMode.text and len(text) > 5000:
             raise ValueError("A text answer must contain at most 5000 characters")
+        session, turns, turn, now = self._answer_context(token, turn_id)
+        return self._store_answer(session, turns, turn, text, mode, now)
+
+    def question_audio(self, token: str | None, turn_id: uuid.UUID) -> SpeechAudio:
+        session = self._locked_session(token)
+        turn = next(
+            (t for t in self.repository.turns(session.id) if t.id == turn_id), None
+        )
+        if turn is None:
+            raise not_found("Interview turn")
+        text = turn.question_text
+        self.repository.commit()  # Do not keep DB locks while synthesizing speech.
+        try:
+            audio = self.ai.synthesize_speech(text)
+            if not audio.data:
+                raise AIError("Empty speech")
+            return audio
+        except AIError:
+            raise AppError(
+                502,
+                ErrorCode.TTS_UNAVAILABLE,
+                "Speech is unavailable; read the question instead",
+            )
+
+    def record_voice(
+        self, token: str | None, turn_id: uuid.UUID, audio: bytes, mime_type: str
+    ) -> InterviewAnswerResult:
+        # Validate before STT. Keep the same session lock through STT and commit:
+        # concurrent answers and the expiry sweep cannot discard an accepted turn.
+        session, turns, turn, accepted_at = self._answer_context(token, turn_id)
+        try:
+            text = self.ai.transcribe(audio, mime_type).strip()
+        except AIError:
+            raise AppError(
+                502,
+                ErrorCode.STT_UNAVAILABLE,
+                "Transcription failed; answer using text",
+            )
+        if not text:
+            raise AppError(
+                422, ErrorCode.STT_EMPTY, "No speech recognized; answer using text"
+            )
+        return self._store_answer(
+            session, turns, turn, text, AnswerMode.voice, accepted_at
+        )
+
+    def _answer_context(
+        self, token: str | None, turn_id: uuid.UUID
+    ) -> tuple[InterviewSession, list[InterviewTurn], InterviewTurn, datetime]:
         session = self._locked_session(token)
         now = get_datetime_utc()
         self._require_running(session, now)
@@ -225,6 +274,17 @@ class InterviewFlowService:
             )
         if turn is not turns[-1]:
             raise flow_error(ErrorCode.TURN_NOT_CURRENT, "This is not the current turn")
+        return session, turns, turn, now
+
+    def _store_answer(
+        self,
+        session: InterviewSession,
+        turns: list[InterviewTurn],
+        turn: InterviewTurn,
+        text: str,
+        mode: AnswerMode,
+        now: datetime,
+    ) -> InterviewAnswerResult:
         turn.answer_text = text
         turn.answer_mode = mode
         turn.answered_at = now
@@ -232,7 +292,7 @@ class InterviewFlowService:
         turn.updated_by = None
         self.repository.save_turn(turn)
         next_turn = None
-        if now < ends_at(session):
+        if get_datetime_utc() < ends_at(session):
             next_turn = self._next_turn(session, turns)
         # AI latency must never extend the interview or open a turn in grace.
         after_ai = get_datetime_utc()
