@@ -1,14 +1,32 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
-export function CandidateLayout({ children }: { children: ReactNode }) {
+import { cn } from "@/lib/utils"
+
+export function CandidateLayout({
+  children,
+  wide = false,
+}: {
+  children: ReactNode
+  wide?: boolean
+}) {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased [--primary:#2563eb] [--ring:#2563eb]">
       <header className="flex h-14 shrink-0 items-center px-4 sm:px-6">
         <span className="text-sm font-semibold tracking-tight">AOI</span>
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 pb-24 sm:px-6">
-        <div className="flex w-full max-w-sm min-w-0 flex-col gap-8">
+      <main
+        className={cn(
+          "flex flex-1",
+          wide ? "flex-col" : "items-center justify-center px-4 pb-24 sm:px-6",
+        )}
+      >
+        <div
+          className={cn(
+            "flex w-full min-w-0 flex-col",
+            wide ? "flex-1" : "max-w-sm gap-8",
+          )}
+        >
           {children}
         </div>
       </main>

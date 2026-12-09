@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router"
 import { AxiosError } from "axios"
 import {
   CalendarClock,
-  CircleCheck,
   CircleX,
   Clock,
   LinkIcon,
@@ -18,6 +17,7 @@ import {
   type CandidateSessionAccess,
   type InterviewTurnPublic,
 } from "@/client"
+import { CompletedScreen } from "@/components/Candidate/CompletedScreen"
 import {
   candidateError,
   InterviewRoom,
@@ -61,7 +61,15 @@ function formatTime(value: string | null | undefined) {
 
 function Join() {
   const { token } = Route.useParams()
+  return <JoinSession key={token} token={token} />
+}
+
+function JoinSession({ token }: { token: string }) {
   const queryClient = useQueryClient()
+  const [interview, setInterview] = useState<{
+    turn: InterviewTurnPublic
+    mode: "voice" | "text"
+  } | null>(null)
   const checkConnection = useCallback(
     async (signal: AbortSignal) => {
       const { data } = await CandidateService.getCandidateSession({
@@ -88,8 +96,14 @@ function Join() {
   })
 
   return (
-    <CandidateLayout>
-      {query.isPending ? (
+    <CandidateLayout wide={!!interview}>
+      {interview ? (
+        <InterviewRoom
+          token={token}
+          initialTurn={interview.turn}
+          initialMode={interview.mode}
+        />
+      ) : query.isPending ? (
         <div
           className="flex justify-center"
           role="status"
@@ -126,6 +140,7 @@ function Join() {
           access={query.data}
           onRefresh={() => query.refetch()}
           checkConnection={checkConnection}
+          onStart={(turn, mode) => setInterview({ turn, mode })}
         />
       )}
     </CandidateLayout>
@@ -137,11 +152,13 @@ function AccessScreen({
   access,
   onRefresh,
   checkConnection,
+  onStart,
 }: {
   token: string
   access: CandidateSessionAccess
   onRefresh: () => void
   checkConnection: (signal: AbortSignal) => Promise<boolean>
+  onStart: (turn: InterviewTurnPublic, mode: "voice" | "text") => void
 }) {
   switch (access.access_state) {
     case "ready":
@@ -150,6 +167,7 @@ function AccessScreen({
           token={token}
           access={access}
           checkConnection={checkConnection}
+          onStart={onStart}
         />
       )
     case "not_yet_open": {
@@ -177,11 +195,7 @@ function AccessScreen({
         </StatusMessage>
       )
     case "completed":
-      return (
-        <StatusMessage icon={CircleCheck} title="Interview completed">
-          Your interview has ended. Thank you for your time.
-        </StatusMessage>
-      )
+      return <CompletedScreen />
     case "expired":
       return (
         <StatusMessage icon={Clock} title="Link expired">
@@ -202,14 +216,14 @@ function Confirmation({
   token,
   access,
   checkConnection,
+  onStart,
 }: {
   token: string
   access: CandidateSessionAccess
   checkConnection: (signal: AbortSignal) => Promise<boolean>
+  onStart: (turn: InterviewTurnPublic, mode: "voice" | "text") => void
 }) {
   const [confirmed, setConfirmed] = useState(false)
-  const [turn, setTurn] = useState<InterviewTurnPublic | null>(null)
-  const [mode, setMode] = useState<"voice" | "text">("voice")
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const startPending = useRef(false)
@@ -219,19 +233,18 @@ function Confirmation({
     startPending.current = true
     setStarting(true)
     setError(null)
-    setMode(answerMode)
     try {
       const { data } = await CandidateService.startInterview({
         headers: { "X-Session-Token": token },
       })
-      setTurn(data)
+      onStart(data, answerMode)
     } catch (cause) {
       if (candidateError(cause) === "SESSION_ALREADY_STARTED") {
         try {
           const { data } = await CandidateService.getCurrentTurn({
             headers: { "X-Session-Token": token },
           })
-          setTurn(data)
+          onStart(data, answerMode)
         } catch {
           setError(
             "Cannot load the current question. Check the interview link again.",
@@ -249,8 +262,6 @@ function Confirmation({
     }
   }
 
-  if (turn)
-    return <InterviewRoom token={token} initialTurn={turn} initialMode={mode} />
   if (confirmed) {
     return (
       <>
