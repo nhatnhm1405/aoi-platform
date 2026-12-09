@@ -24,6 +24,7 @@ import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
 import { Route as PrototypeCompleteRouteImport } from './routes/prototype/complete'
 import { Route as PrototypeConfirmRouteImport } from './routes/prototype/confirm'
 import { Route as PrototypeInterviewRouteImport } from './routes/prototype/interview'
+import { Route as LayoutSessionsIndexRouteImport } from './routes/_layout/sessions.index'
 import { Route as LayoutSessionsSessionIdRouteImport } from './routes/_layout/sessions.$sessionId'
 import { Route as PrototypeJoinTokenRouteImport } from './routes/prototype/join.$token'
 
@@ -101,6 +102,11 @@ const PrototypeInterviewRoute = PrototypeInterviewRouteImport.update({
   path: '/interview',
   getParentRoute: () => PrototypeRoute,
 } as any)
+const LayoutSessionsIndexRoute = LayoutSessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSessionsSessionIdRoute = LayoutSessionsSessionIdRouteImport.update({
   id: '/sessions/$sessionId',
   path: '/sessions/$sessionId',
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/prototype/': typeof PrototypeIndexRoute
   '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/sessions/': typeof LayoutSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/prototype': typeof PrototypeIndexRoute
   '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/sessions': typeof LayoutSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/prototype/': typeof PrototypeIndexRoute
   '/_layout/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/_layout/sessions/': typeof LayoutSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/prototype/'
     | '/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/prototype'
     | '/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/sessions'
   id:
     | '__root__'
     | '/_layout'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/prototype/'
     | '/_layout/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/_layout/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypeInterviewRouteImport
       parentRoute: typeof PrototypeRoute
     }
+    '/_layout/sessions/': {
+      id: '/_layout/sessions/'
+      path: '/sessions'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof LayoutSessionsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/sessions/$sessionId': {
       id: '/_layout/sessions/$sessionId'
       path: '/sessions/$sessionId'
@@ -363,6 +382,7 @@ interface LayoutRouteChildren {
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutSessionsSessionIdRoute: typeof LayoutSessionsSessionIdRoute
+  LayoutSessionsIndexRoute: typeof LayoutSessionsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -373,6 +393,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutSessionsSessionIdRoute: LayoutSessionsSessionIdRoute,
+  LayoutSessionsIndexRoute: LayoutSessionsIndexRoute,
 }
 
 const LayoutRouteWithChildren =

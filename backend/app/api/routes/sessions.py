@@ -4,7 +4,13 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import InterviewSessionServiceDep, require_role
-from app.models import User, UserRole
+from app.models import (
+    EvaluationStatus,
+    HrDecision,
+    SessionStatus,
+    User,
+    UserRole,
+)
 from app.schemas.interview_session import (
     CriteriaSuggestions,
     SessionCreate,
@@ -12,12 +18,36 @@ from app.schemas.interview_session import (
     SessionDetail,
     SessionLink,
     SessionQuestionsInput,
+    SessionsPublic,
     SessionUpdate,
 )
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 Reader = Annotated[User, Depends(require_role(UserRole.admin, UserRole.hr))]
 HR = Annotated[User, Depends(require_role(UserRole.hr))]
+
+
+@router.get("/", response_model=SessionsPublic)
+def list_sessions(
+    service: InterviewSessionServiceDep,
+    _reader: Reader,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    status: SessionStatus | None = None,
+    job_position_id: uuid.UUID | None = None,
+    candidate_id: uuid.UUID | None = None,
+    hr_decision: HrDecision | None = None,
+    evaluation_status: EvaluationStatus | None = None,
+) -> SessionsPublic:
+    return service.list_page(
+        skip=skip,
+        limit=limit,
+        status=status,
+        job_position_id=job_position_id,
+        candidate_id=candidate_id,
+        hr_decision=hr_decision,
+        evaluation_status=evaluation_status,
+    )
 
 
 @router.post("/{session_id}/open", response_model=SessionLink)
