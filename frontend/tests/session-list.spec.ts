@@ -69,7 +69,10 @@ test("HR lists, filters and opens interview sessions", async ({
   await hr.session(bob.id)
 
   await logInUser(page, hr.email, hr.password)
-  await page.getByRole("link", { name: "Sessions" }).click()
+  // The loaded dashboard also links to sessions. Exercise that state so this
+  // selector cannot pass merely because the summary has not arrived yet.
+  await expect(page.getByTestId("summary-sessions")).toBeVisible()
+  await page.getByRole("link", { name: "Sessions", exact: true }).click()
   await expect(
     page.getByRole("heading", { name: "Interview sessions" }),
   ).toBeVisible()

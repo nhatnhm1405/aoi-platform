@@ -84,6 +84,32 @@ export type Body_dev_ai_turn = {
 };
 
 /**
+ * CandidateCounts
+ */
+export type CandidateCounts = {
+    /**
+     * New
+     */
+    new: number;
+    /**
+     * Interviewing
+     */
+    interviewing: number;
+    /**
+     * Awaiting Decision
+     */
+    awaiting_decision: number;
+    /**
+     * Passed
+     */
+    passed: number;
+    /**
+     * Failed
+     */
+    failed: number;
+};
+
+/**
  * CandidateCreate
  */
 export type CandidateCreate = {
@@ -418,6 +444,34 @@ export type CurrentUserPublic = {
 };
 
 /**
+ * DashboardSummary
+ */
+export type DashboardSummary = {
+    job_positions: PositionCounts;
+    candidates: CandidateCounts;
+    sessions: SessionCounts;
+    decisions: DecisionCounts;
+};
+
+/**
+ * DecisionCounts
+ */
+export type DecisionCounts = {
+    /**
+     * Pending
+     */
+    pending: number;
+    /**
+     * Pass
+     */
+    pass: number;
+    /**
+     * Fail
+     */
+    fail: number;
+};
+
+/**
  * DemoSpeechRequest
  */
 export type DemoSpeechRequest = {
@@ -529,6 +583,44 @@ export type JobPositionCreate = {
 };
 
 /**
+ * JobPositionListItem
+ */
+export type JobPositionListItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Level
+     */
+    level: string | null;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
+};
+
+/**
  * JobPositionPublic
  */
 export type JobPositionPublic = {
@@ -591,7 +683,7 @@ export type JobPositionsPublic = {
     /**
      * Data
      */
-    data: Array<JobPositionPublic>;
+    data: Array<JobPositionListItem>;
     /**
      * Count
      */
@@ -611,6 +703,20 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * PositionCounts
+ */
+export type PositionCounts = {
+    /**
+     * Open
+     */
+    open: number;
+    /**
+     * Closed
+     */
+    closed: number;
 };
 
 /**
@@ -790,6 +896,36 @@ export type SessionCandidatePublic = {
      * Email
      */
     email: string;
+};
+
+/**
+ * SessionCounts
+ */
+export type SessionCounts = {
+    /**
+     * Draft
+     */
+    draft: number;
+    /**
+     * Open
+     */
+    open: number;
+    /**
+     * In Progress
+     */
+    in_progress: number;
+    /**
+     * Completed
+     */
+    completed: number;
+    /**
+     * Cancelled
+     */
+    cancelled: number;
+    /**
+     * Expired
+     */
+    expired: number;
 };
 
 /**
@@ -1834,6 +1970,22 @@ export type candidatesUpdateCandidateResponses = {
 };
 
 export type candidatesUpdateCandidateResponse = candidatesUpdateCandidateResponses[keyof candidatesUpdateCandidateResponses];
+
+export type dashboardGetSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dashboard/summary';
+};
+
+export type dashboardGetSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: DashboardSummary;
+};
+
+export type dashboardGetSummaryResponse = dashboardGetSummaryResponses[keyof dashboardGetSummaryResponses];
 
 export type questionsListQuestionsData = {
     body?: never;

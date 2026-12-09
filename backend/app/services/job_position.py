@@ -7,7 +7,7 @@ from app.models import JobPosition, JobStatus, get_datetime_utc
 from app.repositories.job_position import JobPositionRepository
 from app.schemas.job_position import (
     JobPositionCreate,
-    JobPositionPublic,
+    JobPositionListItem,
     JobPositionsPublic,
     JobPositionUpdate,
 )
@@ -26,11 +26,17 @@ class JobPositionService:
     def list_page(
         self, *, skip: int, limit: int, status: JobStatus | None, q: str | None
     ) -> JobPositionsPublic:
-        positions, count = self.repository.list_page(
+        rows, count = self.repository.list_page(
             skip=skip, limit=limit, status=status, q=q
         )
         return JobPositionsPublic(
-            data=[JobPositionPublic.model_validate(p) for p in positions], count=count
+            data=[
+                JobPositionListItem(
+                    **position.model_dump(), candidate_count=candidate_count
+                )
+                for position, candidate_count in rows
+            ],
+            count=count,
         )
 
     def create(self, data: JobPositionCreate, user_id: uuid.UUID) -> JobPosition:
