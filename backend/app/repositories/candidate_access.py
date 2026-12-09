@@ -10,6 +10,7 @@ from app.models import (
     JobPosition,
     SessionStatus,
 )
+from app.repositories.session_lifecycle import complete_overdue
 
 
 class CandidateAccessRepository:
@@ -27,6 +28,10 @@ class CandidateAccessRepository:
             )
             .execution_options(populate_existing=True)
         ).first()
+
+    def complete_if_overdue(self, session_id: uuid.UUID, now: datetime) -> None:
+        complete_overdue(self.session, now, session_id=session_id)
+        self.session.commit()
 
     def expire_if_overdue(self, session_id: uuid.UUID, now: datetime) -> None:
         # The status condition keeps this safe next to the sweep and HR writes.

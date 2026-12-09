@@ -18,6 +18,7 @@ from app.models import (
     SessionQuestion,
     SessionStatus,
 )
+from app.repositories.session_lifecycle import complete_overdue
 
 
 class SessionRow(NamedTuple):
@@ -34,11 +35,11 @@ class InterviewSessionRepository:
         self.session = session
 
     def expire_due(self, now: datetime) -> None:
-        """Mark `open` sessions past `available_until` as `expired` (API spec 5.2).
+        """Persist overdue completion and expire unused entry windows (spec 5.2).
 
-        The conditional UPDATE only changes rows that are still `open`, so it can
-        run next to the background sweep and the single-session check.
+        Conditional updates serialize with Start, answers and the sweep.
         """
+        self.complete_due(now)
         self.session.exec(
             update(InterviewSession)
             .where(
@@ -49,6 +50,11 @@ class InterviewSessionRepository:
             )
             .values(status=SessionStatus.expired, updated_at=now, updated_by=None)
         )
+
+    def complete_due(
+        self, now: datetime, *, session_id: uuid.UUID | None = None
+    ) -> None:
+        complete_overdue(self.session, now, session_id=session_id)
 
     def list_page(
         self,
