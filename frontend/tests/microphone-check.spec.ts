@@ -1,9 +1,20 @@
 import { expect, type Page, test } from "@playwright/test"
 
+const testOrigin = new URL(
+  process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5173",
+).origin
+
 test.use({
   storageState: { cookies: [], origins: [] },
   permissions: ["microphone"],
-  launchOptions: { args: ["--use-fake-device-for-media-stream"] },
+  launchOptions: {
+    args: [
+      "--use-fake-device-for-media-stream",
+      // CI serves the app over internal HTTP (backend:8000). Enable media APIs
+      // for this test origin only; the application still requires HTTPS.
+      `--unsafely-treat-insecure-origin-as-secure=${testOrigin}`,
+    ],
+  },
 })
 
 const sessionPath = "**/api/v1/candidate/session"
