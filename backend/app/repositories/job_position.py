@@ -20,7 +20,7 @@ class JobPositionRepository:
 
     def list_page(
         self, *, skip: int, limit: int, status: JobStatus | None, q: str | None
-    ) -> tuple[list[JobPosition], int]:
+    ) -> tuple[list[tuple[JobPosition, int]], int]:
         conditions: list[ColumnElement[bool]] = [col(JobPosition.deleted_at).is_(None)]
         if status is not None:
             conditions.append(col(JobPosition.status) == status)
@@ -30,14 +30,26 @@ class JobPositionRepository:
         count = self.session.exec(
             select(func.count()).select_from(JobPosition).where(*conditions)
         ).one()
+        candidate_counts = (
+            select(Candidate.job_position_id, func.count().label("candidate_count"))
+            .where(col(Candidate.deleted_at).is_(None))
+            .group_by(col(Candidate.job_position_id))
+            .subquery()
+        )
         query = (
-            select(JobPosition)
+            select(JobPosition, func.coalesce(candidate_counts.c.candidate_count, 0))
+            .outerjoin(
+                candidate_counts,
+                col(JobPosition.id) == candidate_counts.c.job_position_id,
+            )
             .where(*conditions)
             .order_by(col(JobPosition.created_at).desc(), col(JobPosition.id))
             .offset(skip)
             .limit(limit)
         )
-        return list(self.session.exec(query).all()), count
+        return [
+            (position, total) for position, total in self.session.exec(query)
+        ], count
 
     def has_candidates(self, position_id: uuid.UUID) -> bool:
         query = (

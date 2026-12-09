@@ -13,6 +13,7 @@ type Position = {
   description: string | null
   level: string | null
   status: "open" | "closed"
+  candidate_count: number
 }
 type Form = {
   title: string
@@ -148,12 +149,20 @@ function JobPositions() {
       {query.isLoading && <p>Loading positions...</p>}
       {query.isError && <p role="alert">Unable to load positions.</p>}
       {query.data?.data.map((position) => (
-        <div key={position.id} className="rounded-lg border p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="font-semibold">{position.title}</h2>
+        <div
+          key={position.id}
+          data-testid="position-card"
+          className="min-w-0 rounded-lg border p-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-48">
+              <h2 className="wrap-anywhere font-semibold">{position.title}</h2>
               <p className="text-sm text-muted-foreground">
-                {position.level || "No level"} Â· {position.status}
+                {position.level || "No level"} · {position.status}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {position.candidate_count.toLocaleString()}{" "}
+                {position.candidate_count === 1 ? "candidate" : "candidates"}
               </p>
             </div>
             {user?.role === "hr" && (
@@ -175,7 +184,7 @@ function JobPositions() {
             )}
           </div>
           {position.description && (
-            <p className="mt-3 whitespace-pre-wrap text-sm">
+            <p className="mt-3 whitespace-pre-wrap wrap-anywhere text-sm">
               {position.description}
             </p>
           )}

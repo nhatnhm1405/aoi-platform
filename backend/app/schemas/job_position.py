@@ -35,6 +35,10 @@ class JobPositionPublic(SQLModel):
     updated_at: datetime
 
 
+class JobPositionListItem(JobPositionPublic):
+    candidate_count: int
+
+
 class JobPositionsPublic(SQLModel):
-    data: list[JobPositionPublic]
+    data: list[JobPositionListItem]
     count: int
