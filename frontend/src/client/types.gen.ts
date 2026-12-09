@@ -551,6 +551,16 @@ export type DemoTurnResult = {
 };
 
 /**
+ * EvaluationRetryAccepted
+ */
+export type EvaluationRetryAccepted = {
+    /**
+     * Status
+     */
+    status?: 'processing';
+};
+
+/**
  * EvaluationStatus
  */
 export type EvaluationStatus = 'processing' | 'completed' | 'failed';
@@ -2595,6 +2605,36 @@ export type sessionsSuggestSessionCriteriaResponses = {
 };
 
 export type sessionsSuggestSessionCriteriaResponse = sessionsSuggestSessionCriteriaResponses[keyof sessionsSuggestSessionCriteriaResponses];
+
+export type sessionsRetryEvaluationData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/evaluation/retry';
+};
+
+export type sessionsRetryEvaluationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsRetryEvaluationError = sessionsRetryEvaluationErrors[keyof sessionsRetryEvaluationErrors];
+
+export type sessionsRetryEvaluationResponses = {
+    /**
+     * Successful Response
+     */
+    202: EvaluationRetryAccepted;
+};
+
+export type sessionsRetryEvaluationResponse = sessionsRetryEvaluationResponses[keyof sessionsRetryEvaluationResponses];
 
 export type candidateGetCandidateSessionData = {
     body?: never;

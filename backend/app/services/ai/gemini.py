@@ -254,13 +254,17 @@ class GeminiAIService(AIService):
         return question if result.ask_follow_up and question else None
 
     def evaluate(
-        self, turns: list[TurnText], criteria: list[EvaluationCriterion]
+        self,
+        turns: list[TurnText],
+        criteria: list[EvaluationCriterion],
+        *,
+        job_description: str = "",
     ) -> EvaluationResult:
         result = self._generate_json(
             "evaluate",
             self._limits.default,
             prompts.EVALUATE_SYSTEM,
-            prompts.evaluate_user(turns, criteria),
+            prompts.evaluate_user(turns, criteria, job_description=job_description),
             _Evaluation,
             temperature=0.2,
         )

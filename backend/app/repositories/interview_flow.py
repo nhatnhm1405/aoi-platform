@@ -1,10 +1,12 @@
 import uuid
+from datetime import datetime
 
 from sqlmodel import col, select
 
 from app.models import InterviewSession, InterviewTurn
 from app.repositories.candidate import CandidateRepository
 from app.repositories.candidate_access import CandidateAccessRepository
+from app.repositories.evaluation import prepare_evaluation
 from app.repositories.interview_session import InterviewSessionRepository
 
 
@@ -32,3 +34,6 @@ class InterviewFlowRepository(InterviewSessionRepository):
 
     def save_turn(self, turn: InterviewTurn) -> None:
         self.session.add(turn)
+
+    def enqueue_evaluation(self, session_id: uuid.UUID, now: datetime) -> None:
+        prepare_evaluation(self.session, session_id, now)

@@ -250,3 +250,37 @@ During an interview, text remains available; sending disables additional
 submissions until the request finishes. Switching to text releases recordings
 and media tracks; changing turns or unmounting also releases playback Blob URLs. Re-recording,
 streaming, full reconnect UI and evaluation dispatch are outside this feature.
+
+
+### Background evaluation (#27)
+
+Completion enqueues one `evaluations` row in the same transaction as the final
+transcript/status update. Sessions without answered turns have no evaluation.
+Request jobs run with FastAPI `BackgroundTasks`, including completion followed by
+an HTTP error such as `SESSION_ENDED`. A separate lifespan loop scans pending
+jobs every `SESSION_SWEEP_INTERVAL_SECONDS`; it also handles timeout completions
+and committed jobs whose request dispatch was interrupted. Expiry scanning runs
+independently so AI latency does not delay session deadlines.
+
+Workers use their own SQLModel session and a PostgreSQL connection-scoped advisory
+lock per session. No row lock or database transaction spans the AI call, but one
+DB connection stays checked out until it finishes. Startup recovery uses the same
+lock, marks abandoned `processing` evaluations `failed`, and skips active workers
+in other processes. Workers verify the status and `updated_at` generation before
+writing so stale tasks cannot overwrite a retry. A process restart can fail a
+queued job that has not acquired its worker lock yet; HR can retry it.
+
+AI input includes ordered turns (including unanswered turns), active session
+criteria/weights, and the position's current JD. The backend validates every
+criterion score and computes the weighted total with `Decimal` (two decimal
+places, half up). Score replacement and completed status commit atomically.
+Failures preserve interview turns, clear partial results and store no provider
+error details; logs contain only the session ID and exception type.
+
+`POST /api/v1/sessions/{id}/evaluation/retry` is HR-only and returns
+`202 {"status":"processing"}` for failed evaluations. Other evaluation states
+return `409 EVALUATION_NOT_RETRYABLE`; missing/deleted sessions return 404.
+Retry preserves the transcript, session state and HR decision, records the HR
+actor, and replaces old scores. Result/transcript read endpoints and UI belong
+to #28. There is no new migration, dependency, queue service or automatic replay
+of historical completed sessions that have no evaluation row.
