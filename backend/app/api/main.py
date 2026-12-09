@@ -6,6 +6,7 @@ from app.api.routes import (
     candidates,
     dashboard,
     dev_ai,
+    dev_live_stt,
     job_positions,
     questions,
     sessions,
@@ -29,3 +30,5 @@ api_router.include_router(utils.router)
 if settings.FASTAPI_ENV == "development":
     # AI voice demo (issue #51): measuring only, never deployed.
     api_router.include_router(dev_ai.router)
+    # Live transcript next to Gemini STT (issue #85): measuring only.
+    api_router.include_router(dev_live_stt.router)

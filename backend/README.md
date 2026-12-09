@@ -82,6 +82,34 @@ $ docker run --rm -it -v "$VIENEU_HOME/gpu-venv:/venv" -v "$VIENEU_HOME/hf:/hf" 
 # get OpenMOSS-Team MOSS-Audio-Tokenizer-Nano-ONNX ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae
 ```
 
+#### Live transcript (issue #85, development only)
+
+A test of showing the words while the candidate speaks, next to Gemini STT. Gemini stays the speech to text of the interview; this is not part of the API spec. The page `/prototype/live-stt` (link "Live STT" on `/prototype/interview`) streams 16 kHz PCM over the WebSocket `/api/v1/dev/stt/live` (registered only with `FASTAPI_ENV=development`), the backend relays it to a service on the CPU that runs two engines on the same audio, and after Stop the same answer goes to `/dev/ai/turn` for the Gemini transcript. Nothing is stored.
+
+- `vosk`: [Vosk](https://alphacephei.com/vosk/) (Kaldi), streams natively.
+- `sherpa`: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with the Apache-2.0 Zipformer `sherpa-onnx-zipformer-vi-int8-2025-04-20` (from `zzasdf/viet_iter3_pseudo_label`). There is no streaming Vietnamese model, so Silero VAD cuts the speech at pauses and the running sentence is decoded again every 0.6 s. With `LIVESTT_HOTWORDS=1` (default) it boosts the IT terms of `scripts/livestt_hotwords.txt` (upper case, like the model's output). It needs about 2–3 CPU cores per speaker while decoding.
+
+`LIVESTT_ENGINES` (default `vosk,sherpa`) picks the engines.
+
+`compose.livestt.yml` adds the service; without it the page shows "unavailable" and everything else works:
+
+```console
+$ docker compose -f compose.yml -f compose.override.yml -f compose.livestt.yml up -d --wait
+```
+
+The service runs `scripts/livestt_server.py` on a network without internet; the backend reaches it at `LIVESTT_URL` (default `ws://livestt:2700`). `LIVESTT_HOME` (default `D:/App/LiveSTT`) must hold `venv/` (the packages of `scripts/livestt_requirements.txt`) and `models/` with `vosk-model-small-vn-0.4` (default) or `vosk-model-vn-0.4`, picked by `LIVESTT_MODEL`, plus `sherpa-onnx-zipformer-vi-int8-2025-04-20/` (with a `bpe.vocab` made from its `bpe.model`) and `silero_vad.onnx`. The service refuses to start when a package or a model file differs. To set it up, with the image named in `compose.livestt.yml`:
+
+```console
+$ docker run --rm -v "$LIVESTT_HOME/venv:/venv" -v ./scripts/livestt_requirements.txt:/requirements.txt:ro <image> sh -c "python -m venv /venv && /venv/bin/pip install -r /requirements.txt"
+$ curl -fLO https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip   # 34 MB, Apache-2.0
+$ curl -fLO https://alphacephei.com/vosk/models/vosk-model-vn-0.4.zip         # 74 MB, Apache-2.0
+$ unzip vosk-model-small-vn-0.4.zip -d "$LIVESTT_HOME/models" && unzip vosk-model-vn-0.4.zip -d "$LIVESTT_HOME/models"
+$ curl -fLO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2   # 60 MB, Apache-2.0
+$ curl -fL -o "$LIVESTT_HOME/models/silero_vad.onnx" https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+$ tar -xjf sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2 -C "$LIVESTT_HOME/models"
+$ docker run --rm -v "$LIVESTT_HOME/models/sherpa-onnx-zipformer-vi-int8-2025-04-20:/m" <image> sh -c "pip install -q sentencepiece && python -c \"import sentencepiece as s; p = s.SentencePieceProcessor(model_file='/m/bpe.model'); open('/m/bpe.vocab', 'w').writelines(f'{p.id_to_piece(i)}\t{p.get_score(i)}\n' for i in range(p.vocab_size()))\""
+```
+
 ## VS Code
 
 There are already configurations in place to run the backend through the VS Code debugger, so that you can use breakpoints, pause and explore variables, etc.

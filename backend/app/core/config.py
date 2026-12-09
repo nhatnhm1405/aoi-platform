@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     AI_TTS_PROVIDER: Literal["gemini", "vieneu"] = "vieneu"
     VIENEU_URL: str = "http://vieneu:8000"
     VIENEU_VOICE: str = "Hải Đăng"
+    # Live transcript service of compose.livestt.yml (issue #85, development only).
+    LIVESTT_URL: str = "ws://livestt:2700"
 
     @model_validator(mode="after")
     def _require_gemini_key(self) -> Self:

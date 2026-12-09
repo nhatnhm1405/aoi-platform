@@ -1,0 +1,60 @@
+# Adds the live transcript service (issue #85, development only) to compose.yml.
+# Vosk and sherpa-onnx on the CPU; the backend relays /api/v1/dev/stt/live to it. Without this
+# file the rest still starts. Usage and setup: "Live transcript" in backend/README.md.
+
+services:
+  livestt:
+    # python:3.12-slim
+    image: python@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+    # Refuse to start with any other package or model version.
+    command:
+      - sh
+      - -ec
+      - |
+        case "$$LIVESTT_MODEL" in
+          vosk-model-small-vn-0.4) expected=36e19ef4500f005bcbea866925a24f17e14928a238d2e0cf8c79d9307702a5ed ;;
+          vosk-model-vn-0.4) expected=4be8e17c4a2d9ea8a6104d62adb3f44f897a532ec0172c31eff72e3022e3e748 ;;
+          *) echo "unknown model $$LIVESTT_MODEL"; exit 1 ;;
+        esac
+        actual=$$(cd "/models/$$LIVESTT_MODEL" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)
+        [ "$$actual" = "$$expected" ] || { echo "unexpected files in $$LIVESTT_MODEL"; exit 1; }
+        actual=$$(cd /models/sherpa-onnx-zipformer-vi-int8-2025-04-20 && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)
+        [ "$$actual" = ed059f88d49bd5058dff4ee60e32a8c10aad1f26b4ece4103e1f2abd940deb62 ] || { echo "unexpected files in the sherpa model"; exit 1; }
+        echo "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  /models/silero_vad.onnx" | sha256sum -c - >/dev/null || { echo "unexpected silero_vad.onnx"; exit 1; }
+        tr -d '\r' < /requirements.txt | LC_ALL=C sort > /tmp/expected
+        /venv/bin/python -m pip --disable-pip-version-check freeze --all | LC_ALL=C sort > /tmp/installed
+        diff /tmp/expected /tmp/installed || { echo "unexpected packages"; exit 1; }
+        exec /venv/bin/python /server.py
+    environment:
+      # Vosk model, engines run side by side, and IT term boosting for sherpa.
+      LIVESTT_MODEL: ${LIVESTT_MODEL:-vosk-model-small-vn-0.4}
+      LIVESTT_ENGINES: ${LIVESTT_ENGINES:-vosk,sherpa}
+      LIVESTT_HOTWORDS: ${LIVESTT_HOTWORDS:-1}
+      PYTHONDONTWRITEBYTECODE: 1
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - ${LIVESTT_HOME:-D:/App/LiveSTT}/venv:/venv:ro
+      - ${LIVESTT_HOME:-D:/App/LiveSTT}/models:/models:ro
+      - ./scripts/livestt_server.py:/server.py:ro
+      - ./scripts/livestt_requirements.txt:/requirements.txt:ro
+      - ./scripts/livestt_hotwords.txt:/hotwords.txt:ro
+    networks:
+      - livestt
+    healthcheck:
+      test: ["CMD", "/venv/bin/python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:2700/health', timeout=3)"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  backend:
+    networks:
+      - default
+      - livestt
+    labels:
+      # The backend is on two networks, the proxy only on this one
+      - traefik.docker.network=${COMPOSE_PROJECT_NAME}_default
+
+networks:
+  livestt:
+    internal: true

@@ -24,6 +24,7 @@ import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
 import { Route as PrototypeCompleteRouteImport } from './routes/prototype/complete'
 import { Route as PrototypeConfirmRouteImport } from './routes/prototype/confirm'
 import { Route as PrototypeInterviewRouteImport } from './routes/prototype/interview'
+import { Route as PrototypeLiveSttRouteImport } from './routes/prototype/live-stt'
 import { Route as LayoutSessionsIndexRouteImport } from './routes/_layout/sessions.index'
 import { Route as LayoutSessionsSessionIdRouteImport } from './routes/_layout/sessions.$sessionId'
 import { Route as PrototypeJoinTokenRouteImport } from './routes/prototype/join.$token'
@@ -102,6 +103,11 @@ const PrototypeInterviewRoute = PrototypeInterviewRouteImport.update({
   path: '/interview',
   getParentRoute: () => PrototypeRoute,
 } as any)
+const PrototypeLiveSttRoute = PrototypeLiveSttRouteImport.update({
+  id: '/live-stt',
+  path: '/live-stt',
+  getParentRoute: () => PrototypeRoute,
+} as any)
 const LayoutSessionsIndexRoute = LayoutSessionsIndexRouteImport.update({
   id: '/sessions/',
   path: '/sessions/',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
+  '/prototype/live-stt': typeof PrototypeLiveSttRoute
   '/prototype/': typeof PrototypeIndexRoute
   '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
+  '/prototype/live-stt': typeof PrototypeLiveSttRoute
   '/': typeof LayoutIndexRoute
   '/prototype': typeof PrototypeIndexRoute
   '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
+  '/prototype/live-stt': typeof PrototypeLiveSttRoute
   '/_layout/': typeof LayoutIndexRoute
   '/prototype/': typeof PrototypeIndexRoute
   '/_layout/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
+    | '/prototype/live-stt'
     | '/prototype/'
     | '/sessions/$sessionId'
     | '/prototype/join/$token'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
+    | '/prototype/live-stt'
     | '/'
     | '/prototype'
     | '/sessions/$sessionId'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
+    | '/prototype/live-stt'
     | '/_layout/'
     | '/prototype/'
     | '/_layout/sessions/$sessionId'
@@ -350,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypeInterviewRouteImport
       parentRoute: typeof PrototypeRoute
     }
+    '/prototype/live-stt': {
+      id: '/prototype/live-stt'
+      path: '/live-stt'
+      fullPath: '/prototype/live-stt'
+      preLoaderRoute: typeof PrototypeLiveSttRouteImport
+      parentRoute: typeof PrototypeRoute
+    }
     '/_layout/sessions/': {
       id: '/_layout/sessions/'
       path: '/sessions'
@@ -404,6 +423,7 @@ interface PrototypeRouteChildren {
   PrototypeCompleteRoute: typeof PrototypeCompleteRoute
   PrototypeConfirmRoute: typeof PrototypeConfirmRoute
   PrototypeInterviewRoute: typeof PrototypeInterviewRoute
+  PrototypeLiveSttRoute: typeof PrototypeLiveSttRoute
   PrototypeIndexRoute: typeof PrototypeIndexRoute
   PrototypeJoinTokenRoute: typeof PrototypeJoinTokenRoute
 }
@@ -413,6 +433,7 @@ const PrototypeRouteChildren: PrototypeRouteChildren = {
   PrototypeCompleteRoute: PrototypeCompleteRoute,
   PrototypeConfirmRoute: PrototypeConfirmRoute,
   PrototypeInterviewRoute: PrototypeInterviewRoute,
+  PrototypeLiveSttRoute: PrototypeLiveSttRoute,
   PrototypeIndexRoute: PrototypeIndexRoute,
   PrototypeJoinTokenRoute: PrototypeJoinTokenRoute,
 }

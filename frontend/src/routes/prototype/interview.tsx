@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Mic, RotateCcw, Square } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 
@@ -59,6 +59,27 @@ function Interview() {
 }
 
 function SourceSwitch({
+  source,
+  onChange,
+}: {
+  source: Source
+  onChange: (source: Source) => void
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <SourceToggle source={source} onChange={onChange} />
+      {/* Live transcript next to Gemini STT (issue #85), development only. */}
+      <Link
+        to="/prototype/live-stt"
+        className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Live STT
+      </Link>
+    </div>
+  )
+}
+
+function SourceToggle({
   source,
   onChange,
 }: {
