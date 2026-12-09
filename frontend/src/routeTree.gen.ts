@@ -18,6 +18,7 @@ import { Route as LayoutCandidatesRouteImport } from './routes/_layout/candidate
 import { Route as LayoutJobPositionsRouteImport } from './routes/_layout/job-positions'
 import { Route as LayoutQuestionsRouteImport } from './routes/_layout/questions'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as PrototypeIndexRouteImport } from './routes/prototype/index'
 import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
 import { Route as PrototypeCompleteRouteImport } from './routes/prototype/complete'
@@ -71,6 +72,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrototypeIndexRoute = PrototypeIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/job-positions': typeof LayoutJobPositionsRoute
   '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/job-positions': typeof LayoutJobPositionsRoute
   '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/_layout/job-positions': typeof LayoutJobPositionsRoute
   '/_layout/questions': typeof LayoutQuestionsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/job-positions'
     | '/questions'
     | '/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/job-positions'
     | '/questions'
     | '/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/_layout/job-positions'
     | '/_layout/questions'
     | '/_layout/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   LoginRoute: typeof LoginRoute
   PrototypeRoute: typeof PrototypeRouteWithChildren
+  JoinTokenRoute: typeof JoinTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
+    }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/prototype/': {
       id: '/prototype/'
@@ -405,6 +425,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   LoginRoute: LoginRoute,
   PrototypeRoute: PrototypeRouteWithChildren,
+  JoinTokenRoute: JoinTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

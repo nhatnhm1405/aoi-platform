@@ -5,6 +5,11 @@ export type ClientOptions = {
 };
 
 /**
+ * AccessState
+ */
+export type AccessState = 'not_yet_open' | 'ready' | 'in_progress' | 'completed' | 'expired' | 'cancelled';
+
+/**
  * Body_auth-login
  */
 export type Body_auth_login = {
@@ -151,6 +156,44 @@ export type CandidateDetail = {
 };
 
 /**
+ * CandidateIdentity
+ */
+export type CandidateIdentity = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * CandidatePosition
+ */
+export type CandidatePosition = {
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * CandidateProgress
+ */
+export type CandidateProgress = {
+    /**
+     * Answered Base
+     */
+    answered_base: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+};
+
+/**
  * CandidatePublic
  */
 export type CandidatePublic = {
@@ -194,6 +237,54 @@ export type CandidatePublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * CandidateSessionAccess
+ *
+ * API spec 4.1. Only what the candidate may see: no IDs, no HR data.
+ */
+export type CandidateSessionAccess = {
+    access_state: AccessState;
+    /**
+     * Server Time
+     */
+    server_time: string;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    candidate?: CandidateIdentity | null;
+    job_position?: CandidatePosition | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+    /**
+     * Question Count
+     */
+    question_count?: number | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean | null;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
+    /**
+     * Ends At
+     */
+    ends_at?: string | null;
+    /**
+     * Remaining Seconds
+     */
+    remaining_seconds?: number | null;
+    progress?: CandidateProgress | null;
 };
 
 /**
@@ -2271,6 +2362,22 @@ export type sessionsSuggestSessionCriteriaResponses = {
 };
 
 export type sessionsSuggestSessionCriteriaResponse = sessionsSuggestSessionCriteriaResponses[keyof sessionsSuggestSessionCriteriaResponses];
+
+export type candidateGetCandidateSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session';
+};
+
+export type candidateGetCandidateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidateSessionAccess;
+};
+
+export type candidateGetCandidateSessionResponse = candidateGetCandidateSessionResponses[keyof candidateGetCandidateSessionResponses];
 
 export type utilsTestEmailData = {
     body?: never;
