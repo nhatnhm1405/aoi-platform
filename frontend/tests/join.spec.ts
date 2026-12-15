@@ -119,7 +119,10 @@ test("Candidate opens the link and confirms their details", async ({
   await expect(page.getByText(link.title)).toBeVisible()
   // Only name, email and position are shown before confirming.
   await expect(page.locator("dt")).toHaveText(["Name", "Email", "Position"])
-  await expect(page.getByRole("button")).toHaveText(["Confirm"])
+  await expect(page.getByRole("button")).toHaveText([
+    "Confirm",
+    "Something is wrong",
+  ])
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
     "content",
     "no-referrer",
@@ -130,6 +133,44 @@ test("Candidate opens the link and confirms their details", async ({
     page.getByRole("heading", { name: "Microphone check" }),
   ).toBeVisible()
 })
+
+for (const width of [1440, 390]) {
+  test(`Wrong details show HR guidance without starting at ${width}px`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const link = await openLink(request)
+    const starts: string[] = []
+    page.on("request", (req) => {
+      if (req.url().endsWith("/candidate/session/start"))
+        starts.push(req.method())
+    })
+    await page.goto(link.path)
+    const report = page.getByRole("button", { name: "Something is wrong" })
+    await report.click()
+    const dialog = page.getByRole("dialog", { name: "Contact HR" })
+    await expect(dialog).toHaveAccessibleDescription(
+      "Please contact HR to correct your details before starting the interview.",
+    )
+    await expect(dialog).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole("link")).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0)
+    await expect(page.getByText("Microphone check")).toHaveCount(0)
+    await dialog.getByRole("button", { name: "Close guidance" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(report).toBeFocused()
+    await expect(page.getByText(link.candidate.fullName)).toBeVisible()
+    await report.click()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await page.getByRole("button", { name: "Confirm" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Microphone check" }),
+    ).toBeVisible()
+    expect(starts).toEqual([])
+  })
+}
 
 test("A link that is not open yet shows when it opens", async ({
   page,
@@ -161,6 +202,9 @@ test("An invalid link does not sign staff out", async ({ page, request }) => {
   await expect(
     page.getByRole("heading", { name: "Invalid link" }),
   ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Something is wrong" }),
+  ).toHaveCount(0)
   await page.waitForTimeout(500)
   await expect(page).toHaveURL(/\/join\/not-a-real-token$/)
 
@@ -193,6 +237,9 @@ for (const [state, heading, extra] of [
     await mockAccess(page, { access_state: state, ...extra })
     await page.goto("/join/some-token")
     await expect(page.getByRole("heading", { name: heading })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Something is wrong" }),
+    ).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0)
   })
 }
