@@ -21,6 +21,7 @@ export type ResultProps = { session: SessionDetail; isHR: boolean }
 
 export function HrDecision({ session, isHR }: ResultProps) {
   const cache = useQueryClient()
+  const [editing, setEditing] = useState(false)
   const [choice, setChoice] = useState<DecisionInput["decision"]>()
   const [note, setNote] = useState("")
   const [confirm, setConfirm] = useState(false)
@@ -35,6 +36,7 @@ export function HrDecision({ session, isHR }: ResultProps) {
     onSuccess: async (data) => {
       await cache.cancelQueries({ queryKey: ["sessions", "detail", data.id] })
       cache.setQueryData(["sessions", "detail", data.id], data)
+      setEditing(false)
       for (const queryKey of [
         ["sessions", "list"],
         ["candidates"],
@@ -50,17 +52,22 @@ export function HrDecision({ session, isHR }: ResultProps) {
     },
     onSettled: () => setConfirm(false),
   })
-  const pending = session.hr_decision === "pending"
+  const recorded = session.hr_decision
+  const pending = recorded === "pending"
+  const normalizedNote = note.trim() || null
+  const changed =
+    choice !== session.hr_decision ||
+    normalizedNote !== (session.hr_note ?? null)
+  const canSave = !!choice && !save.isPending && (pending || changed)
+  const candidate = `${session.candidate.full_name} · ${session.job_position.title}`
+  const decision = choice === "pass" ? "Pass" : "Fail"
+  const current = recorded === "pass" ? "Pass" : "Fail"
   return (
     <Card className="gap-4 px-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">HR decision</h2>
         <Badge variant={pending ? "secondary" : "default"}>
-          {pending
-            ? "Pending"
-            : session.hr_decision === "pass"
-              ? "Pass"
-              : "Fail"}
+          {pending ? "Pending" : current}
         </Badge>
       </div>
       {!pending && (
@@ -76,7 +83,20 @@ export function HrDecision({ session, isHR }: ResultProps) {
           </p>
         </div>
       )}
-      {pending && isHR && (
+      {isHR && !pending && !editing && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            save.reset()
+            setChoice(recorded)
+            setNote(session.hr_note ?? "")
+            setEditing(true)
+          }}
+        >
+          Change decision
+        </Button>
+      )}
+      {(pending || editing) && isHR && (
         <>
           <fieldset className="flex gap-5" disabled={save.isPending}>
             <legend className="sr-only">Decision</legend>
@@ -104,19 +124,40 @@ export function HrDecision({ session, isHR }: ResultProps) {
           {save.isError && (
             <p role="alert">Could not save your decision. Please try again.</p>
           )}
-          <Button
-            disabled={!choice || save.isPending}
-            onClick={() => setConfirm(true)}
-          >
-            Submit decision
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {editing && (
+              <Button
+                variant="outline"
+                disabled={save.isPending}
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button disabled={!canSave} onClick={() => setConfirm(true)}>
+              {editing ? "Save changes" : "Submit decision"}
+            </Button>
+          </div>
           <Dialog open={confirm} onOpenChange={setConfirm}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Confirm decision</DialogTitle>
+                <DialogTitle>
+                  {editing ? "Confirm decision change" : "Confirm decision"}
+                </DialogTitle>
                 <DialogDescription className="[overflow-wrap:anywhere]">
-                  Record {choice === "pass" ? "Pass" : "Fail"} for{" "}
-                  {session.candidate.full_name} · {session.job_position.title}?
+                  {!editing
+                    ? `Record ${decision} for ${candidate}?`
+                    : choice === session.hr_decision
+                      ? `Update the note for ${candidate}?`
+                      : `Change the decision from ${current} to ${decision} for ${candidate}?`}
+                  {editing && (
+                    <span className="mt-2 block">
+                      {choice === session.hr_decision
+                        ? "The previous note will be overwritten."
+                        : "The previous decision and note will be overwritten."}{" "}
+                      This cannot be undone.
+                    </span>
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -128,10 +169,10 @@ export function HrDecision({ session, isHR }: ResultProps) {
                   Cancel
                 </Button>
                 <Button
-                  disabled={save.isPending || !choice}
+                  disabled={!canSave}
                   onClick={() =>
                     choice &&
-                    save.mutate({ decision: choice, note: note.trim() || null })
+                    save.mutate({ decision: choice, note: normalizedNote })
                   }
                 >
                   Confirm

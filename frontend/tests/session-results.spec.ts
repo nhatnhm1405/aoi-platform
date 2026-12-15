@@ -67,6 +67,150 @@ test("HR opens results from the list and records a decision", async ({
   ).toContainText("Pass")
 })
 
+async function recordedDecision(
+  page: Page,
+  request: APIRequestContext,
+  admin = false,
+) {
+  const fixture = await prepare(page, request, admin)
+  const response = await request.put(`${fixture.sessionUrl}/decision`, {
+    headers: fixture.headers,
+    data: { decision: "pass", note: "Original note" },
+  })
+  expect(response.ok()).toBeTruthy()
+  await page.goto(fixture.detail)
+  await expect(page.getByText("Original note")).toBeVisible()
+  return {
+    ...fixture,
+    email: (await response.json()).candidate.email as string,
+  }
+}
+
+test("HR changes Pass to Fail and back across results, sessions and candidates", async ({
+  page,
+  request,
+}) => {
+  const { detail, email } = await recordedDecision(page, request)
+  for (const [from, to] of [
+    ["Pass", "Fail"],
+    ["Fail", "Pass"],
+  ] as const) {
+    await page.getByRole("button", { name: "Change decision" }).click()
+    await expect(page.getByRole("radio", { name: from })).toBeChecked()
+    await page.getByRole("radio", { name: to }).check()
+    await page.getByLabel("Note (optional)").fill(`Updated to ${to}`)
+    await page.getByRole("button", { name: "Save changes" }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog).toContainText(
+      `Change the decision from ${from} to ${to} for Interview Candidate`,
+    )
+    await expect(dialog).toContainText(
+      "previous decision and note will be overwritten",
+    )
+    await dialog.getByRole("button", { name: "Confirm" }).click()
+    await expect(page.getByText(`Updated to ${to}`)).toBeVisible()
+    await page.reload()
+    await expect(page.getByText(to, { exact: true })).toBeVisible()
+    await page.getByRole("link", { name: "Back to sessions" }).click()
+    await expect(
+      page
+        .getByTestId("session-row")
+        .filter({ has: page.locator(`a[href="${detail}"]`) }),
+    ).toContainText(to)
+    await page.getByRole("link", { name: "Candidates", exact: true }).click()
+    await page.getByLabel("Search candidates").fill(email)
+    await expect(
+      page.getByRole("row").filter({ hasText: email }),
+    ).toContainText(`${to}ed`)
+    if (to === "Fail") await page.goto(detail)
+  }
+})
+
+test("HR cancels edits, updates just the note, then clears it", async ({
+  page,
+  request,
+}) => {
+  await recordedDecision(page, request)
+  const edit = page.getByRole("button", { name: "Change decision" })
+  const note = page.getByLabel("Note (optional)")
+  const save = page.getByRole("button", { name: "Save changes" })
+  const dialog = page.getByRole("dialog")
+  await edit.click()
+  await expect(note).toHaveValue("Original note")
+  await note.fill("  Original note  ")
+  await expect(save).toBeDisabled()
+  await note.fill("Discard this")
+  await save.click()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(note).toHaveValue("Discard this")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await edit.click()
+  await expect(note).toHaveValue("Original note")
+  for (const value of ["Revised note", "   "]) {
+    await note.fill(value)
+    await save.click()
+    await expect(dialog).toContainText(
+      "Update the note for Interview Candidate",
+    )
+    await expect(dialog).toContainText("previous note will be overwritten")
+    await dialog.getByRole("button", { name: "Confirm" }).click()
+    await expect(
+      page.getByText(value.trim() || "No note", { exact: true }),
+    ).toBeVisible()
+    if (value.trim()) await edit.click()
+  }
+  await page.reload()
+  await expect(page.getByText("Pass", { exact: true })).toBeVisible()
+  await expect(page.getByText("No note")).toBeVisible()
+})
+
+test("failed save keeps the draft through a detail refetch and retry", async ({
+  page,
+  request,
+}) => {
+  const { sessionUrl } = await recordedDecision(page, request)
+  await page.getByRole("button", { name: "Change decision" }).click()
+  const fail = page.getByRole("radio", { name: "Fail" })
+  const note = page.getByLabel("Note (optional)")
+  const save = page.getByRole("button", { name: "Save changes" })
+  const confirm = page.getByRole("button", { name: "Confirm", exact: true })
+  await fail.check()
+  await note.fill("Keep this draft")
+  await page.route(
+    `${sessionUrl}/decision`,
+    (route) => route.fulfill({ status: 500, json: { detail: "Save failed" } }),
+    { times: 1 },
+  )
+  await page.route(
+    sessionUrl,
+    async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), hr_note: "Refetched note" },
+      })
+    },
+    { times: 1 },
+  )
+  await save.click()
+  await confirm.click()
+  await expect(page.getByText("Refetched note")).toBeVisible()
+  await expect(page.getByText(/Could not save your decision/)).toBeVisible()
+  await expect(fail).toBeChecked()
+  await expect(note).toHaveValue("Keep this draft")
+  await save.click()
+  await confirm.click()
+  await expect(page.getByText("Keep this draft", { exact: true })).toBeVisible()
+})
+
+test("admin can only read a recorded decision", async ({ page, request }) => {
+  await recordedDecision(page, request, true)
+  await expect(
+    page.getByRole("button", { name: "Change decision" }),
+  ).toHaveCount(0)
+  await expect(page.getByRole("radio")).toHaveCount(0)
+})
+
 for (const role of ["admin", "hr"] as const) {
   test(`${role} sees a failed evaluation on mobile`, async ({
     page,
@@ -106,6 +250,12 @@ for (const role of ["admin", "hr"] as const) {
     await page.getByRole("button", { name: "Confirm", exact: true }).click()
     await expect(page.getByText("No note")).toBeVisible()
     await expect(page.getByText("Fail", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "Change decision" }).click()
+    await page.getByRole("radio", { name: "Pass" }).check()
+    await page.getByRole("button", { name: "Save changes" }).click()
+    await page.getByRole("button", { name: "Confirm", exact: true }).click()
+    await expect(page.getByText("Pass", { exact: true })).toBeVisible()
+    await expect(page.getByRole("radio")).toHaveCount(0)
   })
 }
 

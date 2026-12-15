@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -139,6 +140,30 @@ def test_decision_and_replacement(
     )
     assert saved["decided_at"] != initial["decided_at"]
     assert client.get(url, headers=headers_for(first)).json() == saved
+
+
+def test_second_hr_can_clear_note_without_changing_decision(
+    client: TestClient, db: Session
+) -> None:
+    sid, _, _ = completed(db)
+    url = f"{ROOT}/{sid}/decision"
+    first = make_user(db, UserRole.hr)
+    second = make_user(db, UserRole.hr)
+    initial = client.put(
+        url, headers=headers_for(first), json={"decision": "pass", "note": "Evidence"}
+    ).json()
+    assert initial["hr_note"] == "Evidence"
+
+    saved = client.put(
+        url, headers=headers_for(second), json={"decision": "pass", "note": None}
+    ).json()
+    assert saved["hr_decision"] == "pass"
+    assert saved["hr_note"] is None
+    assert saved["decided_by"] == str(second.id)
+    assert datetime.fromisoformat(saved["decided_at"]) > datetime.fromisoformat(
+        initial["decided_at"]
+    )
+    assert client.get(f"{ROOT}/{sid}", headers=headers_for(first)).json() == saved
 
 
 @pytest.mark.parametrize(
