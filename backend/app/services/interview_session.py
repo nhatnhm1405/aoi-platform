@@ -40,6 +40,14 @@ from app.schemas.interview_session import (
     SessionsPublic,
     SessionUpdate,
 )
+from app.schemas.session_results import (
+    CriterionResult,
+    DecisionInput,
+    EvaluationReport,
+    SessionTranscript,
+    TranscriptGroup,
+    TranscriptTurn,
+)
 
 
 def _ends_at(session: InterviewSession) -> datetime | None:
@@ -193,7 +201,73 @@ class InterviewSessionService:
                 else None
             ),
             evaluation_status=evaluation.status if evaluation else None,
+            decided_by_name=self.repository.decision_author(session.decided_by)
+            if session.decided_by
+            else None,
         )
+
+    def transcript(self, session_id: uuid.UUID) -> SessionTranscript:
+        self._get(session_id)
+        groups: list[TranscriptGroup] = []
+        for order, turn in self.repository.transcript(session_id):
+            if not groups or groups[-1].question_id != turn.question_id:
+                groups.append(
+                    TranscriptGroup(
+                        question_id=turn.question_id, order_no=order, turns=[]
+                    )
+                )
+            groups[-1].turns.append(TranscriptTurn.model_validate(turn))
+        return SessionTranscript(groups=groups)
+
+    def evaluation(self, session_id: uuid.UUID) -> EvaluationReport:
+        self._get(session_id)
+        evaluation = self.repository.evaluation(session_id)
+        answered = len(self.repository.answered_turns(session_id))
+        if not evaluation or evaluation.status != EvaluationStatus.completed:
+            return EvaluationReport(
+                status=evaluation.status if evaluation else None,
+                answered_count=answered,
+                scores=[],
+            )
+        return EvaluationReport(
+            status=evaluation.status,
+            answered_count=answered,
+            overall_score=float(evaluation.overall_score)
+            if evaluation.overall_score is not None
+            else None,
+            feedback=evaluation.feedback,
+            completed_at=evaluation.completed_at,
+            scores=[
+                CriterionResult(
+                    criterion_id=c.id,
+                    name=c.name,
+                    weight_percent=float(c.weight_percent),
+                    score=float(s.score),
+                    comment=s.comment,
+                )
+                for c, s in self.repository.scores(session_id)
+            ],
+        )
+
+    def decide(
+        self, session_id: uuid.UUID, body: DecisionInput, user_id: uuid.UUID
+    ) -> SessionDetail:
+        session = self.repository.get(session_id, lock=True)
+        if session is None:
+            raise not_found("Interview session")
+        if session.status != SessionStatus.completed:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.INVALID_STATUS,
+                "Only completed sessions can receive a decision",
+            )
+        session.hr_decision = HrDecision(body.decision)
+        session.hr_note = body.note
+        session.decided_by = session.updated_by = user_id
+        session.decided_at = session.updated_at = get_datetime_utc()
+        self.repository.add(session)
+        self.repository.commit()
+        return self.get(session_id)
 
     def open_session(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
         # Candidate deletion locks this row before checking for active sessions.

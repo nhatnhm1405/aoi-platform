@@ -6,6 +6,7 @@ import { useState } from "react"
 import { type SessionDetail, SessionsService } from "@/client"
 import { SessionCriteria } from "@/components/Sessions/SessionCriteria"
 import { SessionQuestions } from "@/components/Sessions/SessionQuestions"
+import { SessionResults } from "@/components/Sessions/SessionResults"
 import { SessionSettings } from "@/components/Sessions/SessionSettings"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,8 @@ function SessionConfiguration() {
   const cache = useQueryClient()
   const detail = useQuery({
     queryKey: ["sessions", "detail", sessionId],
+    refetchInterval: (query) =>
+      query.state.data?.evaluation_status === "processing" ? 3000 : false,
     queryFn: async () =>
       (await SessionsService.getSession({ path: { session_id: sessionId } }))
         .data,
@@ -67,16 +70,19 @@ function SessionConfiguration() {
     }
   }
   const canWrite = currentUser.role === "hr" && detail.data?.status === "draft"
+  const completed = detail.data?.status === "completed"
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <Link
-        to="/candidates"
+        to={completed ? "/sessions" : "/candidates"}
         className="text-sm text-muted-foreground underline"
       >
-        Back to candidates
+        {completed ? "Back to sessions" : "Back to candidates"}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Interview session</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {completed ? "Interview results" : "Interview session"}
+        </h1>
         {detail.data && (
           <Badge variant="secondary">
             {detail.data.status.replace(/_/g, " ")}
@@ -150,30 +156,36 @@ function SessionConfiguration() {
             <p className="text-sm text-muted-foreground">
               {detail.data.candidate.email} · {detail.data.job_position.title}
             </p>
-            {!canWrite && (
+            {!canWrite && !completed && (
               <p className="text-sm text-muted-foreground">
                 Read-only session configuration.
               </p>
             )}
           </div>
-          <SessionSettings
-            key={`settings-${sessionId}`}
+          <SessionResults
+            key={sessionId}
             session={detail.data}
-            canWrite={canWrite}
-            onSaved={onSaved}
-          />
-          <SessionQuestions
-            key={`questions-${sessionId}`}
-            session={detail.data}
-            canWrite={canWrite}
-            onSaved={onSaved}
-          />
-          <SessionCriteria
-            key={`criteria-${sessionId}`}
-            session={detail.data}
-            canWrite={canWrite}
-            onSaved={onSaved}
-          />
+            isHR={currentUser.role === "hr"}
+          >
+            <SessionSettings
+              key={`settings-${sessionId}`}
+              session={detail.data}
+              canWrite={canWrite}
+              onSaved={onSaved}
+            />
+            <SessionQuestions
+              key={`questions-${sessionId}`}
+              session={detail.data}
+              canWrite={canWrite}
+              onSaved={onSaved}
+            />
+            <SessionCriteria
+              key={`criteria-${sessionId}`}
+              session={detail.data}
+              canWrite={canWrite}
+              onSaved={onSaved}
+            />
+          </SessionResults>
         </>
       )}
     </div>
