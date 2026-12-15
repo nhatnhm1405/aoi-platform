@@ -1874,6 +1874,36 @@ export type usersUpdateUserResponses = {
 
 export type usersUpdateUserResponse = usersUpdateUserResponses[keyof usersUpdateUserResponses];
 
+export type usersRestoreUserData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/restore';
+};
+
+export type usersRestoreUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersRestoreUserError = usersRestoreUserErrors[keyof usersRestoreUserErrors];
+
+export type usersRestoreUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPublic;
+};
+
+export type usersRestoreUserResponse = usersRestoreUserResponses[keyof usersRestoreUserResponses];
+
 export type jobPositionsListPositionsData = {
     body?: never;
     path?: never;

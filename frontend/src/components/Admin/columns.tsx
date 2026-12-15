@@ -50,11 +50,26 @@ export const columns: ColumnDef<DataTableFeatures, UserTableData>[] = [
     ),
   },
   {
+    id: "status",
+    header: "Status",
+    cell: ({ row }) =>
+      row.original.deleted_at ? (
+        <Badge variant="secondary">Deactivated</Badge>
+      ) : (
+        <Badge
+          variant="outline"
+          className="text-emerald-700 dark:text-emerald-400"
+        >
+          Active
+        </Badge>
+      ),
+  },
+  {
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <UserActionsMenu user={row.original} />
+        <UserActionsMenu key={row.original.id} user={row.original} />
       </div>
     ),
   },

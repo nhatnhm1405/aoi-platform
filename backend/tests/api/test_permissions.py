@@ -36,6 +36,7 @@ ADMIN_OPERATIONS = [
     ("GET", f"{API}/users/{uuid.uuid4()}"),
     ("PATCH", f"{API}/users/{uuid.uuid4()}"),
     ("DELETE", f"{API}/users/{uuid.uuid4()}"),
+    ("POST", f"{API}/users/{uuid.uuid4()}/restore"),
     ("POST", f"{API}/utils/test-email/"),
 ]
 

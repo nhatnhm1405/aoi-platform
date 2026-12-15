@@ -428,7 +428,13 @@ def test_self_delete_does_not_deactivate(
     assert me.deleted_at is None
 
 
-# --- Delete (kept as it is until #30) -----------------------------------------
+# --- Deactivate and restore (#30) --------------------------------------------
+
+
+def test_account_status_requires_login(client: TestClient) -> None:
+    url = f"{USERS}/{uuid.uuid4()}"
+    assert client.delete(url).status_code == 401
+    assert client.post(f"{url}/restore").status_code == 401
 
 
 def test_delete_user(
@@ -437,7 +443,7 @@ def test_delete_user(
     user = create_random_user(db)
     r = client.delete(f"{USERS}/{user.id}", headers=superuser_token_headers)
     assert r.status_code == 200
-    assert r.json()["message"] == "User deleted successfully"
+    assert r.json()["message"] == "User deactivated successfully"
     db.refresh(user)
     assert user.deleted_at is not None
 
@@ -455,7 +461,10 @@ def test_delete_self_is_refused(
     admin = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
     assert admin
     r = client.delete(f"{USERS}/{admin.id}", headers=superuser_token_headers)
-    assert r.status_code == 403
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "CANNOT_MODIFY_SELF"
+    db.refresh(admin)
+    assert admin.is_active
 
 
 def test_public_signup_is_removed(client: TestClient, db: Session) -> None:
@@ -465,3 +474,92 @@ def test_public_signup_is_removed(client: TestClient, db: Session) -> None:
     )
     assert r.status_code in (401, 404, 405)
     assert db.exec(select(User).where(User.email == email)).first() is None
+
+
+@pytest.mark.parametrize("role", ["hr", "admin"])
+def test_account_lifecycle(
+    client: TestClient, db: Session, superuser_token_headers: dict[str, str], role: str
+) -> None:
+    headers = superuser_token_headers
+    admin = user_service_for(db).get_user_by_email(settings.FIRST_SUPERUSER)
+    assert admin
+    body = new_user_body(role=role)
+    created = client.post(f"{USERS}/", headers=headers, json=body).json()
+    user = db.get(User, uuid.UUID(created["id"]))
+    assert user
+    url = f"{USERS}/{user.id}"
+    credentials = {"username": body["email"], "password": body["password"]}
+    old_headers = user_authentication_headers(
+        client=client, email=body["email"], password=body["password"]
+    )
+    assert client.delete(url, headers=headers).status_code == 200
+    db.refresh(user)
+    assert user.deleted_at is not None and user.deleted_by == admin.id
+    for response in (
+        client.delete(url, headers=headers),
+        client.patch(url, headers=headers, json={"full_name": "Blocked"}),
+    ):
+        assert response.status_code == 404
+        assert response.json()["detail"]["code"] == "NOT_FOUND"
+    login = client.post(f"{settings.API_V1_STR}/auth/login", data=credentials)
+    assert login.status_code == 401
+    assert login.json()["detail"]["code"] == "INVALID_CREDENTIALS"
+    me = f"{settings.API_V1_STR}/auth/me"
+    assert client.get(me, headers=old_headers).status_code == 401
+
+    restored = client.post(f"{url}/restore", headers=headers)
+    assert restored.status_code == 200
+    assert restored.json() == created
+    db.refresh(user)
+    assert user.deleted_at is None and user.deleted_by is None
+    assert user.updated_by == admin.id
+    login = client.post(f"{settings.API_V1_STR}/auth/login", data=credentials)
+    assert login.status_code == 200
+    assert client.get(me, headers=old_headers).status_code == 200
+
+
+def test_restore_active_is_noop(
+    client: TestClient, db: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    user = create_random_user(db)
+    before = user.model_dump()
+    r = client.post(f"{USERS}/{user.id}/restore", headers=superuser_token_headers)
+    assert r.status_code == 200
+    db.refresh(user)
+    assert user.model_dump() == before
+
+
+def test_restore_missing(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    r = client.post(f"{USERS}/{uuid.uuid4()}/restore", headers=superuser_token_headers)
+    assert r.status_code == 404
+    assert r.json()["detail"]["code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("miss_precheck", [False, True])
+def test_restore_email_reused(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    miss_precheck: bool,
+) -> None:
+    user = create_random_user(db)
+    url = f"{USERS}/{user.id}"
+    headers = superuser_token_headers
+    assert client.delete(url, headers=headers).status_code == 200
+    db.refresh(user)
+    audit = (user.deleted_at, user.deleted_by)
+    replacement = new_user_body(email=user.email.upper())
+    assert (
+        client.post(f"{USERS}/", headers=headers, json=replacement).status_code == 200
+    )
+    if miss_precheck:
+        # Force the unique index to catch a conflict missed by the lookup.
+        monkeypatch.setattr(UserRepository, "get_active_by_email", lambda *_: None)
+    r = client.post(f"{url}/restore", headers=headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "EMAIL_TAKEN"
+    db.refresh(user)
+    assert (user.deleted_at, user.deleted_by) == audit

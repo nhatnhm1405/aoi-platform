@@ -13,7 +13,11 @@ import { requireRole } from "@/lib/auth"
 function getUsersQueryOptions() {
   return {
     queryFn: async () =>
-      (await UsersService.readUsers({ query: { skip: 0, limit: 200 } })).data,
+      (
+        await UsersService.readUsers({
+          query: { skip: 0, limit: 200, include_deleted: true },
+        })
+      ).data,
     queryKey: ["users"],
   }
 }

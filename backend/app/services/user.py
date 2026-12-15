@@ -115,18 +115,30 @@ class UserService:
         return Message(message="Password updated successfully")
 
     def delete_user(self, user_id: uuid.UUID, current_user: User) -> Message:
-        user = self.user_repo.get(user_id)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-        if user == current_user:
-            raise HTTPException(
-                status_code=403,
-                detail="Super users are not allowed to delete themselves",
-            )
+        user = self.get_active_user(user_id)
+        if user.id == current_user.id:
+            raise cannot_modify_self("You cannot deactivate your own account")
         self.user_repo.soft_delete(
             user, deleted_by=current_user.id, at=get_datetime_utc()
         )
-        return Message(message="User deleted successfully")
+        return Message(message="User deactivated successfully")
+
+    def restore_user(self, user_id: uuid.UUID, *, admin: User) -> User:
+        user = self.user_repo.get(user_id)
+        if user is None:
+            raise not_found("User")
+        if user.is_active:
+            return user
+        if self.user_repo.get_active_by_email(user.email):
+            raise email_taken()
+        user.deleted_at = None
+        user.deleted_by = None
+        user.updated_by = admin.id
+        try:
+            return self.user_repo.save(user)
+        except EmailTakenError:
+            # A concurrent request claimed the email after the lookup.
+            raise email_taken()
 
     def authenticate(self, *, email: str, password: str) -> User | None:
         """The active user with these credentials, or None."""

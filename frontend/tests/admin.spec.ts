@@ -178,29 +178,53 @@ test.describe("Admin user management", () => {
     await logInUser(page, email, newPassword)
   })
 
-  test("Delete a user successfully", async ({ page }) => {
-    await page.goto("/admin")
-
+  test("Cancel, deactivate and restore an account", async ({ page }) => {
     const email = randomEmail()
-    const password = randomPassword()
-
-    await createUser({ email, password })
+    await createUser({ email, password: randomPassword() })
+    await page.goto("/admin")
+    const row = page.getByRole("row").filter({ hasText: email })
+    const actions = row.getByRole("button")
+    const deactivate = page.getByRole("menuitem", {
+      name: "Deactivate Account",
+    })
+    await actions.click()
+    await deactivate.click()
+    await expect(page.getByRole("dialog")).toContainText(email)
+    await page.getByRole("button", { name: "Cancel" }).click()
+    await expect(row.getByText("Active", { exact: true })).toBeVisible()
+    await actions.click()
+    await deactivate.click()
+    await page.getByRole("button", { name: "Deactivate", exact: true }).click()
+    await expect(page.getByText("Account deactivated")).toBeVisible()
+    await expect(row.getByText("Deactivated")).toBeVisible()
     await page.reload()
+    await actions.click()
+    await expect(page.getByRole("menuitem", { name: "Edit User" })).toHaveCount(
+      0,
+    )
+    await page.getByRole("menuitem", { name: "Restore Account" }).click()
+    await page.getByRole("button", { name: "Restore", exact: true }).click()
+    await expect(page.getByText("Account restored")).toBeVisible()
+    await expect(row.getByText("Active", { exact: true })).toBeVisible()
+  })
 
-    const userRow = page.getByRole("row").filter({ hasText: email })
-    await userRow.getByRole("button").click()
-
-    await page.getByRole("menuitem", { name: "Delete User" }).click()
-
-    await page.getByRole("button", { name: "Delete" }).click()
-
+  test("Cannot restore an account after email reuse", async ({ page }) => {
+    const email = randomEmail()
+    await createUser({ email, password: randomPassword() })
+    await page.goto("/admin")
+    const row = page.getByRole("row").filter({ hasText: email })
+    await row.getByRole("button").click()
+    await page.getByRole("menuitem", { name: "Deactivate Account" }).click()
+    await page.getByRole("button", { name: "Deactivate", exact: true }).click()
+    await expect(row.getByText("Deactivated")).toBeVisible()
+    await createUser({ email, password: randomPassword() })
+    await row.getByRole("button").click()
+    await page.getByRole("menuitem", { name: "Restore Account" }).click()
+    await page.getByRole("button", { name: "Restore", exact: true }).click()
     await expect(
-      page.getByText("The user was deleted successfully"),
+      page.getByText("An active account already uses this email"),
     ).toBeVisible()
-
-    await expect(
-      page.getByRole("row").filter({ hasText: email }),
-    ).not.toBeVisible()
+    await expect(row.filter({ hasText: "Deactivated" })).toBeVisible()
   })
 
   test("Cancel user creation", async ({ page }) => {
@@ -257,6 +281,19 @@ test.describe("Admin user management", () => {
 
 test.describe("Admin page access control", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
+
+  test("Admin cannot deactivate their own account", async ({ page }) => {
+    const email = randomEmail()
+    const password = randomPassword()
+    await createUser({ email, password, role: "admin" })
+    await logInUser(page, email, password)
+    await page.goto("/admin")
+    const ownRow = page.getByRole("row").filter({ hasText: email })
+    await expect(ownRow).toBeVisible()
+    await expect(
+      ownRow.getByRole("button", { name: `Actions for ${email}` }),
+    ).toHaveCount(0)
+  })
 
   test("HR cannot access admin page", async ({ page }) => {
     const email = randomEmail()
