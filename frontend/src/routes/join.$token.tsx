@@ -30,6 +30,16 @@ import {
   Title,
 } from "@/components/Candidate/parts"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 export const Route = createFileRoute("/join/$token")({
   component: Join,
@@ -288,9 +298,34 @@ function Confirmation({
           { label: "Position", value: access.job_position?.title },
         ]}
       />
-      <Button size="lg" onClick={() => setConfirmed(true)}>
-        Confirm
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Button size="lg" onClick={() => setConfirmed(true)}>
+          Confirm
+        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button size="lg" variant="ghost" className="text-muted-foreground">
+              Something is wrong
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Contact HR</DialogTitle>
+              <DialogDescription>
+                Please contact HR to correct your details before starting the
+                interview.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline" aria-label="Close guidance">
+                  Close
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     </>
   )
 }
