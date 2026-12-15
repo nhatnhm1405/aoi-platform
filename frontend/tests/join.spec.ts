@@ -222,16 +222,6 @@ for (const [state, heading, extra] of [
     "Interview completed",
     { progress: { answered_base: 1, question_count: 1 } },
   ],
-  [
-    "in_progress",
-    "Interview in progress",
-    {
-      candidate: { full_name: "Hidden", email: "hidden@example.com" },
-      job_position: { title: "Hidden" },
-      progress: { answered_base: 0, question_count: 1 },
-      remaining_seconds: 600,
-    },
-  ],
 ] as const) {
   test(`The ${state} state shows its message`, async ({ page }) => {
     await mockAccess(page, { access_state: state, ...extra })
@@ -243,6 +233,78 @@ for (const [state, heading, extra] of [
     await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0)
   })
 }
+
+const currentTurn = "**/api/v1/candidate/session/current-turn"
+
+async function mockResumeConflict(page: Page, code: string, states: string[]) {
+  let reads = 0
+  await page.route("**/api/v1/candidate/session", (route) =>
+    route.fulfill({
+      json: { access_state: states[Math.min(reads++, states.length - 1)] },
+    }),
+  )
+  await page.route(currentTurn, (route) =>
+    route.fulfill({
+      status: 409,
+      json: { detail: { code } },
+    }),
+  )
+  await page.goto("/join/resume-test")
+  return () => reads
+}
+
+test("SESSION_ENDED shows completion without another session read", async ({
+  page,
+}) => {
+  const reads = await mockResumeConflict(page, "SESSION_ENDED", ["in_progress"])
+  await expect(
+    page.getByRole("heading", { name: "Interview completed" }),
+  ).toBeVisible()
+  expect(reads()).toBe(1)
+})
+
+for (const [state, heading] of [
+  ["completed", "Interview completed"],
+  ["expired", "Link expired"],
+  ["cancelled", "Interview cancelled"],
+]) {
+  test(`SESSION_NOT_AVAILABLE refreshes access and shows ${state}`, async ({
+    page,
+  }) => {
+    const reads = await mockResumeConflict(page, "SESSION_NOT_AVAILABLE", [
+      "in_progress",
+      state,
+    ])
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible()
+    expect(reads()).toBe(2)
+  })
+}
+
+test("SESSION_NOT_AVAILABLE polls every five seconds during grace", async ({
+  page,
+}) => {
+  await page.clock.install()
+  const reads = await mockResumeConflict(page, "SESSION_NOT_AVAILABLE", [
+    "in_progress",
+    "in_progress",
+    "in_progress",
+    "completed",
+  ])
+  await expect(
+    page.getByText("Time is up, your interview is being finalized"),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Continue interview" }),
+  ).toHaveCount(0)
+  expect(reads()).toBe(2)
+  await page.clock.fastForward(5000)
+  await expect.poll(reads).toBe(3)
+  await page.clock.fastForward(5000)
+  await expect(
+    page.getByRole("heading", { name: "Interview completed" }),
+  ).toBeVisible()
+  expect(reads()).toBe(4)
+})
 
 test("A connection error offers a retry", async ({ page, request }) => {
   const link = await openLink(request)

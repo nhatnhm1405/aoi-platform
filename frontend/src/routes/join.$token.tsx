@@ -10,7 +10,7 @@ import {
   PlayCircle,
   WifiOff,
 } from "lucide-react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   CandidateService,
@@ -69,6 +69,14 @@ function formatTime(value: string | null | undefined) {
     : null
 }
 
+function InvalidLink() {
+  return (
+    <StatusMessage icon={LinkIcon} title="Invalid link">
+      Check that you opened the full link, or contact HR for a new one.
+    </StatusMessage>
+  )
+}
+
 function Join() {
   const { token } = Route.useParams()
   return <JoinSession key={token} token={token} />
@@ -123,9 +131,7 @@ function JoinSession({ token }: { token: string }) {
         </div>
       ) : query.isError ? (
         isInvalidToken(query.error) ? (
-          <StatusMessage icon={LinkIcon} title="Invalid link">
-            Check that you opened the full link, or contact HR for a new one.
-          </StatusMessage>
+          <InvalidLink />
         ) : (
           <StatusMessage
             icon={WifiOff}
@@ -170,7 +176,12 @@ function AccessScreen({
   checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
   onStart: (turn: InterviewTurnPublic, mode: "voice" | "text") => void
 }) {
-  switch (access.access_state) {
+  const [resumeMode, setResumeMode] = useState<"voice" | "text" | null>(null)
+  switch (
+    access.access_state === "ready" && resumeMode
+      ? "in_progress"
+      : access.access_state
+  ) {
     case "ready":
       return (
         <Confirmation
@@ -178,6 +189,7 @@ function AccessScreen({
           access={access}
           checkConnection={checkConnection}
           onStart={onStart}
+          onResume={setResumeMode}
         />
       )
     case "not_yet_open": {
@@ -199,10 +211,11 @@ function AccessScreen({
     }
     case "in_progress":
       return (
-        <StatusMessage icon={PlayCircle} title="Interview in progress">
-          You have already started this interview. Resuming it is not available
-          yet.
-        </StatusMessage>
+        <ResumeInterview
+          token={token}
+          checkConnection={checkConnection}
+          onContinue={(turn) => onStart(turn, resumeMode ?? "voice")}
+        />
       )
     case "completed":
       return <CompletedScreen />
@@ -222,12 +235,172 @@ function AccessScreen({
   }
 }
 
+function ResumeInterview({
+  token,
+  checkConnection,
+  onContinue,
+}: {
+  token: string
+  checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
+  onContinue: (turn: InterviewTurnPublic) => void
+}) {
+  const query = useQuery({
+    queryKey: ["resume-interview", token],
+    queryFn: async ({ signal }) => {
+      try {
+        const { data } = await CandidateService.getCurrentTurn({
+          headers: { "X-Session-Token": token },
+          signal,
+        })
+        return { turn: data, receivedAt: performance.now() }
+      } catch (error) {
+        if (candidateError(error) === "SESSION_ENDED")
+          return "completed" as const
+        if (candidateError(error) !== "SESSION_NOT_AVAILABLE") throw error
+        // An answer submitted during grace can leave no open turn.
+        const access = await checkConnection(signal)
+        return access.access_state
+      }
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  })
+
+  if (query.isPending)
+    return (
+      <Loader2
+        role="status"
+        aria-label="Loading interview"
+        className="mx-auto size-6 animate-spin"
+      />
+    )
+  if (query.isError) {
+    if (isInvalidToken(query.error)) return <InvalidLink />
+    return (
+      <StatusMessage
+        icon={WifiOff}
+        title="Cannot load the current question"
+        action={<Button onClick={() => query.refetch()}>Try again</Button>}
+      >
+        Check your connection and try again.
+      </StatusMessage>
+    )
+  }
+  if (query.data === "completed") return <CompletedScreen />
+  // checkConnection updates the parent access screen for other terminal states.
+  if (typeof query.data === "string" || query.data.turn.remaining_seconds <= 0)
+    return <Finalizing token={token} checkConnection={checkConnection} />
+
+  return (
+    <ResumePrompt
+      {...query.data}
+      onContinue={onContinue}
+      finalizing={
+        <Finalizing token={token} checkConnection={checkConnection} />
+      }
+    />
+  )
+}
+
+function Finalizing({
+  token,
+  checkConnection,
+}: {
+  token: string
+  checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
+}) {
+  const poll = useQuery({
+    queryKey: ["finalizing-interview", token],
+    queryFn: ({ signal }) => checkConnection(signal),
+    initialData: null,
+    staleTime: 5000,
+    refetchInterval: 5000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    gcTime: 0,
+  })
+  if (isInvalidToken(poll.error)) return <InvalidLink />
+  return (
+    <StatusMessage
+      icon={Clock}
+      title="Time is up, your interview is being finalized"
+    >
+      We'll check again automatically.
+    </StatusMessage>
+  )
+}
+
+function ResumePrompt({
+  turn,
+  receivedAt,
+  onContinue,
+  finalizing,
+}: {
+  finalizing: React.ReactNode
+  turn: InterviewTurnPublic
+  receivedAt: number
+  onContinue: (turn: InterviewTurnPublic) => void
+}) {
+  const offset = Date.parse(turn.server_time) - receivedAt
+  const deadline = Date.parse(turn.ends_at) - offset
+  const secondsLeft = useCallback(
+    () => Math.max(0, Math.ceil((deadline - performance.now()) / 1000)),
+    [deadline],
+  )
+  const [remaining, setRemaining] = useState(turn.remaining_seconds)
+  useEffect(() => {
+    const timer = setInterval(() => setRemaining(secondsLeft()), 1000)
+    return () => clearInterval(timer)
+  }, [secondsLeft])
+  if (!remaining) return finalizing
+  const resume = () => {
+    // Time spent on this screen counts towards the original deadline.
+    const now = performance.now() + offset
+    const seconds = secondsLeft()
+    if (!seconds) return setRemaining(0)
+    onContinue({
+      ...turn,
+      server_time: new Date(now).toISOString(),
+      remaining_seconds: seconds,
+    })
+  }
+  return (
+    <>
+      <Title>Interview in progress</Title>
+      <InfoList
+        rows={[
+          {
+            label: "Questions answered",
+            value: `${turn.progress.answered_base} / ${turn.progress.question_count}`,
+          },
+          {
+            label: "Time remaining",
+            value: (
+              <span role="timer" className="tabular-nums">
+                {Math.floor(remaining / 60)}:
+                {String(remaining % 60).padStart(2, "0")}
+              </span>
+            ),
+          },
+        ]}
+      />
+      <Button size="lg" onClick={resume}>
+        <PlayCircle />
+        Continue interview
+      </Button>
+    </>
+  )
+}
+
 function Confirmation({
+  onResume,
   token,
   access,
   checkConnection,
   onStart,
 }: {
+  onResume: (mode: "voice" | "text") => void
   token: string
   access: CandidateSessionAccess
   checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
@@ -250,16 +423,7 @@ function Confirmation({
       onStart(data, answerMode)
     } catch (cause) {
       if (candidateError(cause) === "SESSION_ALREADY_STARTED") {
-        try {
-          const { data } = await CandidateService.getCurrentTurn({
-            headers: { "X-Session-Token": token },
-          })
-          onStart(data, answerMode)
-        } catch {
-          setError(
-            "Cannot load the current question. Check the interview link again.",
-          )
-        }
+        onResume(answerMode)
       } else
         setError(
           candidateError(cause) === "SESSION_NOT_READY"
