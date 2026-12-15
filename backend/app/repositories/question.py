@@ -2,7 +2,8 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import ColumnElement
-from sqlmodel import Session, col, func, or_, select
+from sqlmodel import Session, col, func, or_, select, update
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     InterviewSession,
@@ -12,6 +13,7 @@ from app.models import (
     QuestionStatus,
     SessionQuestion,
     SessionStatus,
+    get_datetime_utc,
 )
 
 
@@ -87,27 +89,53 @@ class QuestionRepository:
         )
         return list(self.session.exec(query).all()), count
 
-    def is_in_use(self, question_id: uuid.UUID) -> bool:
-        query = (
+    @staticmethod
+    def _in_use_ids() -> SelectOfScalar[uuid.UUID]:
+        return (
             select(SessionQuestion.question_id)
             .join(
                 InterviewSession,
                 col(InterviewSession.id) == col(SessionQuestion.session_id),
             )
             .where(
-                SessionQuestion.question_id == question_id,
                 col(SessionQuestion.deleted_at).is_(None),
                 col(InterviewSession.deleted_at).is_(None),
                 col(InterviewSession.status).in_(
                     [SessionStatus.draft, SessionStatus.open, SessionStatus.in_progress]
                 ),
             )
-            .limit(1)
         )
-        return self.session.exec(query).first() is not None
 
-    def save_all(self, questions: list[Question]) -> list[Question]:
+    def is_in_use(self, question_id: uuid.UUID) -> bool:
+        query = self._in_use_ids().where(SessionQuestion.question_id == question_id)
+        return self.session.exec(query.limit(1)).first() is not None
+
+    def save_suggestions(
+        self,
+        questions: list[Question],
+        *,
+        position_id: uuid.UUID,
+        user_id: uuid.UUID,
+        replace_drafts: bool,
+    ) -> list[Question]:
+        # The caller locks the position first. Replace and insert atomically.
         try:
+            if replace_drafts:
+                self.session.exec(
+                    update(Question)
+                    .where(
+                        col(Question.job_position_id) == position_id,
+                        col(Question.source) == QuestionSource.ai,
+                        col(Question.status) == QuestionStatus.draft,
+                        col(Question.deleted_at).is_(None),
+                        col(Question.id).not_in(self._in_use_ids()),
+                    )
+                    .values(
+                        deleted_at=get_datetime_utc(),
+                        deleted_by=user_id,
+                        updated_by=user_id,
+                    )
+                )
             self.session.add_all(questions)
             self.session.commit()
         except Exception:

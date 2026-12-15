@@ -88,6 +88,54 @@ test("HR generates drafts, edits, approves and soft deletes suggestions", async 
   await expect(rows).toHaveCount(1)
 })
 
+test("HR replaces drafts for the selected position and keeps approved questions", async ({
+  page,
+  request,
+}) => {
+  const hr = await prepare(request)
+  const api = `${apiURL}/api/v1/questions`
+  const headers = hr.headers
+  const generated = await request.post(`${api}/ai-suggestions`, {
+    headers,
+    data: { job_position_id: hr.position.id, count: 2, skill: "OriginalSkill" },
+  })
+  expect(generated.status()).toBe(201)
+  const [approved] = await generated.json()
+  expect(
+    (await request.post(`${api}/${approved.id}/approve`, { headers })).status(),
+  ).toBe(200)
+  await logInUser(page, hr.email, hr.password)
+  await page.goto("/questions")
+  await page.getByRole("button", { name: "Generate AI questions" }).click()
+  const dialog = page.getByRole("dialog")
+  const position = dialog.getByLabel("Position", { exact: true })
+  const replace = dialog.getByRole("checkbox", {
+    name: "Replace existing AI drafts",
+  })
+  await position.selectOption(hr.position.id)
+  await expect(replace).not.toBeChecked()
+  await replace.check()
+  await expect(dialog.getByText(/including edited drafts/)).toBeVisible()
+  await position.selectOption("")
+  await expect(replace).not.toBeChecked()
+  await position.selectOption(hr.position.id)
+  await expect(replace).not.toBeChecked()
+  await replace.check()
+  await dialog.getByLabel("Number of questions").fill("2")
+  await dialog.getByLabel("Skill (optional)").fill("NewSkill")
+  await dialog.getByRole("button", { name: "Regenerate questions" }).click()
+  await expect(dialog).not.toBeVisible()
+  await expect(page.getByLabel("Filter by position")).toHaveValue(
+    hr.position.id,
+  )
+  await expect(page.getByLabel("Filter by status")).toHaveValue("draft")
+  const rows = page.getByRole("row")
+  await expect(rows.filter({ hasText: "NewSkill" })).toHaveCount(2)
+  await expect(rows.filter({ hasText: "OriginalSkill" })).toHaveCount(0)
+  await page.getByLabel("Filter by status").selectOption("active")
+  await expect(rows.filter({ hasText: "OriginalSkill" })).toHaveCount(1)
+})
+
 test("generation shows pending, keeps input after an AI error and retries", async ({
   page,
   request,
@@ -118,14 +166,19 @@ test("generation shows pending, keeps input after an AI error and retries", asyn
     .getByLabel("Position", { exact: true })
     .selectOption(hr.position.id)
   await dialog.getByLabel("Number of questions").fill("2")
+  const replace = dialog.getByRole("checkbox", {
+    name: "Replace existing AI drafts",
+  })
+  await replace.check()
   await dialog
-    .getByRole("button", { name: "Generate questions", exact: true })
+    .getByRole("button", { name: "Regenerate questions", exact: true })
     .click()
   try {
     await expect(
       dialog.getByRole("button", { name: "Generating...", exact: true }),
     ).toBeDisabled()
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    await expect(replace).toBeDisabled()
     await page.keyboard.press("Escape")
     await expect(dialog).toBeVisible()
   } finally {
@@ -136,9 +189,10 @@ test("generation shows pending, keeps input after an AI error and retries", asyn
   await expect(dialog.getByLabel("Position", { exact: true })).toHaveValue(
     hr.position.id,
   )
+  await expect(replace).toBeChecked()
   await page.unroute(url)
   await dialog
-    .getByRole("button", { name: "Generate questions", exact: true })
+    .getByRole("button", { name: "Regenerate questions", exact: true })
     .click()
   await expect(dialog).not.toBeVisible()
   await expect(
@@ -277,6 +331,15 @@ test("mobile generation and long approval dialogs fit the viewport", async ({
     dialog.getByRole("button", { name: "Generate questions", exact: true }),
   ).toBeDisabled()
   await expect(dialog).toBeVisible()
+  await dialog
+    .getByLabel("Position", { exact: true })
+    .selectOption(hr.position.id)
+  await dialog
+    .getByRole("checkbox", { name: "Replace existing AI drafts" })
+    .check()
+  await expect(
+    dialog.getByRole("button", { name: "Regenerate questions" }),
+  ).toBeEnabled()
   expect(
     await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBeTruthy()

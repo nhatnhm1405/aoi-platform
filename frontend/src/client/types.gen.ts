@@ -981,7 +981,7 @@ export type QuestionSuggestionsCreate = {
     /**
      * Replace Drafts
      */
-    replace_drafts?: false;
+    replace_drafts?: boolean;
 };
 
 /**

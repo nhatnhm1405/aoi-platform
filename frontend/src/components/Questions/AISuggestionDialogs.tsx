@@ -7,6 +7,7 @@ import {
   QuestionsService,
 } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,7 @@ export function GenerateQuestions({
 }) {
   const cache = useQueryClient()
   const [positionId, setPositionId] = useState(initialPosition ?? "")
+  const [replaceDrafts, setReplaceDrafts] = useState(false)
   const [count, setCount] = useState("5")
   const [skill, setSkill] = useState("")
   const [difficulty, setDifficulty] = useState<
@@ -44,6 +46,7 @@ export function GenerateQuestions({
         body: {
           job_position_id: positionId,
           count: Number(count),
+          replace_drafts: replaceDrafts,
           skill: skill.trim() || undefined,
           difficulty: difficulty || undefined,
         },
@@ -93,7 +96,10 @@ export function GenerateQuestions({
               required
               disabled={mutation.isPending}
               value={positionId}
-              onChange={(e) => setPositionId(e.target.value)}
+              onChange={(e) => {
+                setPositionId(e.target.value)
+                setReplaceDrafts(false)
+              }}
             >
               <option value="">Select a position</option>
               {positions.map((p) => (
@@ -148,6 +154,33 @@ export function GenerateQuestions({
               ))}
             </select>
           </label>
+          <div className="grid gap-2">
+            <label htmlFor="ai-replace" className="flex items-center gap-2">
+              <Checkbox
+                id="ai-replace"
+                checked={replaceDrafts}
+                disabled={!positionId || mutation.isPending}
+                onCheckedChange={(checked) =>
+                  setReplaceDrafts(checked === true)
+                }
+                aria-describedby={
+                  replaceDrafts ? "ai-replace-warning" : undefined
+                }
+              />
+              Replace existing AI drafts
+            </label>
+            {replaceDrafts && (
+              <p
+                id="ai-replace-warning"
+                role="status"
+                className="rounded-md bg-muted p-3 text-sm"
+              >
+                This will replace all AI drafts for this position, including
+                edited drafts. Approved questions and questions in use will be
+                kept.
+              </p>
+            )}
+          </div>
           {mutation.isPending && (
             <p role="status">Generating questions. This may take a minute...</p>
           )}
@@ -166,7 +199,11 @@ export function GenerateQuestions({
               Cancel
             </Button>
             <Button type="submit" disabled={!canGenerate}>
-              {mutation.isPending ? "Generating..." : "Generate questions"}
+              {mutation.isPending
+                ? "Generating..."
+                : replaceDrafts
+                  ? "Regenerate questions"
+                  : "Generate questions"}
             </Button>
           </DialogFooter>
         </form>
