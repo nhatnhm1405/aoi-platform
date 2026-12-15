@@ -306,3 +306,22 @@ def test_token_only_reaches_its_own_session(client: TestClient, db: Session) -> 
     second_name = session_candidate(db, second).full_name
     assert get(client, first_token).json()["candidate"]["full_name"] == first_name
     assert get(client, second_token).json()["candidate"]["full_name"] == second_name
+
+
+def test_deactivated_hr_keeps_open_interview_accessible(
+    client: TestClient, db: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    session, token = linked_session(
+        db,
+        available_from=get_datetime_utc() - timedelta(minutes=1),
+        available_until=get_datetime_utc() + timedelta(hours=1),
+    )
+    assert session.created_by is not None
+    response = client.delete(
+        f"{settings.API_V1_STR}/users/{session.created_by}",
+        headers=superuser_token_headers,
+    )
+    assert response.status_code == 200
+    db.refresh(session)
+    assert session.status == SessionStatus.open
+    assert get(client, token).json()["access_state"] == "ready"

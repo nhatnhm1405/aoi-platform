@@ -101,6 +101,14 @@ def delete_user(
     user_service: UserServiceDep, admin: AdminUser, user_id: uuid.UUID
 ) -> Message:
     """
-    Delete a user.
+    Deactivate an account without cancelling its interviews.
     """
     return user_service.delete_user(user_id, admin)
+
+
+@router.post("/{user_id}/restore", response_model=UserPublic)
+def restore_user(
+    user_service: UserServiceDep, admin: AdminUser, user_id: uuid.UUID
+) -> Any:
+    """Restore an account, leaving an active account unchanged."""
+    return user_service.restore_user(user_id, admin=admin)
