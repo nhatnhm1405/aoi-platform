@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { handleError } from "@/utils"
+import { useSessionErrors } from "./useSessionErrors"
 
 async function loadQuestions(positionId: string) {
   const pages = await Promise.all(
@@ -44,7 +44,7 @@ export function SessionQuestions({
     session.questions,
   )
   const [search, setSearch] = useState("")
-  const [error, setError] = useState("")
+  const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
   const options = useQuery({
     queryKey: ["questions", "session-options", session.job_position.id],
@@ -60,7 +60,7 @@ export function SessionQuestions({
         },
       }),
     onError: (err: Error) => {
-      handleError.call(setError, err)
+      onError(err)
       void options.refetch()
     },
     onSuccess: ({ data }) => {
@@ -102,8 +102,8 @@ export function SessionQuestions({
       </div>
       {session.question_count > selected.length && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          Select at least {session.question_count} questions before opening the
-          session.
+          Select at least {session.question_count} questions to match the
+          session settings.
         </p>
       )}
       <ol className="grid gap-3" aria-label="Selected questions">
@@ -239,7 +239,7 @@ export function SessionQuestions({
             <Button
               disabled={mutation.isPending}
               onClick={() => {
-                setError("")
+                clearErrors()
                 setSaved(false)
                 mutation.mutate()
               }}
@@ -249,11 +249,7 @@ export function SessionQuestions({
           </div>
         </>
       )}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
+      {errors}
       {saved && <p role="status">Questions saved.</p>}
     </section>
   )

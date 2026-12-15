@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react"
 import { type SessionDetail, SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { handleError } from "@/utils"
+import { useSessionErrors } from "./useSessionErrors"
 
 type EditableCriterion = {
   key: string
@@ -37,7 +37,7 @@ export function SessionCriteria({
       weight: String(item.weight_percent),
     })),
   )
-  const [error, setError] = useState("")
+  const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
   const [confirmSuggestions, setConfirmSuggestions] = useState(false)
   const save = useMutation({
@@ -52,7 +52,7 @@ export function SessionCriteria({
           })),
         },
       }),
-    onError: handleError.bind(setError),
+    onError,
     onSuccess: ({ data }) => {
       onSaved(data)
       setSaved(true)
@@ -64,7 +64,7 @@ export function SessionCriteria({
         path: { session_id: session.id },
         query: { source: "questions" },
       }),
-    onError: handleError.bind(setError),
+    onError,
     onSuccess: ({ data }) => {
       setItems(
         data.items.map((item) => ({
@@ -92,7 +92,7 @@ export function SessionCriteria({
     setConfirmSuggestions(false)
   }
   function generate() {
-    setError("")
+    clearErrors()
     suggest.mutate()
   }
   return (
@@ -147,7 +147,7 @@ export function SessionCriteria({
         onSubmit={(event) => {
           event.preventDefault()
           if (canWrite && !pending) {
-            setError("")
+            clearErrors()
             setSaved(false)
             save.mutate()
           }
@@ -231,17 +231,14 @@ export function SessionCriteria({
         <output aria-label="Weight total" className="font-medium">
           Total weight: {Number.isFinite(total) ? total.toFixed(2) : "—"}%
         </output>
-        {total !== 100 && (
+        {canWrite && total !== 100 && (
           <p className="text-sm text-amber-700 dark:text-amber-400">
-            Draft criteria can be saved now. Total weight must reach 100% before
-            opening the session.
+            {session.status === "draft"
+              ? "Draft criteria can be saved now. Total weight must reach 100% before opening the session."
+              : "Total weight must be 100% to save an open session."}
           </p>
         )}
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
+        {errors}
         {saved && <p role="status">Criteria saved.</p>}
         {canWrite && (
           <div className="flex flex-wrap gap-2">

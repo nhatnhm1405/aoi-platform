@@ -4,7 +4,7 @@ import { useState } from "react"
 import { type SessionDetail, SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { handleError } from "@/utils"
+import { useSessionErrors } from "./useSessionErrors"
 
 export type SettingsValues = {
   question_count: string
@@ -135,7 +135,7 @@ export function SessionSettings({
   onSaved: (session: SessionDetail) => void
 }) {
   const [values, setValues] = useState(() => settingsValues(session))
-  const [error, setError] = useState("")
+  const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
   const mutation = useMutation({
     mutationFn: () =>
@@ -143,7 +143,7 @@ export function SessionSettings({
         path: { session_id: session.id },
         body: settingsBody(values),
       }),
-    onError: handleError.bind(setError),
+    onError,
     onSuccess: ({ data }) => {
       onSaved(data)
       setSaved(true)
@@ -160,7 +160,7 @@ export function SessionSettings({
         onSubmit={(event) => {
           event.preventDefault()
           if (canWrite && !mutation.isPending) {
-            setError("")
+            clearErrors()
             setSaved(false)
             mutation.mutate()
           }
@@ -174,11 +174,7 @@ export function SessionSettings({
             setSaved(false)
           }}
         />
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
+        {errors}
         {saved && <p role="status">Settings saved.</p>}
         {canWrite && (
           <Button

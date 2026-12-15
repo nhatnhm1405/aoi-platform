@@ -2643,6 +2643,36 @@ export type sessionsOpenSessionResponses = {
 
 export type sessionsOpenSessionResponse = sessionsOpenSessionResponses[keyof sessionsOpenSessionResponses];
 
+export type sessionsCancelSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/cancel';
+};
+
+export type sessionsCancelSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsCancelSessionError = sessionsCancelSessionErrors[keyof sessionsCancelSessionErrors];
+
+export type sessionsCancelSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsCancelSessionResponse = sessionsCancelSessionResponses[keyof sessionsCancelSessionResponses];
+
 export type sessionsReissueLinkData = {
     body?: never;
     path: {
