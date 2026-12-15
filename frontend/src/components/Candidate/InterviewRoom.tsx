@@ -245,11 +245,11 @@ function AnswerTurn({
       } else {
         if (mode === "voice") {
           mic.clear()
-          changeMode("text")
+          if (code !== "STT_EMPTY") changeMode("text")
         }
         setError(
           code === "STT_EMPTY"
-            ? "No speech was recognized. You can answer using text."
+            ? "No speech was recognized. Please record your answer again."
             : code === "STT_UNAVAILABLE"
               ? "Transcription is unavailable. You can answer using text."
               : "Could not send your answer. Your typed answer is kept; check your connection and try again.",
@@ -265,6 +265,7 @@ function AnswerTurn({
     mic.state === "recording" ||
     mic.state === "requesting" ||
     mic.state === "converting"
+  const sendOnly = remaining === 0 && !!mic.blob
   const phase =
     busy || mic.state === "converting"
       ? "thinking"
@@ -323,6 +324,7 @@ function AnswerTurn({
           <Button
             variant="ghost"
             className={`rounded-full ${mode === "voice" ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+            disabled={sendOnly}
             aria-pressed={mode === "voice"}
             onClick={() => changeMode("voice")}
           >
@@ -331,6 +333,7 @@ function AnswerTurn({
           <Button
             variant="ghost"
             className={`rounded-full ${mode === "text" ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+            disabled={sendOnly}
             aria-pressed={mode === "text"}
             onClick={() => {
               mic.clear()
@@ -386,11 +389,12 @@ function AnswerTurn({
             ) : (
               <Button
                 className="size-16 self-center rounded-full"
-                aria-label="Record answer"
-                disabled={recording || !!mic.blob}
+                aria-label={mic.blob ? "Re-record answer" : "Record answer"}
+                disabled={recording || remaining === 0}
                 onClick={() => {
                   audio.current?.pause()
                   setAutoPlay(false)
+                  setError(null)
                   void mic.record()
                 }}
               >

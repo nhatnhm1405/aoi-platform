@@ -151,62 +151,167 @@ test("Text-only entry works without a microphone; duplicate clicks send once and
   ).toBeVisible()
 })
 
-for (const code of ["STT_EMPTY", "STT_UNAVAILABLE"]) {
-  test(`${code} falls back to text and releases the microphone`, async ({
+async function openVoice(page: Page) {
+  await openMock(page)
+  await page.getByRole("button", { name: "Continue using text" }).click()
+  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
+}
+
+async function recordAnswer(page: Page, duration = 1100, again = false) {
+  await page
+    .getByRole("button", {
+      name: again ? "Re-record answer" : "Record answer",
+      exact: true,
+    })
+    .click()
+  const stop = page.getByRole("button", { name: "Stop recording" })
+  await expect(stop).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Send answer" })).toBeDisabled()
+  await page.waitForTimeout(duration)
+  await stop.click()
+  await expect(page.getByText("Recording ready to send.")).toBeVisible()
+}
+
+function nextAnswer(mode: "voice" | "text") {
+  return {
+    answered_turn: {
+      turn_id: "turn-1",
+      answer_text: "Answer",
+      answer_mode: mode,
+    },
+    session_state: "in_progress",
+    next_turn: turn("turn-2", "Next question"),
+  }
+}
+
+test("Re-record sends only the last WAV, even on repeated clicks", async ({
+  page,
+}) => {
+  await openVoice(page)
+  // Measure both encoded WAVs independently of the multipart upload.
+  const wavSizes = await page.evaluateHandle(() => {
+    const sizes: number[] = []
+    window.Blob = new Proxy(Blob, {
+      construct(target, args) {
+        const blob = Reflect.construct(target, args) as Blob
+        if (blob.type === "audio/wav") sizes.push(blob.size)
+        return blob
+      },
+    })
+    return sizes
+  })
+  const uploads: Buffer[] = []
+  await page.route(
+    "**/api/v1/candidate/turns/*/answer/voice",
+    async (route) => {
+      expect(route.request().headers()["content-type"]).toContain(
+        "multipart/form-data;",
+      )
+      uploads.push(route.request().postDataBuffer()!)
+      await route.fulfill({ json: nextAnswer("voice") })
+    },
+  )
+  await recordAnswer(page)
+  await recordAnswer(page, 3000, true)
+  const sizes = await wavSizes.jsonValue()
+  expect(sizes).toHaveLength(2)
+  expect(sizes[1]).toBeGreaterThan(sizes[0])
+  expect(uploads).toHaveLength(0)
+  await page
+    .getByRole("button", { name: "Send answer" })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click()
+      button.click()
+    })
+  await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+  expect(uploads).toHaveLength(1)
+  const body = uploads[0]
+  const start = body.indexOf("RIFF")
+  expect(start).toBeGreaterThan(0)
+  expect(body.readUInt32LE(start + 4) + 8).toBe(sizes[1])
+  expect(body.lastIndexOf("\r\n--") - start).toBe(sizes[1])
+})
+
+test("Re-record is disabled at zero while the current answer can still be sent", async ({
+  page,
+}) => {
+  await page.clock.install()
+  await openVoice(page)
+  await recordAnswer(page)
+  const again = page.getByRole("button", { name: "Re-record answer" })
+  await expect(again).toBeEnabled()
+  await page.clock.fastForward(600000)
+  await expect(page.getByRole("timer")).toHaveText("0:00")
+  await expect(again).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Text answer" })).toBeDisabled()
+  await page.route("**/api/v1/candidate/turns/turn-1/answer/voice", (route) =>
+    route.fulfill({
+      json: {
+        ...nextAnswer("voice"),
+        session_state: "completed",
+        next_turn: null,
+      },
+    }),
+  )
+  await page.getByRole("button", { name: "Send answer" }).click()
+  await expect(
+    page.getByRole("heading", { name: "Interview completed" }),
+  ).toBeVisible()
+})
+
+for (const [code, retry] of [
+  ["STT_EMPTY", "voice"],
+  ["STT_EMPTY", "text"],
+  ["STT_UNAVAILABLE", "voice"],
+  ["STT_UNAVAILABLE", "text"],
+] as const) {
+  test(`${code} allows retry by ${retry} on the same turn`, async ({
     page,
   }) => {
-    await openMock(page)
-    await page.getByRole("button", { name: "Continue using text" }).click()
-    await page
-      .getByRole("button", { name: "Voice answer", exact: true })
-      .click()
+    await openVoice(page)
+    let attempts = 0
     await page.route(
-      "**/api/v1/candidate/turns/*/answer/voice",
-      async (route) => {
-        expect(route.request().headers()["content-type"]).toContain(
-          "multipart/form-data;",
-        )
-        expect(
-          route.request().postDataBuffer()?.includes(Buffer.from("RIFF")),
-        ).toBeTruthy()
-        await route.fulfill({
-          status: code === "STT_EMPTY" ? 422 : 502,
-          json: { detail: { code } },
-        })
+      "**/api/v1/candidate/turns/turn-1/answer/voice",
+      (route) => {
+        if (++attempts === 1)
+          return route.fulfill({
+            status: code === "STT_EMPTY" ? 422 : 502,
+            json: { detail: { code } },
+          })
+        return route.fulfill({ json: nextAnswer("voice") })
       },
     )
-    await page
-      .getByRole("button", { name: "Record answer", exact: true })
-      .click()
-    await expect(
-      page.getByRole("button", { name: "Stop recording" }),
-    ).toBeVisible()
-    await page.waitForTimeout(1100)
-    await page.getByRole("button", { name: "Stop recording" }).click()
-    await expect(page.getByText("Recording ready to send.")).toBeVisible()
-    await page.getByRole("button", { name: "Send answer", exact: true }).click()
-    await expect(page.getByLabel("Type your answer")).toBeVisible()
-    await expect(page.getByRole("alert")).toContainText(
-      code === "STT_EMPTY"
-        ? "No speech was recognized"
-        : "Transcription is unavailable",
+    await page.route("**/api/v1/candidate/turns/turn-1/answer/text", (route) =>
+      route.fulfill({ json: nextAnswer("text") }),
     )
-    await page.getByLabel("Type your answer").fill("Text fallback")
-    await page.route("**/api/v1/candidate/turns/*/answer/text", (route) =>
-      route.fulfill({
-        json: {
-          answered_turn: {
-            turn_id: "turn-1",
-            answer_text: "Text fallback",
-            answer_mode: "text",
-          },
-          session_state: "in_progress",
-          next_turn: turn("turn-2", "Next question"),
-        },
-      }),
-    )
-    await page.getByRole("button", { name: "Send answer", exact: true }).click()
+    await recordAnswer(page)
+    const send = page.getByRole("button", { name: "Send answer", exact: true })
+    await send.click()
+    const voice = page.getByRole("button", {
+      name: "Voice answer",
+      exact: true,
+    })
+    if (code === "STT_EMPTY") {
+      await expect(page.getByRole("alert")).toContainText(
+        "record your answer again",
+      )
+      await expect(voice).toHaveAttribute("aria-pressed", "true")
+      await expect(send).toBeDisabled()
+      if (retry === "text")
+        await page.getByRole("button", { name: "Text answer" }).click()
+    } else {
+      await expect(page.getByLabel("Type your answer")).toBeVisible()
+      await expect(page.getByRole("alert")).toContainText(
+        "Transcription is unavailable",
+      )
+      if (retry === "voice") await voice.click()
+    }
+    if (retry === "voice") await recordAnswer(page)
+    else await page.getByLabel("Type your answer").fill("Text fallback")
+    await send.click()
     await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+    expect(attempts).toBe(retry === "voice" ? 2 : 1)
   })
 }
 
@@ -355,7 +460,20 @@ test("Successful microphone check starts in voice mode and supports text while r
   await expect(
     page.getByRole("button", { name: "Voice answer", exact: true }),
   ).toHaveAttribute("aria-pressed", "true")
-  await page.getByRole("button", { name: "Record answer", exact: true }).click()
+  await recordAnswer(page)
+  const track = await page.evaluateHandle(() => {
+    const acquire = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    )
+    const tracks: MediaStreamTrack[] = []
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      const stream = await acquire(constraints)
+      tracks.push(...stream.getAudioTracks())
+      return stream
+    }
+    return tracks
+  })
+  await page.getByRole("button", { name: "Re-record answer" }).click()
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
   ).toBeVisible()
@@ -364,6 +482,9 @@ test("Successful microphone check starts in voice mode and supports text while r
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
   ).toHaveCount(0)
+  expect(
+    await track.evaluate((tracks) => tracks.map((item) => item.readyState)),
+  ).toEqual(["ended"])
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.screenshot({
     path: "test-results/aoi25-desktop.png",
@@ -507,6 +628,11 @@ test("Resume retries current-turn and keeps the follow-up and deadline while wai
   await expect(page.getByLabel("Question audio")).toBeVisible()
   await page.clock.fastForward(10000)
   await expect(page.getByRole("timer")).toHaveText("1:20")
+  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
+  await recordAnswer(page)
+  await recordAnswer(page, 1100, true)
+  await expect(page.getByText(followUp.question_text)).toBeVisible()
+  await expect(page.getByRole("timer")).toHaveText(/^1:[01]\d$/)
   expect(reads).toBe(2)
   expect(audio).toBe(1)
 })
