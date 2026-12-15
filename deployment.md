@@ -91,3 +91,11 @@ For deployment to your own server, see the [Docker Compose deployment guide](./d
 Install the following GitHub Apps to enable the included repository automation:
 
 * [PR Push](https://github.com/apps/pr-push) lets the pre-commit workflow push automated fixes to pull request branches.
+
+## Candidate CV storage
+
+Compose mounts the named volume `app-cv-data` at `/data/cvs` on the backend only.
+Keep it private and back it up and restore it together with PostgreSQL.
+Recreating the backend keeps the volume. Removing the volume loses the files.
+Outside Docker, the backend uses `~/.aoi/cvs` by default. Set `CV_STORAGE_DIR`
+to override it with a writable private directory outside the web root.

@@ -7,6 +7,7 @@ import {
   CandidatesService,
   type JobPositionPublic,
 } from "@/client"
+import { CandidateCV } from "@/components/Candidates/CandidateCV"
 import { CreateSession } from "@/components/Sessions/CreateSession"
 import { Button } from "@/components/ui/button"
 import {
@@ -278,7 +279,6 @@ export function CandidateDetails({
                 ["Phone", detail.data.phone || "Not provided"],
                 ["Position", detail.data.job_position_title],
                 ["Status", statusLabels[detail.data.status]],
-                ["CV", detail.data.has_cv ? "Available" : "Not uploaded"],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-muted-foreground">{label}</dt>
@@ -286,6 +286,12 @@ export function CandidateDetails({
                 </div>
               ))}
             </dl>
+            <CandidateCV
+              key={candidate.id}
+              candidateId={candidate.id}
+              hasCV={detail.data.has_cv}
+              canWrite={canWrite}
+            />
             <h2 className="font-semibold">Interview sessions</h2>
             {detail.data.sessions.length === 0 ? (
               <p className="text-sm text-muted-foreground">

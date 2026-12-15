@@ -19,6 +19,7 @@ from app.schemas.candidate import (
     CandidateStatus,
     CandidateUpdate,
 )
+from app.services import cv_storage
 
 
 class CandidateService:
@@ -117,6 +118,26 @@ class CandidateService:
             setattr(candidate, key, value)
         candidate.updated_by = user_id
         return self._save(candidate)
+
+    def upload_cv(
+        self, candidate_id: uuid.UUID, user_id: uuid.UUID, data: bytes, suffix: str
+    ) -> CandidatePublic:
+        name = cv_storage.store(data, suffix)
+        try:
+            candidate = self._get(candidate_id, lock=True)
+            previous = candidate.cv_file_path
+            candidate.cv_file_path = name
+            candidate.updated_by = user_id
+            self.repository.commit_cv()
+        except Exception:
+            cv_storage.discard(name)
+            raise
+        if previous:
+            cv_storage.discard(previous)
+        return self._public(self.repository.describe(candidate_id))
+
+    def download_cv(self, candidate_id: uuid.UUID) -> tuple[bytes, str]:
+        return cv_storage.read(self._get(candidate_id).cv_file_path)
 
     def delete(self, candidate_id: uuid.UUID, user_id: uuid.UUID) -> None:
         candidate = self._get(candidate_id, lock=True)

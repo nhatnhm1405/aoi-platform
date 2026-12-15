@@ -48,6 +48,8 @@ services:
 
   backend:
     image: backend:latest
+    volumes:
+      - app-cv-data:/data/cvs
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +65,7 @@ services:
       EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Variable not set}@db:5432/app
       SENTRY_DSN: ${SENTRY_DSN:-}
+      CV_STORAGE_DIR: /data/cvs
       AI_PROVIDER: ${AI_PROVIDER:-fake}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       AI_TTS_PROVIDER: ${AI_TTS_PROVIDER:-vieneu}
@@ -91,3 +94,4 @@ services:
 
 volumes:
   app-db-data:
+  app-cv-data:
