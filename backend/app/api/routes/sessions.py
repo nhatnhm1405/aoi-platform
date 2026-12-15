@@ -22,6 +22,11 @@ from app.schemas.interview_session import (
     SessionsPublic,
     SessionUpdate,
 )
+from app.schemas.session_results import (
+    DecisionInput,
+    EvaluationReport,
+    SessionTranscript,
+)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 Reader = Annotated[User, Depends(require_role(UserRole.admin, UserRole.hr))]
@@ -125,6 +130,30 @@ def suggest_session_criteria(
     _source: Annotated[Literal["questions"], Query(alias="source")] = "questions",
 ) -> CriteriaSuggestions:
     return service.suggest_criteria(session_id)
+
+
+@router.get("/{session_id}/transcript")
+def get_transcript(
+    session_id: uuid.UUID, service: InterviewSessionServiceDep, _reader: Reader
+) -> SessionTranscript:
+    return service.transcript(session_id)
+
+
+@router.get("/{session_id}/evaluation")
+def get_evaluation(
+    session_id: uuid.UUID, service: InterviewSessionServiceDep, _reader: Reader
+) -> EvaluationReport:
+    return service.evaluation(session_id)
+
+
+@router.put("/{session_id}/decision")
+def set_decision(
+    session_id: uuid.UUID,
+    service: InterviewSessionServiceDep,
+    hr: HR,
+    body: DecisionInput,
+) -> SessionDetail:
+    return service.decide(session_id, body, hr.id)
 
 
 @router.post(

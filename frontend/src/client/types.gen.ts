@@ -424,6 +424,32 @@ export type CriterionInput = {
 };
 
 /**
+ * CriterionResult
+ */
+export type CriterionResult = {
+    /**
+     * Criterion Id
+     */
+    criterion_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Comment
+     */
+    comment: string | null;
+};
+
+/**
  * CriterionSuggestion
  */
 export type CriterionSuggestion = {
@@ -492,6 +518,20 @@ export type DecisionCounts = {
 };
 
 /**
+ * DecisionInput
+ */
+export type DecisionInput = {
+    /**
+     * Decision
+     */
+    decision: 'pass' | 'fail';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * DemoSpeechRequest
  */
 export type DemoSpeechRequest = {
@@ -548,6 +588,33 @@ export type DemoTurnResult = {
      * Total Ms
      */
     total_ms: number;
+};
+
+/**
+ * EvaluationReport
+ */
+export type EvaluationReport = {
+    status: EvaluationStatus | null;
+    /**
+     * Overall Score
+     */
+    overall_score?: number | null;
+    /**
+     * Feedback
+     */
+    feedback?: string | null;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Answered Count
+     */
+    answered_count: number;
+    /**
+     * Scores
+     */
+    scores: Array<CriterionResult>;
 };
 
 /**
@@ -1154,6 +1221,10 @@ export type SessionDetail = {
      */
     decided_by: string | null;
     /**
+     * Decided By Name
+     */
+    decided_by_name?: string | null;
+    /**
      * Decided At
      */
     decided_at: string | null;
@@ -1271,6 +1342,16 @@ export type SessionQuestionsInput = {
 export type SessionStatus = 'draft' | 'open' | 'in_progress' | 'completed' | 'cancelled' | 'expired';
 
 /**
+ * SessionTranscript
+ */
+export type SessionTranscript = {
+    /**
+     * Groups
+     */
+    groups: Array<TranscriptGroup>;
+};
+
+/**
  * SessionUpdate
  */
 export type SessionUpdate = {
@@ -1354,6 +1435,55 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TranscriptGroup
+ */
+export type TranscriptGroup = {
+    /**
+     * Question Id
+     */
+    question_id: string;
+    /**
+     * Order No
+     */
+    order_no: number;
+    /**
+     * Turns
+     */
+    turns: Array<TranscriptTurn>;
+};
+
+/**
+ * TranscriptTurn
+ */
+export type TranscriptTurn = {
+    /**
+     * Turn No
+     */
+    turn_no: number;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Question Text
+     */
+    question_text: string;
+    /**
+     * Answer Text
+     */
+    answer_text: string | null;
+    answer_mode: AnswerMode | null;
+    /**
+     * Asked At
+     */
+    asked_at: string;
+    /**
+     * Answered At
+     */
+    answered_at: string | null;
 };
 
 /**
@@ -2605,6 +2735,96 @@ export type sessionsSuggestSessionCriteriaResponses = {
 };
 
 export type sessionsSuggestSessionCriteriaResponse = sessionsSuggestSessionCriteriaResponses[keyof sessionsSuggestSessionCriteriaResponses];
+
+export type sessionsGetTranscriptData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/transcript';
+};
+
+export type sessionsGetTranscriptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetTranscriptError = sessionsGetTranscriptErrors[keyof sessionsGetTranscriptErrors];
+
+export type sessionsGetTranscriptResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionTranscript;
+};
+
+export type sessionsGetTranscriptResponse = sessionsGetTranscriptResponses[keyof sessionsGetTranscriptResponses];
+
+export type sessionsGetEvaluationData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/evaluation';
+};
+
+export type sessionsGetEvaluationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetEvaluationError = sessionsGetEvaluationErrors[keyof sessionsGetEvaluationErrors];
+
+export type sessionsGetEvaluationResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvaluationReport;
+};
+
+export type sessionsGetEvaluationResponse = sessionsGetEvaluationResponses[keyof sessionsGetEvaluationResponses];
+
+export type sessionsSetDecisionData = {
+    body: DecisionInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/decision';
+};
+
+export type sessionsSetDecisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetDecisionError = sessionsSetDecisionErrors[keyof sessionsSetDecisionErrors];
+
+export type sessionsSetDecisionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetDecisionResponse = sessionsSetDecisionResponses[keyof sessionsSetDecisionResponses];
 
 export type sessionsRetryEvaluationData = {
     body?: never;

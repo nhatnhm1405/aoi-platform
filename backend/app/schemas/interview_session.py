@@ -149,6 +149,7 @@ class SessionDetail(SQLModel):
     hr_decision: HrDecision
     hr_note: str | None
     decided_by: uuid.UUID | None
+    decided_by_name: str | None = None
     decided_at: datetime | None
 
 

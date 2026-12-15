@@ -8,6 +8,7 @@ from sqlmodel import Session, col, func, select, update
 from app.models import (
     Candidate,
     Evaluation,
+    EvaluationScore,
     EvaluationStatus,
     HrDecision,
     InterviewSession,
@@ -17,6 +18,7 @@ from app.models import (
     SessionCriterion,
     SessionQuestion,
     SessionStatus,
+    User,
 )
 from app.repositories.session_lifecycle import complete_overdue
 
@@ -206,6 +208,48 @@ class InterviewSessionRepository:
                 .order_by(col(SessionCriterion.created_at), col(SessionCriterion.id))
             ).all()
         )
+
+    def decision_author(self, user_id: uuid.UUID) -> str | None:
+        return self.session.exec(
+            select(User.full_name).where(User.id == user_id)
+        ).first()
+
+    def transcript(self, session_id: uuid.UUID) -> list[tuple[int, InterviewTurn]]:
+        rows = self.session.exec(
+            select(SessionQuestion.order_no, InterviewTurn)
+            .join_from(
+                InterviewTurn,
+                SessionQuestion,
+                (col(SessionQuestion.question_id) == col(InterviewTurn.question_id))
+                & (col(SessionQuestion.session_id) == col(InterviewTurn.session_id)),
+            )
+            .where(
+                InterviewTurn.session_id == session_id,
+                col(InterviewTurn.deleted_at).is_(None),
+                col(SessionQuestion.deleted_at).is_(None),
+            )
+            .order_by(col(SessionQuestion.order_no), col(InterviewTurn.turn_no))
+        )
+        return [(order, turn) for order, turn in rows]
+
+    def scores(
+        self, session_id: uuid.UUID
+    ) -> list[tuple[SessionCriterion, EvaluationScore]]:
+        rows = self.session.exec(
+            select(SessionCriterion, EvaluationScore)
+            .join(
+                EvaluationScore,
+                col(EvaluationScore.criterion_id) == col(SessionCriterion.id),
+            )
+            .where(
+                SessionCriterion.session_id == session_id,
+                EvaluationScore.session_id == session_id,
+                col(SessionCriterion.deleted_at).is_(None),
+                col(EvaluationScore.deleted_at).is_(None),
+            )
+            .order_by(col(SessionCriterion.created_at), col(SessionCriterion.id))
+        )
+        return [(criterion, score) for criterion, score in rows]
 
     def answered_turns(self, session_id: uuid.UUID) -> list[InterviewTurn]:
         return list(

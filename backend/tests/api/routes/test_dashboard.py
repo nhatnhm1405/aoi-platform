@@ -209,6 +209,32 @@ def test_candidate_totals_match_list_filters(
         assert response.json()["count"] == count
 
 
+def test_saved_decision_updates_dashboard_and_candidate(
+    dashboard: tuple[Session, TestClient, User],
+) -> None:
+    db, client, hr = dashboard
+    candidate = make_candidate(db, hr, make_position(db, hr))
+    session = make_session(
+        db, candidate, status=SessionStatus.completed, completed_at=get_datetime_utc()
+    )
+    headers = headers_for(hr)
+    for decision, expected in (("pass", "passed"), ("fail", "failed")):
+        response = client.put(
+            f"{settings.API_V1_STR}/sessions/{session.id}/decision",
+            headers=headers,
+            json={"decision": decision},
+        )
+        assert response.status_code == 200
+        result = summary(client, hr)
+        assert result["decisions"][decision] == sum(result["decisions"].values()) == 1
+        assert result["candidates"][expected] == 1
+        detail = client.get(
+            f"{settings.API_V1_STR}/candidates/{candidate.id}", headers=headers
+        ).json()
+        assert detail["status"] == expected
+        assert detail["sessions"][0]["hr_decision"] == decision
+
+
 def test_latest_completion_decides_candidate_but_chart_counts_all_completions(
     dashboard: tuple[Session, TestClient, User],
 ) -> None:

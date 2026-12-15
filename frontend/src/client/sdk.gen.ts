@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidateAnswerTextData, candidateAnswerTextErrors, candidateAnswerTextResponses, candidateAnswerVoiceData, candidateAnswerVoiceErrors, candidateAnswerVoiceResponses, candidateGetCandidateSessionData, candidateGetCandidateSessionResponses, candidateGetCurrentTurnData, candidateGetCurrentTurnResponses, candidateGetQuestionAudioData, candidateGetQuestionAudioErrors, candidateGetQuestionAudioResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidateStartInterviewData, candidateStartInterviewResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, dashboardGetSummaryData, dashboardGetSummaryResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, questionsApproveQuestionData, questionsApproveQuestionErrors, questionsApproveQuestionResponses, questionsCreateQuestionData, questionsCreateQuestionErrors, questionsCreateQuestionResponses, questionsDeleteQuestionData, questionsDeleteQuestionErrors, questionsDeleteQuestionResponses, questionsGetQuestionData, questionsGetQuestionErrors, questionsGetQuestionResponses, questionsListQuestionsData, questionsListQuestionsErrors, questionsListQuestionsResponses, questionsSuggestQuestionsData, questionsSuggestQuestionsErrors, questionsSuggestQuestionsResponses, questionsUpdateQuestionData, questionsUpdateQuestionErrors, questionsUpdateQuestionResponses, sessionsCreateSessionData, sessionsCreateSessionErrors, sessionsCreateSessionResponses, sessionsGetSessionData, sessionsGetSessionErrors, sessionsGetSessionResponses, sessionsListSessionsData, sessionsListSessionsErrors, sessionsListSessionsResponses, sessionsOpenSessionData, sessionsOpenSessionErrors, sessionsOpenSessionResponses, sessionsReissueLinkData, sessionsReissueLinkErrors, sessionsReissueLinkResponses, sessionsRetryEvaluationData, sessionsRetryEvaluationErrors, sessionsRetryEvaluationResponses, sessionsSetSessionCriteriaData, sessionsSetSessionCriteriaErrors, sessionsSetSessionCriteriaResponses, sessionsSetSessionQuestionsData, sessionsSetSessionQuestionsErrors, sessionsSetSessionQuestionsResponses, sessionsSuggestSessionCriteriaData, sessionsSuggestSessionCriteriaErrors, sessionsSuggestSessionCriteriaResponses, sessionsUpdateSessionData, sessionsUpdateSessionErrors, sessionsUpdateSessionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { authLoginData, authLoginErrors, authLoginResponses, authReadMeData, authReadMeResponses, candidateAnswerTextData, candidateAnswerTextErrors, candidateAnswerTextResponses, candidateAnswerVoiceData, candidateAnswerVoiceErrors, candidateAnswerVoiceResponses, candidateGetCandidateSessionData, candidateGetCandidateSessionResponses, candidateGetCurrentTurnData, candidateGetCurrentTurnResponses, candidateGetQuestionAudioData, candidateGetQuestionAudioErrors, candidateGetQuestionAudioResponses, candidatesCreateCandidateData, candidatesCreateCandidateErrors, candidatesCreateCandidateResponses, candidatesDeleteCandidateData, candidatesDeleteCandidateErrors, candidatesDeleteCandidateResponses, candidatesGetCandidateData, candidatesGetCandidateErrors, candidatesGetCandidateResponses, candidatesListCandidatesData, candidatesListCandidatesErrors, candidatesListCandidatesResponses, candidateStartInterviewData, candidateStartInterviewResponses, candidatesUpdateCandidateData, candidatesUpdateCandidateErrors, candidatesUpdateCandidateResponses, dashboardGetSummaryData, dashboardGetSummaryResponses, devAiSpeakData, devAiSpeakErrors, devAiSpeakResponses, devAiTurnData, devAiTurnErrors, devAiTurnResponses, jobPositionsCreatePositionData, jobPositionsCreatePositionErrors, jobPositionsCreatePositionResponses, jobPositionsDeletePositionData, jobPositionsDeletePositionErrors, jobPositionsDeletePositionResponses, jobPositionsGetPositionData, jobPositionsGetPositionErrors, jobPositionsGetPositionResponses, jobPositionsListPositionsData, jobPositionsListPositionsErrors, jobPositionsListPositionsResponses, jobPositionsUpdatePositionData, jobPositionsUpdatePositionErrors, jobPositionsUpdatePositionResponses, questionsApproveQuestionData, questionsApproveQuestionErrors, questionsApproveQuestionResponses, questionsCreateQuestionData, questionsCreateQuestionErrors, questionsCreateQuestionResponses, questionsDeleteQuestionData, questionsDeleteQuestionErrors, questionsDeleteQuestionResponses, questionsGetQuestionData, questionsGetQuestionErrors, questionsGetQuestionResponses, questionsListQuestionsData, questionsListQuestionsErrors, questionsListQuestionsResponses, questionsSuggestQuestionsData, questionsSuggestQuestionsErrors, questionsSuggestQuestionsResponses, questionsUpdateQuestionData, questionsUpdateQuestionErrors, questionsUpdateQuestionResponses, sessionsCreateSessionData, sessionsCreateSessionErrors, sessionsCreateSessionResponses, sessionsGetEvaluationData, sessionsGetEvaluationErrors, sessionsGetEvaluationResponses, sessionsGetSessionData, sessionsGetSessionErrors, sessionsGetSessionResponses, sessionsGetTranscriptData, sessionsGetTranscriptErrors, sessionsGetTranscriptResponses, sessionsListSessionsData, sessionsListSessionsErrors, sessionsListSessionsResponses, sessionsOpenSessionData, sessionsOpenSessionErrors, sessionsOpenSessionResponses, sessionsReissueLinkData, sessionsReissueLinkErrors, sessionsReissueLinkResponses, sessionsRetryEvaluationData, sessionsRetryEvaluationErrors, sessionsRetryEvaluationResponses, sessionsSetDecisionData, sessionsSetDecisionErrors, sessionsSetDecisionResponses, sessionsSetSessionCriteriaData, sessionsSetSessionCriteriaErrors, sessionsSetSessionCriteriaResponses, sessionsSetSessionQuestionsData, sessionsSetSessionQuestionsErrors, sessionsSetSessionQuestionsResponses, sessionsSuggestSessionCriteriaData, sessionsSuggestSessionCriteriaErrors, sessionsSuggestSessionCriteriaResponses, sessionsUpdateSessionData, sessionsUpdateSessionErrors, sessionsUpdateSessionResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -539,6 +539,46 @@ export class SessionsService {
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/sessions/{session_id}/criteria/suggestions',
             ...options
+        });
+    }
+    
+    /**
+     * Get Transcript
+     */
+    public static getTranscript<ThrowOnError extends boolean = true>(options: Options<sessionsGetTranscriptData, ThrowOnError>) {
+        return (options.client ?? client).get<sessionsGetTranscriptResponses, sessionsGetTranscriptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sessions/{session_id}/transcript',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Evaluation
+     */
+    public static getEvaluation<ThrowOnError extends boolean = true>(options: Options<sessionsGetEvaluationData, ThrowOnError>) {
+        return (options.client ?? client).get<sessionsGetEvaluationResponses, sessionsGetEvaluationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sessions/{session_id}/evaluation',
+            ...options
+        });
+    }
+    
+    /**
+     * Set Decision
+     */
+    public static setDecision<ThrowOnError extends boolean = true>(options: Options<sessionsSetDecisionData, ThrowOnError>) {
+        return (options.client ?? client).put<sessionsSetDecisionResponses, sessionsSetDecisionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/sessions/{session_id}/decision',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
     
