@@ -100,6 +100,7 @@ test("Text-only entry works without a microphone; duplicate clicks send once and
   )
   await openMock(page, { failStart: true })
   await page.getByRole("button", { name: "Continue using text" }).click()
+  await page.getByRole("button", { name: "Continue interview" }).click()
   await expect(
     page.getByRole("heading", { name: "Interview question" }),
   ).toBeVisible()
@@ -465,4 +466,70 @@ test("Orb follows audio, recording and submit states; follow-ups keep base progr
   await expect(
     page.getByRole("progressbar", { name: "Interview progress" }),
   ).toHaveAttribute("aria-valuenow", "0")
+})
+
+test("Resume retries current-turn and keeps the follow-up and deadline while waiting", async ({
+  page,
+}) => {
+  await page.clock.install()
+  const followUp = {
+    ...turn("follow-up", "What did you learn?"),
+    turn_no: 3,
+    is_follow_up: true,
+    progress: { answered_base: 1, question_count: 2 },
+    server_time: "2026-01-01T10:08:00Z",
+    ends_at: "2026-01-01T10:10:00Z",
+    remaining_seconds: 120,
+  }
+  await page.route("**/api/v1/candidate/session", (route) =>
+    route.fulfill({ json: { access_state: "in_progress" } }),
+  )
+  let reads = 0
+  await page.route("**/api/v1/candidate/session/current-turn", (route) => {
+    expect(route.request().headers()["x-session-token"]).toBe("resume")
+    return ++reads === 1 ? route.abort() : route.fulfill({ json: followUp })
+  })
+  let audio = 0
+  await page.route("**/api/v1/candidate/turns/follow-up/audio", (route) => {
+    audio++
+    return route.fulfill({ contentType: "audio/wav", body: silentWav() })
+  })
+  await page.goto("/join/resume")
+  await page.getByRole("button", { name: "Try again" }).click()
+  await expect(page.getByText("1 / 2", { exact: true })).toBeVisible()
+  await expect(page.getByRole("timer")).toHaveText("2:00")
+  await page.clock.fastForward(30000)
+  await expect(page.getByRole("timer")).toHaveText("1:30")
+  await expect(page.getByText(followUp.question_text)).toHaveCount(0)
+  expect(audio).toBe(0)
+  await page.getByRole("button", { name: "Continue interview" }).click()
+  await expect(page.getByText(followUp.question_text)).toBeVisible()
+  await expect(page.getByLabel("Question audio")).toBeVisible()
+  await page.clock.fastForward(10000)
+  await expect(page.getByRole("timer")).toHaveText("1:20")
+  expect(reads).toBe(2)
+  expect(audio).toBe(1)
+})
+
+test("Resume cannot enter the room after the deadline on the prompt", async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.route("**/api/v1/candidate/session", (route) =>
+    route.fulfill({ json: { access_state: "in_progress" } }),
+  )
+  await page.route("**/api/v1/candidate/session/current-turn", (route) =>
+    route.fulfill({ json: turn() }),
+  )
+  await page.goto("/join/timeout")
+  await expect(
+    page.getByRole("button", { name: "Continue interview" }),
+  ).toBeVisible()
+  await page.clock.fastForward(601000)
+  await expect(
+    page.getByText("Time is up, your interview is being finalized"),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Continue interview" }),
+  ).toHaveCount(0)
 })
