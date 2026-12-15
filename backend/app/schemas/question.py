@@ -22,8 +22,7 @@ class QuestionSuggestionsCreate(SQLModel):
     count: int = Field(default=5, ge=1, le=10)
     skill: Skill | None = None
     difficulty: DifficultyName | None = None
-    # Regenerating/replacing drafts belongs to #32.
-    replace_drafts: Literal[False] = False
+    replace_drafts: bool = False
 
 
 class QuestionCreate(SQLModel):

@@ -86,7 +86,7 @@ class QuestionService:
         # Only acquire the position lock after the potentially slow AI call.
         # A concurrent deletion must not leave suggestions on a deleted position.
         self.check_position(data.job_position_id)
-        return self.repository.save_all(
+        return self.repository.save_suggestions(
             [
                 Question(
                     **question.model_dump(exclude={"status", "job_position_id"}),
@@ -96,7 +96,10 @@ class QuestionService:
                     created_by=user_id,
                 )
                 for question in validated
-            ]
+            ],
+            position_id=data.job_position_id,
+            user_id=user_id,
+            replace_drafts=data.replace_drafts,
         )
 
     def approve(self, question_id: uuid.UUID, user_id: uuid.UUID) -> Question:

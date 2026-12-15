@@ -14,7 +14,10 @@ from app.models import (
     JobStatus,
     Question,
     QuestionDifficulty,
+    QuestionSource,
     QuestionStatus,
+    SessionQuestion,
+    SessionStatus,
     User,
     UserRole,
     get_datetime_utc,
@@ -24,7 +27,7 @@ from app.schemas.ai import SuggestedQuestion
 from app.services.ai.base import AIInvalidResponseError, AIService, AIUnavailableError
 from tests.api.routes.test_questions import make_question
 from tests.api.test_permissions import headers_for, make_user
-from tests.utils.candidate import make_position
+from tests.utils.candidate import make_candidate, make_position, make_session
 
 URL = f"{settings.API_V1_STR}/questions"
 
@@ -35,6 +38,102 @@ def prepare(db: Session) -> tuple[User, JobPosition]:
     position.description = "Build PostgreSQL services"
     db.commit()
     return hr, position
+
+
+def ai_draft(db: Session, hr: User, position: JobPosition) -> Question:
+    return make_question(
+        db,
+        hr,
+        job_position_id=position.id,
+        source=QuestionSource.ai,
+        status=QuestionStatus.draft,
+    )
+
+
+def test_replace_only_current_position_ai_drafts(
+    client: TestClient, db: Session
+) -> None:
+    hr, position = prepare(db)
+    headers = headers_for(hr)
+    body = {"job_position_id": str(position.id), "count": 1}
+    old = ai_draft(db, hr, position)
+    other = ai_draft(db, hr, make_position(db, hr))
+    manual = make_question(
+        db, hr, job_position_id=position.id, status=QuestionStatus.draft
+    )
+    approved = make_question(
+        db, hr, job_position_id=position.id, source=QuestionSource.ai
+    )
+    deleted = ai_draft(db, hr, position)
+    deleted.deleted_at = get_datetime_utc()
+    db.commit()
+    deleted_at = deleted.deleted_at
+    assert (
+        client.patch(
+            f"{URL}/{old.id}", headers=headers, json={"content": "Edited?"}
+        ).status_code
+        == 200
+    )
+    first = client.post(f"{URL}/ai-suggestions", headers=headers, json=body)
+    assert first.status_code == 201
+    db.refresh(old)
+    assert old.deleted_at is None
+    response = client.post(
+        f"{URL}/ai-suggestions", headers=headers, json={**body, "replace_drafts": True}
+    )
+    assert response.status_code == 201
+    [new] = response.json()
+    assert new["source"] == "ai" and new["status"] == "draft"
+    db.refresh(old)
+    assert old.deleted_at is not None and old.deleted_by == old.updated_by == hr.id
+    assert (
+        client.get(f"{URL}/{first.json()[0]['id']}", headers=headers).status_code == 404
+    )
+    for saved in (other, manual, approved):
+        db.refresh(saved)
+        assert saved.deleted_at is None
+    db.refresh(deleted)
+    assert deleted.deleted_at == deleted_at and deleted.deleted_by is None
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        SessionStatus.draft,
+        SessionStatus.open,
+        SessionStatus.in_progress,
+        SessionStatus.completed,
+    ],
+)
+def test_regenerate_after_returning_linked_question_to_draft(
+    client: TestClient, db: Session, status: SessionStatus
+) -> None:
+    hr, position = prepare(db)
+    headers = headers_for(hr)
+    session = make_session(db, make_candidate(db, hr, position), status=status)
+    question = ai_draft(db, hr, position)
+    path = f"{URL}/{question.id}"
+    assert client.post(f"{path}/approve", headers=headers).status_code == 200
+    db.add(
+        SessionQuestion(
+            session_id=session.id, question_id=question.id, order_no=1, created_by=hr.id
+        )
+    )
+    db.commit()
+    assert (
+        client.patch(path, headers=headers, json={"status": "draft"}).status_code == 200
+    )
+    unused = ai_draft(db, hr, position)
+    response = client.post(
+        f"{URL}/ai-suggestions",
+        headers=headers,
+        json={"job_position_id": str(position.id), "replace_drafts": True},
+    )
+    assert response.status_code == 201
+    db.refresh(question)
+    db.refresh(unused)
+    assert unused.deleted_at is not None
+    assert (question.deleted_at is None) == (status != SessionStatus.completed)
 
 
 def test_suggestions_lifecycle(client: TestClient, db: Session) -> None:
@@ -119,7 +218,7 @@ def test_empty_description(
         {"count": 11},
         {"skill": " "},
         {"difficulty": "wrong"},
-        {"replace_drafts": True},
+        {"replace_drafts": "invalid"},
         {"source": "manual"},
     ],
 )
@@ -160,6 +259,10 @@ def test_write_permissions(
     headers = headers_for(make_user(db, role)) if role else {}
     for path, body in (
         (f"{URL}/ai-suggestions", {"job_position_id": str(position.id)}),
+        (
+            f"{URL}/ai-suggestions",
+            {"job_position_id": str(position.id), "replace_drafts": True},
+        ),
         (f"{URL}/{question.id}/approve", {}),
     ):
         response = client.post(path, headers=headers, json=body)
@@ -172,6 +275,7 @@ def test_ai_failure_has_no_writes(
 ) -> None:
     hr, position = prepare(db)
     ai = Mock(spec=AIService)
+    old = ai_draft(db, hr, position)
     valid = SuggestedQuestion(
         content="Explain transactions?", skill="SQL", difficulty="hard"
     )
@@ -198,6 +302,7 @@ def test_ai_failure_has_no_writes(
             json={
                 "job_position_id": str(position.id),
                 "count": 2,
+                "replace_drafts": True,
                 "skill": "SQL",
                 "difficulty": "hard",
             },
@@ -208,9 +313,42 @@ def test_ai_failure_has_no_writes(
         ai.suggest_questions.assert_called_once_with(
             position.description, 2, skill="SQL", difficulty="hard"
         )
-        assert not db.exec(
+        db.refresh(old)
+        assert old.deleted_at is None
+        assert db.exec(
             select(Question).where(Question.job_position_id == position.id)
-        ).all()
+        ).all() == [old]
+    finally:
+        app.dependency_overrides.pop(get_ai_service)
+
+
+def test_approved_during_regeneration(client: TestClient, db: Session) -> None:
+    hr, position = prepare(db)
+    old = ai_draft(db, hr, position)
+    headers = headers_for(hr)
+
+    def generate(*_args: object, **_kwargs: object) -> list[SuggestedQuestion]:
+        assert (
+            client.post(f"{URL}/{old.id}/approve", headers=headers).status_code == 200
+        )
+        return [SuggestedQuestion(content="New?", skill="SQL", difficulty="medium")]
+
+    ai = Mock(spec=AIService)
+    ai.suggest_questions.side_effect = generate
+    app.dependency_overrides[get_ai_service] = lambda: ai
+    try:
+        response = client.post(
+            f"{URL}/ai-suggestions",
+            headers=headers,
+            json={
+                "job_position_id": str(position.id),
+                "count": 1,
+                "replace_drafts": True,
+            },
+        )
+        assert response.status_code == 201
+        db.refresh(old)
+        assert old.status == QuestionStatus.active and old.deleted_at is None
     finally:
         app.dependency_overrides.pop(get_ai_service)
 
@@ -237,7 +375,11 @@ def test_deleted_during_generation(client: TestClient, db: Session) -> None:
         response = client.post(
             f"{URL}/ai-suggestions",
             headers=headers_for(hr),
-            json={"job_position_id": str(position_id), "count": 1},
+            json={
+                "job_position_id": str(position_id),
+                "count": 1,
+                "replace_drafts": True,
+            },
         )
         assert response.status_code == 404
         assert not db.exec(
@@ -250,6 +392,7 @@ def test_deleted_during_generation(client: TestClient, db: Session) -> None:
 def test_batch_write_rolls_back(db: Session) -> None:
     hr, position = prepare(db)
     position_id = position.id
+    old = ai_draft(db, hr, position)
     batch = [
         Question(
             content="Valid",
@@ -267,10 +410,14 @@ def test_batch_write_rolls_back(db: Session) -> None:
         ),
     ]
     with pytest.raises(DataError):
-        QuestionRepository(db).save_all(batch)
-    assert not db.exec(
+        QuestionRepository(db).save_suggestions(
+            batch, position_id=position_id, user_id=hr.id, replace_drafts=True
+        )
+    db.refresh(old)
+    assert old.deleted_at is None and old.deleted_by is None
+    assert db.exec(
         select(Question).where(Question.job_position_id == position_id)
-    ).all()
+    ).all() == [old]
 
 
 @pytest.mark.parametrize("status", [QuestionStatus.active, QuestionStatus.archived])
