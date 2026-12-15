@@ -143,6 +143,15 @@ class CandidateRepository:
             )
         return self.session.exec(query.limit(1)).first() is not None
 
+    def commit_cv(self) -> None:
+        # The locked candidate is already tracked. Keep post-commit reads separate
+        # so a failed refresh can never trigger deletion of a committed file.
+        try:
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
+
     def save(self, candidate: Candidate) -> Candidate:
         self.session.add(candidate)
         try:

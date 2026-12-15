@@ -1,9 +1,10 @@
+import { readFile } from "node:fs/promises"
 import { type APIRequestContext, expect, test } from "@playwright/test"
 
 import { firstSuperuser, firstSuperuserPassword } from "./config"
 import { createUser } from "./utils/api"
 import { randomEmail, randomPassword } from "./utils/random"
-import { logInUser } from "./utils/user"
+import { logInUser, logOutUser } from "./utils/user"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -149,4 +150,88 @@ test("Admin can read candidate details and has no write controls", async ({
   await expect(
     page.getByRole("dialog").getByText("Read Only Candidate", { exact: true }),
   ).toBeVisible()
+})
+
+test("HR uploads and replaces a CV, Admin can only download it", async ({
+  page,
+  request,
+}) => {
+  const hr = await prepare(request)
+  const email = randomEmail()
+  const created = await request.post(`${apiURL}/api/v1/candidates/`, {
+    headers: hr.headers,
+    data: {
+      full_name: "CV Candidate",
+      email,
+      job_position_id: hr.positions[0].id,
+    },
+  })
+  expect(created.status()).toBe(201)
+  const { id } = await created.json()
+  const dialog = page.getByRole("dialog")
+  const picker = dialog.locator('input[type="file"]')
+  const pdf = {
+    name: "resume.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7 sample"),
+  }
+  // Minimal ZIP fixture containing [Content_Types].xml and word/document.xml.
+  const docx = {
+    name: "resume.docx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: Buffer.from(
+      "UEsDBBQAAAAAAPAbj12KTcHKBwAAAAcAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDx0ZXN0Lz5QSwMEFAAAAAAA8BuPXYpNwcoHAAAABwAAABEAAAB3b3JkL2RvY3VtZW50LnhtbDx0ZXN0Lz5QSwECFAMUAAAAAADwG49dik3BygcAAAAHAAAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAAAPAbj12KTcHKBwAAAAcAAAARAAAAAAAAAAAAAACAATgAAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAgACAIAAAABuAAAAAAA=",
+      "base64",
+    ),
+  }
+  async function openDetails() {
+    await page.goto("/candidates")
+    await page.getByRole("textbox", { name: "Search candidates" }).fill(email)
+    await page
+      .getByRole("row")
+      .filter({ hasText: email })
+      .getByRole("button", { name: "View" })
+      .click()
+  }
+  async function checkDownload(file: typeof pdf) {
+    const download = page.waitForEvent("download")
+    await dialog.getByRole("button", { name: "Download CV" }).click()
+    const result = await download
+    expect(result.suggestedFilename()).toBe(
+      `candidate-${id}.${file.name.split(".").pop()}`,
+    )
+    expect(await readFile(await result.path())).toEqual(file.buffer)
+  }
+  await logInUser(page, hr.email, hr.password)
+  await openDetails()
+  await expect(dialog.getByText("Not uploaded")).toBeVisible()
+  for (const invalid of [
+    { ...pdf, name: "bad.txt" },
+    { ...pdf, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) },
+  ]) {
+    await picker.setInputFiles(invalid)
+    await expect(dialog.getByRole("alert")).toContainText("up to 5 MB")
+  }
+  await picker.setInputFiles(pdf)
+  await dialog.getByRole("button", { name: "Confirm upload" }).click()
+  await checkDownload(pdf)
+  await picker.setInputFiles(docx)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await checkDownload(pdf)
+  await picker.setInputFiles(docx)
+  await dialog.getByRole("button", { name: "Confirm replacement" }).click()
+  await checkDownload(docx)
+  await page.reload()
+  await openDetails()
+  await expect(dialog.getByText("Available", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Done" }).click()
+  await logOutUser(page)
+  await logInUser(page, firstSuperuser, firstSuperuserPassword)
+  await openDetails()
+  await checkDownload(docx)
+  await expect(picker).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: /Upload CV|Replace CV/ }),
+  ).toHaveCount(0)
 })

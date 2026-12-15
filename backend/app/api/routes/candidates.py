@@ -1,8 +1,10 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from starlette.concurrency import run_in_threadpool
 
+from app.api.candidate_cv import read_cv
 from app.api.deps import CandidateServiceDep, require_role
 from app.models import User, UserRole
 from app.schemas.candidate import (
@@ -13,6 +15,7 @@ from app.schemas.candidate import (
     CandidateStatus,
     CandidateUpdate,
 )
+from app.services.cv_storage import MEDIA_TYPES
 
 router = APIRouter(prefix="/candidates", tags=["candidates"])
 Reader = Annotated[User, Depends(require_role(UserRole.admin, UserRole.hr))]
@@ -64,3 +67,55 @@ def delete_candidate(
 ) -> Response:
     service.delete(candidate_id, hr.id)
     return Response(status_code=204)
+
+
+@router.put(
+    "/{candidate_id}/cv",
+    response_model=CandidatePublic,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {"file": {"type": "string", "format": "binary"}},
+                    }
+                }
+            },
+        }
+    },
+)
+async def upload_cv(
+    candidate_id: uuid.UUID, service: CandidateServiceDep, hr: HR, request: Request
+) -> CandidatePublic:
+    data, suffix = await read_cv(request)
+    return await run_in_threadpool(service.upload_cv, candidate_id, hr.id, data, suffix)
+
+
+@router.get(
+    "/{candidate_id}/cv",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                mime: {"schema": {"type": "string", "format": "binary"}}
+                for mime in MEDIA_TYPES.values()
+            }
+        }
+    },
+)
+def download_cv(
+    candidate_id: uuid.UUID, service: CandidateServiceDep, _reader: Reader
+) -> Response:
+    data, suffix = service.download_cv(candidate_id)
+    return Response(
+        content=data,
+        media_type=MEDIA_TYPES[suffix],
+        headers={
+            "Content-Disposition": f'attachment; filename="candidate-{candidate_id}{suffix}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )

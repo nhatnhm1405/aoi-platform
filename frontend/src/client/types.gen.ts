@@ -2222,6 +2222,68 @@ export type candidatesUpdateCandidateResponses = {
 
 export type candidatesUpdateCandidateResponse = candidatesUpdateCandidateResponses[keyof candidatesUpdateCandidateResponses];
 
+export type candidatesDownloadCvData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}/cv';
+};
+
+export type candidatesDownloadCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesDownloadCvError = candidatesDownloadCvErrors[keyof candidatesDownloadCvErrors];
+
+export type candidatesDownloadCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type candidatesDownloadCvResponse = candidatesDownloadCvResponses[keyof candidatesDownloadCvResponses];
+
+export type candidatesUploadCvData = {
+    body: {
+        file: Blob | File;
+    };
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}/cv';
+};
+
+export type candidatesUploadCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesUploadCvError = candidatesUploadCvErrors[keyof candidatesUploadCvErrors];
+
+export type candidatesUploadCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatePublic;
+};
+
+export type candidatesUploadCvResponse = candidatesUploadCvResponses[keyof candidatesUploadCvResponses];
+
 export type dashboardGetSummaryData = {
     body?: never;
     path?: never;
