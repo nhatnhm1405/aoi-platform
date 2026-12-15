@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from app.core.config import settings
 from app.core.errors import AppError, ErrorCode, not_found
 from app.models import (
+    Candidate,
     EvaluationStatus,
     HrDecision,
     InterviewSession,
@@ -269,13 +270,23 @@ class InterviewSessionService:
         self.repository.commit()
         return self.get(session_id)
 
-    def open_session(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
-        # Candidate deletion locks this row before checking for active sessions.
+    def _lock_candidate(self, session_id: uuid.UUID) -> Candidate:
+        # Lock the candidate before refreshing the session, just as Start does.
         initial = self.repository.get(session_id)
         if initial is None:
             raise not_found("Interview session")
-        candidate = self.candidates.get(initial.candidate_id, lock=True)
-        if candidate is None:
+        return self.repository.candidate(initial.candidate_id, lock=True)
+
+    def _lock_configuration(
+        self, session_id: uuid.UUID
+    ) -> tuple[InterviewSession, uuid.UUID]:
+        candidate = self._lock_candidate(session_id)
+        session = self._get(session_id, write=True)
+        return session, candidate.job_position_id
+
+    def open_session(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
+        candidate = self._lock_candidate(session_id)
+        if candidate.deleted_at is not None:
             raise not_found("Candidate")
         session = self.repository.get(session_id, lock=True)
         if session is None:
@@ -286,24 +297,46 @@ class InterviewSessionService:
                 ErrorCode.INVALID_STATUS,
                 "Session is not a draft",
             )
-        self.repository.position(candidate.job_position_id, lock=True)
-        links = self.repository.questions(session_id)
-        questions = self.repository.lock_questions(
-            [question.id for _, question in links]
-        )
+        self._require_ready(session, candidate.job_position_id)
+        session.status = SessionStatus.open
+        return self._issue_link(session, user_id)
+
+    def _unusable_question_ids(
+        self, position_id: uuid.UUID, question_ids: list[uuid.UUID]
+    ) -> list[str]:
+        self.repository.position(position_id, lock=True)
+        questions = self.repository.lock_questions(question_ids)
+        usable = {
+            question.id
+            for question in questions
+            if question.deleted_at is None
+            and question.status == QuestionStatus.active
+            and question.job_position_id in (None, position_id)
+        }
+        return [str(qid) for qid in question_ids if qid not in usable]
+
+    def _require_ready(
+        self,
+        session: InterviewSession,
+        position_id: uuid.UUID,
+        *,
+        validated_question_ids: list[uuid.UUID] | None = None,
+    ) -> None:
+        # PUT questions has already locked and validated the replacement set.
+        if validated_question_ids is None:
+            question_ids = [q.id for _, q in self.repository.questions(session.id)]
+            invalid = self._unusable_question_ids(position_id, question_ids)
+        else:
+            question_ids = validated_question_ids
+            invalid = []
         errors = []
-        if not links:
+        if not question_ids:
             errors.append("At least one question is required")
-        if session.question_count > len(links):
+        if session.question_count > len(question_ids):
             errors.append("Question count exceeds selected questions")
-        if len(questions) != len(links) or any(
-            q.deleted_at is not None
-            or q.status != QuestionStatus.active
-            or q.job_position_id not in (None, candidate.job_position_id)
-            for q in questions
-        ):
+        if invalid:
             errors.append("Selected questions are no longer available")
-        criteria = self.repository.criteria(session_id)
+        criteria = self.repository.criteria(session.id)
         if not criteria or sum(
             (c.weight_percent for c in criteria), Decimal(0)
         ) != Decimal(100):
@@ -320,8 +353,14 @@ class InterviewSessionService:
                 "Session is not ready",
                 errors=errors,
             )
-        session.status = SessionStatus.open
-        return self._issue_link(session, user_id)
+
+    def cancel_session(
+        self, session_id: uuid.UUID, user_id: uuid.UUID
+    ) -> SessionDetail:
+        session = self._get(session_id, write=True)
+        # Keep the hash so the join page can explain why access was revoked.
+        session.status = SessionStatus.cancelled
+        return self._save(session, user_id)
 
     def reissue_link(self, session_id: uuid.UUID, user_id: uuid.UUID) -> SessionLink:
         session = self.repository.get(session_id, lock=True)
@@ -386,7 +425,7 @@ class InterviewSessionService:
     def update(
         self, session_id: uuid.UUID, data: SessionUpdate, user_id: uuid.UUID
     ) -> SessionDetail:
-        session = self._get(session_id, write=True)
+        session, position_id = self._lock_configuration(session_id)
         values = data.model_dump(exclude_unset=True)
         start = values.get("available_from", session.available_from)
         end = values.get("available_until", session.available_until)
@@ -403,24 +442,15 @@ class InterviewSessionService:
             )
         for name, value in values.items():
             setattr(session, name, value)
+        if session.status == SessionStatus.open:
+            self._require_ready(session, position_id)
         return self._save(session, user_id)
 
     def set_questions(
         self, session_id: uuid.UUID, data: SessionQuestionsInput, user_id: uuid.UUID
     ) -> SessionDetail:
-        session = self._get(session_id, write=True)
-        candidate = self.repository.candidate(session.candidate_id)
-        # Position before questions, as in #16 (including cross-position edits).
-        self.repository.position(candidate.job_position_id, lock=True)
-        questions = self.repository.lock_questions(data.question_ids)
-        usable = {
-            question.id
-            for question in questions
-            if question.deleted_at is None
-            and question.status == QuestionStatus.active
-            and question.job_position_id in (None, candidate.job_position_id)
-        }
-        invalid = [str(qid) for qid in data.question_ids if qid not in usable]
+        session, position_id = self._lock_configuration(session_id)
+        invalid = self._unusable_question_ids(position_id, data.question_ids)
         if invalid:
             raise AppError(
                 status.HTTP_409_CONFLICT,
@@ -458,19 +488,24 @@ class InterviewSessionService:
                 link.updated_at = now
                 link.updated_by = user_id
             self.repository.add(link)
+        if session.status == SessionStatus.open:
+            self._require_ready(
+                session, position_id, validated_question_ids=data.question_ids
+            )
         return self._save(session, user_id)
 
     def set_criteria(
         self, session_id: uuid.UUID, data: SessionCriteriaInput, user_id: uuid.UUID
     ) -> SessionDetail:
-        session = self._get(session_id, write=True)
-        total = sum((item.weight_percent for item in data.items), Decimal(0))
-        if session.status == SessionStatus.open and total != Decimal(100):
-            raise AppError(
-                status.HTTP_409_CONFLICT,
-                ErrorCode.WEIGHT_TOTAL_INVALID,
-                "Open session criteria must total 100 percent",
-            )
+        session, position_id = self._lock_configuration(session_id)
+        if session.status == SessionStatus.open:
+            total = sum((item.weight_percent for item in data.items), Decimal(0))
+            if total != Decimal(100):
+                raise AppError(
+                    status.HTTP_409_CONFLICT,
+                    ErrorCode.WEIGHT_TOTAL_INVALID,
+                    "Open session criteria must total 100 percent",
+                )
         now = get_datetime_utc()
         for old_item in self.repository.criteria(session_id):
             old_item.deleted_at = now
@@ -484,6 +519,9 @@ class InterviewSessionService:
                     **item.model_dump(), session_id=session_id, created_by=user_id
                 )
             )
+        if session.status == SessionStatus.open:
+            self.repository.flush()
+            self._require_ready(session, position_id)
         return self._save(session, user_id)
 
     def suggest_criteria(self, session_id: uuid.UUID) -> CriteriaSuggestions:

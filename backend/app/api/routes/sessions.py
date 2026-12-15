@@ -67,6 +67,13 @@ def open_session(
     return service.open_session(session_id, hr.id)
 
 
+@router.post("/{session_id}/cancel", response_model=SessionDetail)
+def cancel_session(
+    session_id: uuid.UUID, service: InterviewSessionServiceDep, hr: HR
+) -> SessionDetail:
+    return service.cancel_session(session_id, hr.id)
+
+
 @router.post("/{session_id}/link", response_model=SessionLink)
 def reissue_link(
     session_id: uuid.UUID,

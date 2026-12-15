@@ -134,6 +134,7 @@ def test_permission_matrix(
         ("put", url + "/questions", {"question_ids": []}),
         ("put", url + "/criteria", {"items": []}),
         ("post", url + "/criteria/suggestions", None),
+        ("post", url + "/cancel", None),
     ]:
         result = client.request(method, path, headers=headers, json=body)
         assert result.status_code == (
@@ -270,8 +271,14 @@ def test_configuration_state_rules(
         ("put", "/questions", {"question_ids": []}),
         ("put", "/criteria", {"items": [{"name": "SQL", "weight_percent": 100}]}),
         ("post", "/criteria/suggestions", None),
+        ("post", "/cancel", None),
     ]:
         response = client.request(method, url + suffix, headers=headers, json=data)
+        if state == SessionStatus.open and method != "post":
+            # This fixture has no selected questions or criteria.
+            assert response.status_code == 409
+            assert response.json()["detail"]["code"] == "SESSION_NOT_READY"
+            continue
         assert response.status_code == expected
         if expected == 409:
             assert response.json()["detail"]["code"] == "SESSION_LOCKED"
@@ -293,6 +300,7 @@ def test_missing_or_deleted_session(
         ("put", "/questions", {"question_ids": []}),
         ("put", "/criteria", {"items": []}),
         ("post", "/criteria/suggestions", None),
+        ("post", "/cancel", None),
     ]
     for method, suffix, data in operations:
         response = client.request(method, url + suffix, headers=headers, json=data)

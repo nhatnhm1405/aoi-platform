@@ -10,6 +10,16 @@ import { SessionResults } from "@/components/Sessions/SessionResults"
 import { SessionSettings } from "@/components/Sessions/SessionSettings"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { requireRole } from "@/lib/auth"
 
 export const Route = createFileRoute("/_layout/sessions/$sessionId")({
@@ -21,6 +31,7 @@ export const Route = createFileRoute("/_layout/sessions/$sessionId")({
 function SessionConfiguration() {
   const [joinUrl, setJoinUrl] = useState("")
   const [linkError, setLinkError] = useState<string[]>([])
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [pending, setPending] = useState(false)
   const [copied, setCopied] = useState(false)
   const { currentUser } = Route.useRouteContext()
@@ -35,8 +46,17 @@ function SessionConfiguration() {
         .data,
   })
   function onSaved(session: SessionDetail) {
-    cache.setQueryData(["sessions", "detail", sessionId], session)
+    // A delayed save response must not re-enable editing after cancellation.
+    cache.setQueryData<SessionDetail>(
+      ["sessions", "detail", sessionId],
+      (current) =>
+        current && current.status !== "draft" && current.status !== "open"
+          ? current
+          : session,
+    )
     void cache.invalidateQueries({ queryKey: ["candidates"] })
+    void cache.invalidateQueries({ queryKey: ["sessions", "list"] })
+    void cache.invalidateQueries({ queryKey: ["dashboard"] })
   }
   async function issueLink(reissue: boolean) {
     if (
@@ -69,7 +89,29 @@ function SessionConfiguration() {
       setPending(false)
     }
   }
-  const canWrite = currentUser.role === "hr" && detail.data?.status === "draft"
+  async function cancelSession() {
+    setPending(true)
+    setLinkError([])
+    try {
+      const { data } = await SessionsService.cancelSession({
+        path: { session_id: sessionId },
+      })
+      setJoinUrl("")
+      onSaved(data)
+    } catch (error) {
+      const body = axios.isAxiosError(error)
+        ? error.response?.data?.detail
+        : undefined
+      setLinkError([body?.message ?? "Could not cancel session."])
+      await detail.refetch()
+    } finally {
+      setConfirmCancel(false)
+      setPending(false)
+    }
+  }
+  const canWrite =
+    currentUser.role === "hr" &&
+    (detail.data?.status === "draft" || detail.data?.status === "open")
   const completed = detail.data?.status === "completed"
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -100,9 +142,16 @@ function SessionConfiguration() {
       )}
       {detail.data && (
         <>
-          {currentUser.role === "hr" &&
-            ["draft", "open"].includes(detail.data.status) && (
-              <div className="grid gap-3">
+          {linkError.length > 0 && (
+            <div role="alert" className="text-destructive">
+              {canWrite
+                ? linkError.map((message) => <p key={message}>{message}</p>)
+                : "This session can no longer be edited or cancelled."}
+            </div>
+          )}
+          {canWrite && (
+            <div className="grid gap-3">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   className="w-fit"
                   disabled={pending}
@@ -114,43 +163,70 @@ function SessionConfiguration() {
                       ? "Open session"
                       : "Reissue link"}
                 </Button>
-                {linkError.length > 0 && (
-                  <div role="alert">
-                    {linkError.map((message) => (
-                      <p key={message}>{message}</p>
-                    ))}
-                  </div>
-                )}
-                {joinUrl && (
-                  <div className="grid min-w-0 gap-2">
-                    <label htmlFor="join-url">Candidate link</label>
-                    <input
-                      id="join-url"
-                      className="w-full rounded border p-2"
-                      readOnly
-                      value={joinUrl}
-                      onFocus={(event) => event.currentTarget.select()}
-                    />
-                    <Button
-                      className="w-fit"
-                      variant="outline"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(joinUrl)
-                          setCopied(true)
-                        } catch {
-                          setLinkError([
-                            "Select the link and copy it manually.",
-                          ])
-                        }
-                      }}
-                    >
-                      {copied ? "Copied" : "Copy link"}
+                <Dialog
+                  open={confirmCancel}
+                  onOpenChange={(open) => {
+                    if (!pending) setConfirmCancel(open)
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" disabled={pending}>
+                      Cancel session
                     </Button>
-                  </div>
-                )}
+                  </DialogTrigger>
+                  <DialogContent role="alertdialog" showCloseButton={false}>
+                    <DialogHeader>
+                      <DialogTitle>Cancel interview session?</DialogTitle>
+                      <DialogDescription>
+                        The candidate will no longer be able to access this
+                        session. This action cannot be undone.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline" disabled={pending}>
+                          Keep session
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        variant="destructive"
+                        disabled={pending}
+                        onClick={cancelSession}
+                      >
+                        {pending ? "Cancelling..." : "Cancel session"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               </div>
-            )}
+              {joinUrl && (
+                <div className="grid min-w-0 gap-2">
+                  <label htmlFor="join-url">Candidate link</label>
+                  <input
+                    id="join-url"
+                    className="w-full rounded border p-2"
+                    readOnly
+                    value={joinUrl}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <Button
+                    className="w-fit"
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(joinUrl)
+                        setCopied(true)
+                      } catch {
+                        setLinkError(["Select the link and copy it manually."])
+                      }
+                    }}
+                  >
+                    {copied ? "Copied" : "Copy link"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid gap-1 [overflow-wrap:anywhere]">
             <p className="font-medium">{detail.data.candidate.full_name}</p>
             <p className="text-sm text-muted-foreground">
@@ -168,19 +244,19 @@ function SessionConfiguration() {
             isHR={currentUser.role === "hr"}
           >
             <SessionSettings
-              key={`settings-${sessionId}`}
+              key={`settings-${sessionId}-${detail.data.status}`}
               session={detail.data}
               canWrite={canWrite}
               onSaved={onSaved}
             />
             <SessionQuestions
-              key={`questions-${sessionId}`}
+              key={`questions-${sessionId}-${detail.data.status}`}
               session={detail.data}
               canWrite={canWrite}
               onSaved={onSaved}
             />
             <SessionCriteria
-              key={`criteria-${sessionId}`}
+              key={`criteria-${sessionId}-${detail.data.status}`}
               session={detail.data}
               canWrite={canWrite}
               onSaved={onSaved}

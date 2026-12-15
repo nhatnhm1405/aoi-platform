@@ -151,11 +151,12 @@ class InterviewSessionRepository:
             query = query.with_for_update().execution_options(populate_existing=True)
         return self.session.exec(query).first()
 
-    def candidate(self, candidate_id: uuid.UUID) -> Candidate:
+    def candidate(self, candidate_id: uuid.UUID, *, lock: bool = False) -> Candidate:
         # Existing sessions retain their history when a candidate is soft deleted.
-        return self.session.exec(
-            select(Candidate).where(Candidate.id == candidate_id)
-        ).one()
+        query = select(Candidate).where(Candidate.id == candidate_id)
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return self.session.exec(query).one()
 
     def position(self, position_id: uuid.UUID, *, lock: bool = False) -> JobPosition:
         query = select(JobPosition).where(JobPosition.id == position_id)

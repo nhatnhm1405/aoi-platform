@@ -107,10 +107,7 @@ async function addQuestion(page: Page, content: string) {
     .click()
 }
 
-test("HR opens a session and reissues its candidate link", async ({
-  page,
-  request,
-}) => {
+async function readyDraft(request: APIRequestContext) {
   const hr = await prepare(request)
   const created = await request.post(`${api}/sessions/`, {
     headers: hr.headers,
@@ -131,6 +128,14 @@ test("HR opens a session and reissues its candidate link", async ({
     headers: hr.headers,
     data: { items: [{ name: "SQL", weight_percent: 100 }] },
   })
+  return { hr, session, sessionUrl }
+}
+
+test("HR opens a session and reissues its candidate link", async ({
+  page,
+  request,
+}) => {
+  const { hr, session } = await readyDraft(request)
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: async () => {} },
@@ -159,25 +164,7 @@ test("a stale page shows the current status after an open conflict", async ({
 }) => {
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
-  const hr = await prepare(request)
-  const created = await request.post(`${api}/sessions/`, {
-    headers: hr.headers,
-    data: {
-      candidate_id: hr.candidate.id,
-      question_count: 1,
-      duration_minutes: 30,
-    },
-  })
-  const session = await created.json()
-  const sessionUrl = `${api}/sessions/${session.id}`
-  await request.put(`${sessionUrl}/questions`, {
-    headers: hr.headers,
-    data: { question_ids: [hr.questions[0].id] },
-  })
-  await request.put(`${sessionUrl}/criteria`, {
-    headers: hr.headers,
-    data: { items: [{ name: "SQL", weight_percent: 100 }] },
-  })
+  const { hr, session, sessionUrl } = await readyDraft(request)
   await logInUser(page, hr.email, hr.password)
   await page.goto(`/sessions/${session.id}`)
   await expect(page.getByRole("button", { name: "Open session" })).toBeVisible()
@@ -190,6 +177,18 @@ test("a stale page shows the current status after an open conflict", async ({
   await expect(page.getByRole("alert")).toContainText("Session is not a draft")
   await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
   await expect(page.getByLabel("Candidate link")).toHaveCount(0)
+  const token = new URL((await opened.json()).join_url).pathname.slice(
+    "/join/".length,
+  )
+  const started = await request.post(`${api}/candidate/session/start`, {
+    headers: { "X-Session-Token": token },
+  })
+  expect(started.status()).toBe(200)
+  await page.getByRole("button", { name: "Save settings" }).click()
+  await expect(page.getByText("Read-only session configuration.")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Cancel session" }),
+  ).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -220,6 +219,9 @@ test("opening errors and admin read-only on mobile", async ({
   await expect(page.getByRole("button", { name: "Open session" })).toHaveCount(
     0,
   )
+  await expect(
+    page.getByRole("button", { name: "Cancel session" }),
+  ).toHaveCount(0)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -553,4 +555,147 @@ test("Question picker loads beyond the first API page", async ({
   await expect(
     page.getByText("Questions saved.", { exact: true }),
   ).toBeVisible()
+})
+
+test("HR edits an open session, sees all readiness errors and cancels its link", async ({
+  page,
+  request,
+}) => {
+  const { hr, session } = await readyDraft(request)
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true })
+  await button("Open session").click()
+  const link = page.getByLabel("Candidate link")
+  const originalLink = await link.inputValue()
+  const path = new URL(originalLink).pathname
+  await page.getByLabel("Number of questions").fill("2")
+  await button("Save settings").click()
+  await expect(
+    page.getByText("Question count exceeds selected questions"),
+  ).toBeVisible()
+  await page.getByLabel("Number of questions").fill("1")
+  await page.getByLabel("Duration (minutes)").fill("45")
+  await button("Save settings").click()
+  await expect(page.getByText("Settings saved.")).toBeVisible()
+  await button("Remove question 1").click()
+  await button("Save questions").click()
+  await expect(
+    page.getByText("At least one question is required"),
+  ).toBeVisible()
+  await expect(
+    page.getByText("Question count exceeds selected questions"),
+  ).toBeVisible()
+  await addQuestion(page, hr.questions[1].content)
+  await button("Save questions").click()
+  await expect(page.getByText("Questions saved.")).toBeVisible()
+  await page.getByLabel("Weight (%)").fill("80")
+  await button("Save criteria").click()
+  await expect(
+    page.getByText("Open session criteria must total 100 percent"),
+  ).toBeVisible()
+  await page.getByLabel("Weight (%)").fill("100")
+  await page
+    .getByRole("region", { name: "Session criteria" })
+    .getByLabel("Name", { exact: true })
+    .fill("Python")
+  await button("Save criteria").click()
+  await expect(page.getByText("Criteria saved.")).toBeVisible()
+  await expect(link).toHaveValue(originalLink)
+  await page.reload()
+  await expect(page.getByLabel("Duration (minutes)")).toHaveValue("45")
+  await expect(
+    page
+      .getByRole("region", { name: "Session criteria" })
+      .getByLabel("Name", { exact: true }),
+  ).toHaveValue("Python")
+  await expect(
+    page.getByRole("listitem").filter({ hasText: hr.questions[1].content }),
+  ).toBeVisible()
+  // Prime both Candidate queries before cancellation, then revisit via the SPA.
+  const viewCandidate = async (status: string, sessionStatus: string) => {
+    await page.getByRole("link", { name: "Back to candidates" }).click()
+    await page
+      .getByRole("textbox", { name: "Search candidates" })
+      .fill(hr.candidate.email)
+    const row = page.getByRole("row").filter({ hasText: hr.candidate.email })
+    await expect(row.getByText(status, { exact: true })).toBeVisible()
+    await row.getByRole("button", { name: "View", exact: true }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByText(status, { exact: true })).toBeVisible()
+    await expect(
+      dialog.getByText(`Session: ${sessionStatus}`, { exact: true }),
+    ).toBeVisible()
+  }
+  await viewCandidate("Interviewing", "open")
+  await page.getByRole("link", { name: "View configuration" }).click()
+  await button("Cancel session").click()
+  await button("Keep session").click()
+  await expect(button("Reissue link")).toBeVisible()
+  await button("Cancel session").click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel session" })
+    .click()
+  await expect(page.getByText("cancelled", { exact: true })).toBeVisible()
+  await expect(button("Reissue link")).toHaveCount(0)
+  await expect(button("Save settings")).toHaveCount(0)
+  await viewCandidate("New", "cancelled")
+  await page.goto(path)
+  await expect(
+    page.getByText("Interview cancelled", { exact: true }),
+  ).toBeVisible()
+})
+
+test("Cancel refreshes a stale page if the candidate starts during confirmation", async ({
+  page,
+  request,
+}) => {
+  const { hr, session } = await readyDraft(request)
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await page.getByRole("button", { name: "Open session" }).click()
+  const link = page.getByLabel("Candidate link")
+  const token = new URL(await link.inputValue()).pathname.slice("/join/".length)
+  await page.getByRole("button", { name: "Cancel session" }).click()
+  const started = await request.post(`${api}/candidate/session/start`, {
+    headers: { "X-Session-Token": token },
+  })
+  expect(started.status()).toBe(200)
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel session" })
+    .click()
+  await expect(page.getByRole("alert")).toContainText(
+    "can no longer be edited or cancelled",
+  )
+  await expect(page.getByText("in progress", { exact: true })).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Cancel session" }),
+  ).toHaveCount(0)
+})
+
+test("HR cancels a draft without a link on mobile", async ({
+  page,
+  request,
+}) => {
+  const { hr, session } = await readyDraft(request)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  await page.getByRole("button", { name: "Cancel session" }).click()
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
+  await dialog.getByRole("button", { name: "Cancel session" }).click()
+  await expect(page.getByText("Read-only session configuration.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open session" })).toHaveCount(
+    0,
+  )
 })

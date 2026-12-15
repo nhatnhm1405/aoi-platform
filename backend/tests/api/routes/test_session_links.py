@@ -30,6 +30,7 @@ from app.repositories.candidate import CandidateRepository
 from app.repositories.interview_session import InterviewSessionRepository
 from app.repositories.job_position import JobPositionRepository
 from app.services.candidate import CandidateService
+from app.services.interview_flow import InterviewFlowService
 from app.services.interview_session import InterviewSessionService
 from tests.api.routes.test_questions import make_question
 from tests.api.test_permissions import headers_for, make_user
@@ -398,3 +399,229 @@ def test_candidate_deletion_waits_for_open(db: Session) -> None:
             writer.rollback()
     db.expire_all()
     assert candidate.deleted_at is None
+
+
+def test_open_edits_validate_the_replacement_and_keep_the_link(
+    client: TestClient, db: Session
+) -> None:
+    hr = make_user(db, UserRole.hr)
+    _, session, question = make_ready_session(db, hr)
+    url = f"{settings.API_V1_STR}/sessions/{session.id}"
+    headers = headers_for(hr)
+    opened = client.post(url + "/open", headers=headers).json()
+    token = urlsplit(opened["join_url"]).path.split("/")[-1]
+    original = opened["session"]
+    past = (get_datetime_utc() - timedelta(hours=1)).isoformat()
+    for method, suffix, body, errors in [
+        (
+            "patch",
+            "",
+            {"question_count": 2, "available_until": past},
+            [
+                "Question count exceeds selected questions",
+                "Availability window has ended",
+            ],
+        ),
+        (
+            "put",
+            "/questions",
+            {"question_ids": []},
+            [
+                "At least one question is required",
+                "Question count exceeds selected questions",
+            ],
+        ),
+    ]:
+        response = client.request(method, url + suffix, headers=headers, json=body)
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert detail["code"] == "SESSION_NOT_READY" and detail["errors"] == errors
+        assert client.get(url, headers=headers).json() == original
+
+    question.status = QuestionStatus.archived
+    db.add(question)
+    db.commit()
+    bad_weights = client.put(
+        url + "/criteria",
+        headers=headers,
+        json={"items": [{"name": "New", "weight_percent": 99}]},
+    )
+    assert bad_weights.status_code == 409
+    assert bad_weights.json()["detail"]["code"] == "WEIGHT_TOTAL_INVALID"
+    assert client.get(url, headers=headers).json() == original
+    for method, suffix, payload in [
+        ("patch", "", {"duration_minutes": 20}),
+        ("put", "/criteria", {"items": [{"name": "New", "weight_percent": 100}]}),
+    ]:
+        failed = client.request(method, url + suffix, headers=headers, json=payload)
+        assert failed.status_code == 409
+        assert failed.json()["detail"]["code"] == "SESSION_NOT_READY"
+        assert failed.json()["detail"]["errors"] == [
+            "Selected questions are no longer available"
+        ]
+    replacement = make_question(db, hr)
+    assert (
+        client.put(
+            url + "/questions",
+            headers=headers,
+            json={"question_ids": [str(replacement.id)]},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(url, headers=headers, json={"duration_minutes": 20}).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            url + "/criteria",
+            headers=headers,
+            json={"items": [{"name": "New", "weight_percent": 100}]},
+        ).status_code
+        == 200
+    )
+    access = client.get(
+        f"{settings.API_V1_STR}/candidate/session", headers={"X-Session-Token": token}
+    )
+    assert access.json()["access_state"] == "ready"
+
+
+@pytest.mark.parametrize("problem", ["archived", "missing"])
+def test_open_rejects_unusable_question_ids(
+    client: TestClient, db: Session, problem: str
+) -> None:
+    hr = make_user(db, UserRole.hr)
+    _, session, selected = make_ready_session(db, hr)
+    headers = headers_for(hr)
+    url = f"{settings.API_V1_STR}/sessions/{session.id}"
+    opened = client.post(url + "/open", headers=headers)
+    assert opened.status_code == 200
+    invalid_id = uuid.uuid4()
+    if problem == "archived":
+        archived = make_question(db, hr)
+        archived.status = QuestionStatus.archived
+        db.add(archived)
+        db.commit()
+        invalid_id = archived.id
+    response = client.put(
+        url + "/questions",
+        headers=headers,
+        json={"question_ids": [str(selected.id), str(invalid_id)]},
+    )
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["code"] == "QUESTION_NOT_USABLE"
+    assert detail["errors"] == [str(invalid_id)]
+    assert client.get(url, headers=headers).json() == opened.json()["session"]
+
+
+@pytest.mark.parametrize("opened", [False, True])
+def test_cancel_session(client: TestClient, db: Session, opened: bool) -> None:
+    hr = make_user(db, UserRole.hr)
+    _, session, _ = make_ready_session(db, hr)
+    url = f"{settings.API_V1_STR}/sessions/{session.id}"
+    headers = headers_for(hr)
+    if opened:
+        link = client.post(url + "/open", headers=headers).json()["join_url"]
+        token = urlsplit(link).path.split("/")[-1]
+    response = client.post(url + "/cancel", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    db.refresh(session)
+    assert session.updated_by == hr.id
+    assert (session.access_token_hash is not None) == opened
+    assert (
+        client.post(url + "/cancel", headers=headers).json()["detail"]["code"]
+        == "SESSION_LOCKED"
+    )
+    assert client.post(url + "/link", headers=headers).status_code == 409
+    if opened:
+        candidate_url = f"{settings.API_V1_STR}/candidate/session"
+        auth = {"X-Session-Token": token}
+        assert (
+            client.get(candidate_url, headers=auth).json()["access_state"]
+            == "cancelled"
+        )
+        assert client.post(candidate_url + "/start", headers=auth).status_code == 409
+        assert (
+            client.get(candidate_url + "/current-turn", headers=auth).status_code == 409
+        )
+        turn_url = f"{settings.API_V1_STR}/candidate/turns/{uuid.uuid4()}"
+        # No turns exist before Start. Audio for an unknown turn returns 404.
+        assert client.get(turn_url + "/audio", headers=auth).status_code == 404
+        assert (
+            client.post(
+                turn_url + "/answer/text", headers=auth, json={"text": "Example"}
+            ).status_code
+            == 409
+        )
+
+
+def test_cancel_while_start_waits_for_session_lock(
+    client: TestClient, db: Session
+) -> None:
+    hr = make_user(db, UserRole.hr)
+    _, session, _ = make_ready_session(db, hr)
+    token = service(db).open_session(session.id, hr.id).join_url.split("/")[-1]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with Session(engine) as writer:
+            assert InterviewSessionRepository(writer).get(session.id, lock=True)
+            starting = pool.submit(
+                client.post,
+                f"{settings.API_V1_STR}/candidate/session/start",
+                headers={"X-Session-Token": token},
+            )
+            with pytest.raises(TimeoutError):
+                starting.result(timeout=0.2)
+            service(writer).cancel_session(session.id, hr.id)
+        response = starting.result(timeout=10)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "SESSION_NOT_AVAILABLE"
+    db.refresh(session)
+    assert session.status == SessionStatus.cancelled and session.started_at is None
+
+
+@pytest.mark.parametrize("action", ["cancel", "edit"])
+def test_hr_write_waiting_for_start_is_locked(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch, action: str
+) -> None:
+    hr = make_user(db, UserRole.hr)
+    _, session, _ = make_ready_session(db, hr)
+    token = service(db).open_session(session.id, hr.id).join_url.split("/")[-1]
+    headers = headers_for(hr)
+    url = f"{settings.API_V1_STR}/sessions/{session.id}"
+    entered, release = Event(), Event()
+    original = InterviewFlowService._rephrase
+
+    def pause(service: InterviewFlowService, question: Question) -> str:
+        entered.set()
+        assert release.wait(timeout=10)
+        return original(service, question)
+
+    monkeypatch.setattr(InterviewFlowService, "_rephrase", pause)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        starting = pool.submit(
+            client.post,
+            f"{settings.API_V1_STR}/candidate/session/start",
+            headers={"X-Session-Token": token},
+        )
+        assert entered.wait(timeout=5)
+        try:
+            if action == "cancel":
+                writing = pool.submit(client.post, url + "/cancel", headers=headers)
+            else:
+                writing = pool.submit(
+                    client.patch, url, headers=headers, json={"duration_minutes": 60}
+                )
+            with pytest.raises(TimeoutError):
+                writing.result(timeout=0.2)
+        finally:
+            release.set()
+        assert starting.result(timeout=10).status_code == 200
+        response = writing.result(timeout=10)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "SESSION_LOCKED"
+    db.refresh(session)
+    assert (
+        session.status == SessionStatus.in_progress and session.duration_minutes == 10
+    )
