@@ -318,7 +318,7 @@ export class CandidatesService {
             }
         });
     }
-
+    
     /**
      * Download Cv
      */
@@ -330,7 +330,7 @@ export class CandidatesService {
             ...options
         });
     }
-
+    
     /**
      * Upload Cv
      */
