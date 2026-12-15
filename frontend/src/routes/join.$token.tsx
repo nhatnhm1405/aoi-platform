@@ -86,9 +86,9 @@ function JoinSession({ token }: { token: string }) {
         headers: { "X-Session-Token": token },
         signal,
       })
-      if (signal.aborted) return false
+      signal.throwIfAborted()
       queryClient.setQueryData(["candidate-session", token], data)
-      return data.access_state === "ready"
+      return data
     },
     [queryClient, token],
   )
@@ -167,7 +167,7 @@ function AccessScreen({
   token: string
   access: CandidateSessionAccess
   onRefresh: () => void
-  checkConnection: (signal: AbortSignal) => Promise<boolean>
+  checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
   onStart: (turn: InterviewTurnPublic, mode: "voice" | "text") => void
 }) {
   switch (access.access_state) {
@@ -230,7 +230,7 @@ function Confirmation({
 }: {
   token: string
   access: CandidateSessionAccess
-  checkConnection: (signal: AbortSignal) => Promise<boolean>
+  checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
   onStart: (turn: InterviewTurnPublic, mode: "voice" | "text") => void
 }) {
   const [confirmed, setConfirmed] = useState(false)
@@ -276,6 +276,7 @@ function Confirmation({
     return (
       <>
         <MicrophoneCheck
+          requireCamera={access.require_camera === true}
           checkConnection={checkConnection}
           onStart={(mode) => void startInterview(mode)}
           starting={starting}
