@@ -1,8 +1,11 @@
 import { AxiosError } from "axios"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import type { CandidateSessionAccess } from "@/client"
+import { CameraCheck } from "@/components/Candidate/CameraCheck"
 import { Title } from "@/components/Candidate/parts"
 import { Button } from "@/components/ui/button"
+import { useCameraCheck } from "@/hooks/useCameraCheck"
 import { useMicrophoneCheck } from "@/hooks/useMicrophoneCheck"
 
 const permissionLabels = {
@@ -13,15 +16,18 @@ const permissionLabels = {
 }
 
 export function MicrophoneCheck({
+  requireCamera,
   checkConnection,
   onStart,
   starting = false,
 }: {
-  checkConnection: (signal: AbortSignal) => Promise<boolean>
+  requireCamera: boolean
+  checkConnection: (signal: AbortSignal) => Promise<CandidateSessionAccess>
   // Starting a session belongs to the interview flow, not to the device check.
   onStart?: (mode: "voice" | "text") => void
   starting?: boolean
 }) {
+  const { camera, enable, isLive } = useCameraCheck(requireCamera)
   const mic = useMicrophoneCheck()
   const [connection, setConnection] = useState<"checking" | "ready" | "error">(
     "checking",
@@ -50,21 +56,22 @@ export function MicrophoneCheck({
     setConnectionError(null)
     setChecked(false)
     try {
-      const ready = await checkConnection(controller.signal)
-      if (id !== attempt.current) return false
+      const session = await checkConnection(controller.signal)
+      if (id !== attempt.current) return null
       if (controller.signal.aborted) throw new Error("Connection timed out")
-      if (!ready) throw new Error("Session unavailable")
+      if (session.access_state !== "ready")
+        throw new Error("Session unavailable")
       setConnection("ready")
-      return true
+      return session
     } catch (cause) {
-      if (id !== attempt.current) return false
+      if (id !== attempt.current) return null
       setConnection("error")
       setConnectionError(
         cause instanceof AxiosError && cause.response?.status === 401
           ? "This link is no longer valid. Contact HR for a new link."
           : "Cannot reach the interview. Check your connection and try again.",
       )
-      return false
+      return null
     } finally {
       clearTimeout(timeout)
       if (id === attempt.current) pending.current = null
@@ -91,11 +98,24 @@ export function MicrophoneCheck({
   }, [verifyConnection])
 
   const busy = mic.state === "requesting" || mic.state === "recording"
-  const ready = mic.state === "recorded" && connection === "ready"
+  const canStart =
+    connection === "ready" && (!requireCamera || camera.state === "ready")
+  const ready = mic.state === "recorded" && canStart
+
+  async function start(mode: "voice" | "text") {
+    const session = await verifyConnection()
+    if (!session || (session.require_camera === true && !isLive())) return
+    if (mode === "voice") {
+      if (!microphoneReady.current) return
+      setChecked(true)
+    }
+    onStart?.(mode)
+  }
 
   return (
     <>
-      <Title>Microphone check</Title>
+      <Title>{requireCamera ? "Device check" : "Microphone check"}</Title>
+      {requireCamera && <CameraCheck camera={camera} enable={enable} />}
       <p className="text-sm text-muted-foreground">
         Record a short sample and play it back to check that you can be heard.
         Your test recording stays on this device and is discarded when you
@@ -182,22 +202,14 @@ export function MicrophoneCheck({
       <Button
         size="lg"
         disabled={!ready || starting}
-        onClick={async () => {
-          if (!ready) return
-          if ((await verifyConnection()) && microphoneReady.current) {
-            setChecked(true)
-            onStart?.("voice")
-          }
-        }}
+        onClick={() => void start("voice")}
       >
         {starting ? "Starting interview…" : "Start interview"}
       </Button>
       <Button
         variant="outline"
-        disabled={connection !== "ready" || starting || busy}
-        onClick={async () => {
-          if (await verifyConnection()) onStart?.("text")
-        }}
+        disabled={!canStart || starting || busy}
+        onClick={() => void start("text")}
       >
         Continue using text
       </Button>

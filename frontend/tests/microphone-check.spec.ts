@@ -25,7 +25,7 @@ const readySession = {
   server_time: "2026-12-09T03:00:00Z",
   candidate: { full_name: "Microphone Candidate", email: "mic@example.com" },
   job_position: { title: "Developer" },
-  require_camera: true, // Camera checks are deliberately outside #23.
+  require_camera: false,
 }
 
 async function mockSession(page: Page) {
