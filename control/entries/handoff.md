@@ -8,8 +8,8 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ## 1. Trạng thái dự án và nhánh (kiểm tra 18/12)
 
 - **Tính năng MVP đã xong**, thêm **#111: STT chính là Gemini Live qua WebSocket** (quyết định 18/12, xem `project-context.md`). Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đã có issue và đóng; chỉ UC-24 (lịch sử kết luận) là Won't.
-- Issue mở: spike [#85](https://github.com/nhatnhm1405/aoi-platform/issues/85) và 10 issue **M5 Release** #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110).
-- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 12/13 (còn #85), M4 3/3, M5 0/10. M1–M4 còn ở trạng thái open trên GitHub.
+- Issue mở: chỉ còn 10 issue **M5 Release** #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110).
+- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 0/10. M1–M4 còn ở trạng thái open trên GitHub.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
@@ -46,6 +46,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 
 - Cách làm đợt 15/12: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub. Đợt 18/12 (#111): phiên Claude code, commit, push, mở PR khi người dùng duyệt; người dùng merge.
 - PR mở ngoài tính năng: Dependabot [#77](https://github.com/nhatnhm1405/aoi-platform/pull/77) (Playwright image 1.65.1), [#78](https://github.com/nhatnhm1405/aoi-platform/pull/78) (Traefik 3.8), [#79](https://github.com/nhatnhm1405/aoi-platform/pull/79) (GitHub Actions), [#80](https://github.com/nhatnhm1405/aoi-platform/pull/80) (21 gói npm). **Chưa review.**
+- Đặt tên issue theo `[<Field>] <nội dung>` (`Frontend`, `Backend`, `AI`, `DB`, `DevOps`, `QA`, `Docs`, `Fullstack`; người dùng chốt 18/12, `control/rules/git.md`). Issue cũ giữ tên.
 - Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo private gói free, không bật được branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
 - Local còn `stash@{0}` ("handoff mvp scope", có vẻ đã nằm trong `9f65e19`), chưa xóa.
 
@@ -146,7 +147,7 @@ Bổ sung #28, #30–#38:
 
 - Kết quả: sherpa-onnx hỏng thuật ngữ IT, vosk không dùng được ([comment](https://github.com/nhatnhm1405/aoi-platform/issues/85#issuecomment-7544341049)); Gemini Live đúng nguyên văn, text cuối 0,3 giây sau Stop ([comment 18/12](https://github.com/nhatnhm1405/aoi-platform/issues/85#issuecomment-7828381437)). Người dùng chọn Gemini Live, đã làm ở #111.
 - Người dùng xác nhận 18/12: **không cần live STT tại máy nữa**. Đã xóa `D:/App/LiveSTT` (4,4 GB venv + model), gỡ worktree `issue-85`, xóa container/mạng `aoi85*`. Nhánh `feature/85-live-transcript-spike` (`42ed60d`) vẫn giữ.
-- **#85 vẫn mở**: chờ người dùng đóng (đề xuất kết luận "thay bằng Gemini Live, #111").
+- **#85 đã đóng 18/12** (completed), comment tổng kết ghi các tiêu chí bỏ theo quyết định người dùng: bộ 20 câu, WER, 5 người cùng lúc, chạy engine tại máy thành service.
 
 ### 4.5 Tài liệu phạm vi
 
@@ -172,9 +173,8 @@ Bổ sung #28, #30–#38:
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
 1. Xem kết quả Playwright trên `develop` tại `aa9628e`.
-2. Đóng #85 (kết luận: thay bằng Gemini Live, #111) nếu người dùng đồng ý.
-3. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
-4. Làm **M5 Release** #101–#110; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test cần key Gemini trả phí và thử Gemini Live trên staging.
-5. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
-6. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
-7. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
+2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
+3. Làm **M5 Release** #101–#110; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test cần key Gemini trả phí và thử Gemini Live trên staging.
+4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
+5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
+6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
