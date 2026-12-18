@@ -16,6 +16,7 @@ from app.schemas.candidate_access import CandidateSessionAccess
 from app.schemas.interview_flow import (
     InterviewAnswerResult,
     InterviewTurnPublic,
+    LiveAnswerRequest,
     TextAnswerRequest,
 )
 
@@ -100,6 +101,19 @@ def answer_text(
 ) -> InterviewAnswerResult:
     response.headers["Cache-Control"] = "no-store"
     return service.record_answer(token, turn_id, body.text, AnswerMode.text)
+
+
+@router.post("/turns/{turn_id}/answer/live", response_model=InterviewAnswerResult)
+def answer_live_text(
+    turn_id: uuid.UUID,
+    body: LiveAnswerRequest,
+    service: InterviewFlowServiceDep,
+    token: SessionToken,
+    response: Response,
+) -> InterviewAnswerResult:
+    """Send the final text of the live WebSocket (issue #111) as the answer."""
+    response.headers["Cache-Control"] = "no-store"
+    return service.record_live(token, turn_id, body.text, body.signature)
 
 
 @router.post(

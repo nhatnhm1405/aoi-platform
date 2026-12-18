@@ -1,4 +1,6 @@
 import hashlib
+import hmac
+import time
 import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -30,6 +32,40 @@ from app.services.candidate_access import MAX_TOKEN_LENGTH, invalid_token
 
 def flow_error(code: ErrorCode, message: str) -> AppError:
     return AppError(status.HTTP_409_CONFLICT, code, message)
+
+
+# A live transcript must be sent within this time, or recorded again.
+LIVE_TRANSCRIPT_TTL_SECONDS = 15 * 60
+
+
+def _live_mac(turn_id: uuid.UUID, text: str, expires: int) -> str:
+    message = f"aoi-live-answer\n{turn_id}\n{expires}\n{text}".encode()
+    key = settings.SECRET_KEY.encode()
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
+
+
+def sign_live_transcript(
+    turn_id: uuid.UUID, text: str, *, now: float | None = None
+) -> str:
+    """Prove that the server heard `text` for this turn (issue #111).
+
+    The browser shows the final text and sends it back only when the candidate
+    submits; the signature keeps it unchanged without server-side state.
+    """
+    expires = int((time.time() if now is None else now) + LIVE_TRANSCRIPT_TTL_SECONDS)
+    return f"{expires}.{_live_mac(turn_id, text, expires)}"
+
+
+def live_transcript_valid(
+    turn_id: uuid.UUID, text: str, signature: str, *, now: float | None = None
+) -> bool:
+    expires_text, _, mac = signature.partition(".")
+    if not expires_text.isdigit() or len(expires_text) > 12:
+        return False
+    expires = int(expires_text)
+    if expires < (time.time() if now is None else now):
+        return False
+    return hmac.compare_digest(mac, _live_mac(turn_id, text, expires))
 
 
 def ends_at(session: InterviewSession) -> datetime:
@@ -258,6 +294,35 @@ class InterviewFlowService:
         return self._store_answer(
             session, turns, turn, text, AnswerMode.voice, accepted_at
         )
+
+    def check_live_turn(self, token: str | None, turn_id: uuid.UUID) -> int:
+        """Before live speech to text: the same checks as an answer.
+
+        Returns the seconds left until the end of the grace period, the
+        longest the answer may stream. Releases the session lock at once.
+        """
+        session, _, _, now = self._answer_context(token, turn_id)
+        deadline = ends_at(session) + timedelta(seconds=settings.ANSWER_GRACE_SECONDS)
+        self.repository.commit()
+        return max(1, int((deadline - now).total_seconds()))
+
+    def record_live(
+        self, token: str | None, turn_id: uuid.UUID, text: str, signature: str
+    ) -> InterviewAnswerResult:
+        """Store the final text of the live WebSocket as a voice answer."""
+        if not live_transcript_valid(turn_id, text, signature):
+            raise AppError(
+                422,
+                ErrorCode.TRANSCRIPT_INVALID,
+                "This transcript is invalid or expired; record the answer again",
+            )
+        text = text.strip()
+        if not text:
+            raise AppError(
+                422, ErrorCode.STT_EMPTY, "No speech recognized; answer using text"
+            )
+        session, turns, turn, now = self._answer_context(token, turn_id)
+        return self._store_answer(session, turns, turn, text, AnswerMode.voice, now)
 
     def _answer_context(
         self, token: str | None, turn_id: uuid.UUID

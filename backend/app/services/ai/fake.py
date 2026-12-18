@@ -1,3 +1,5 @@
+import asyncio
+from collections.abc import AsyncIterator
 from decimal import Decimal
 
 from app.schemas.ai import (
@@ -10,11 +12,42 @@ from app.schemas.ai import (
     TurnText,
 )
 from app.services.ai.audio import WAV_MIME_TYPE, silent_wav
-from app.services.ai.base import AIService
+from app.services.ai.base import AIService, LiveText, LiveTranscription
 
 FAKE_TRANSCRIPT = "This is a fake transcript."
 FAKE_SCORE = Decimal("7.00")
 FAKE_FEEDBACK = "Fake evaluation: no AI provider was called."
+
+
+class FakeLiveTranscription(LiveTranscription):
+    """Hears `FAKE_TRANSCRIPT` in any audio, one more word per audio chunk."""
+
+    def __init__(self) -> None:
+        self._words = FAKE_TRANSCRIPT.split()
+        self._chunks = 0
+        self._queue: asyncio.Queue[LiveText | None] = asyncio.Queue()
+        self._ended = False
+
+    async def send_audio(self, pcm: bytes) -> None:
+        if self._ended or not pcm:
+            return
+        self._chunks += 1
+        heard = self._words[: min(self._chunks, len(self._words))]
+        await self._queue.put(LiveText(" ".join(heard)))
+
+    async def end_audio(self) -> None:
+        if self._ended:
+            return
+        self._ended = True
+        await self._queue.put(LiveText(FAKE_TRANSCRIPT if self._chunks else "", True))
+        await self._queue.put(None)
+
+    async def texts(self) -> AsyncIterator[LiveText]:
+        while (text := await self._queue.get()) is not None:
+            yield text
+
+    async def close(self) -> None:
+        self._ended = True
 
 
 class FakeAIService(AIService):
@@ -31,6 +64,9 @@ class FakeAIService(AIService):
 
     def transcribe(self, audio: bytes, mime_type: str) -> str:
         return FAKE_TRANSCRIPT if audio else ""
+
+    async def open_live_transcription(self) -> LiveTranscription:
+        return FakeLiveTranscription()
 
     def synthesize_speech(self, text: str) -> SpeechAudio:
         return SpeechAudio(data=silent_wav(), mime_type=WAV_MIME_TYPE)

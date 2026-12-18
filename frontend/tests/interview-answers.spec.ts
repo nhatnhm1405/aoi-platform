@@ -492,7 +492,7 @@ test("Successful microphone check starts in voice mode and supports text while r
   })
 })
 
-test("Real backend with fake AI accepts voice and text through completion", async ({
+test("Real backend with fake AI accepts a live voice answer and text through completion", async ({
   page,
   request,
 }) => {
@@ -507,12 +507,21 @@ test("Real backend with fake AI accepts voice and text through completion", asyn
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
   ).toBeVisible()
+  // Fake AI hears one more word per audio chunk over the live WebSocket.
+  const live = page.getByRole("region", { name: "Live transcript" })
+  await expect(live).toContainText("This is")
   await page.waitForTimeout(1100)
   await page.getByRole("button", { name: "Stop recording" }).click()
   await expect(page.getByText("Recording ready to send.")).toBeVisible()
-  const voice = page.waitForResponse("**/answer/voice")
+  await expect(live).toContainText("This is a fake transcript.")
+  const voice = page.waitForResponse("**/answer/live")
   await page.getByRole("button", { name: "Send answer", exact: true }).click()
-  expect((await voice).status()).toBe(200)
+  const sent = await voice
+  expect(sent.status()).toBe(200)
+  expect((await sent.json()).answered_turn).toMatchObject({
+    answer_text: "This is a fake transcript.",
+    answer_mode: "voice",
+  })
   // Fake AI may ask up to two follow-ups. Finish remaining turns using text.
   for (
     let i = 0;
@@ -659,3 +668,152 @@ test("Resume cannot enter the room after the deadline on the prompt", async ({
     page.getByRole("button", { name: "Continue interview" }),
   ).toHaveCount(0)
 })
+
+// Issue #111: live speech to text over WebSocket, the WAV as fallback.
+type LiveScript = {
+  // What the server answers to the token, then to "eof".
+  open?: "ready" | "STT_UNAVAILABLE"
+  final?: { text: string; signature?: string }
+}
+
+async function mockLive(page: Page, scripts: LiveScript[]) {
+  const seen: { token?: string; chunks: number; eof: boolean }[] = []
+  await page.routeWebSocket("**/api/v1/candidate/turns/*/answer/live", (ws) => {
+    const script = scripts[Math.min(seen.length, scripts.length - 1)]
+    const state: { token?: string; chunks: number; eof: boolean } = {
+      chunks: 0,
+      eof: false,
+    }
+    seen.push(state)
+    ws.onMessage((message) => {
+      if (typeof message !== "string") {
+        state.chunks++
+        if (state.chunks % 5 === 1)
+          ws.send(
+            JSON.stringify({ type: "partial", text: `heard ${state.chunks}` }),
+          )
+        return
+      }
+      if (state.token === undefined) {
+        state.token = JSON.parse(message).token
+        if ((script.open ?? "ready") === "ready")
+          ws.send(JSON.stringify({ type: "ready" }))
+        else {
+          ws.send(JSON.stringify({ type: "error", code: script.open }))
+          ws.close({ code: 1011 })
+        }
+        return
+      }
+      if (message === "eof") {
+        state.eof = true
+        ws.send(JSON.stringify({ type: "final", ...script.final }))
+        ws.close({ code: 1000 })
+      }
+    })
+  })
+  return seen
+}
+
+test("Live transcript is shown while speaking and sent as the answer", async ({
+  page,
+}) => {
+  const seen = await mockLive(page, [
+    { final: { text: "Em dùng Docker và PostgreSQL.", signature: "1.abc" } },
+  ])
+  await openVoice(page)
+  const live = page.getByRole("region", { name: "Live transcript" })
+  const sent: unknown[] = []
+  await page.route("**/api/v1/candidate/turns/turn-1/answer/live", (route) => {
+    expect(route.request().headers()["x-session-token"]).toBe("voice-test")
+    sent.push(route.request().postDataJSON())
+    return route.fulfill({ json: nextAnswer("voice") })
+  })
+  let uploads = 0
+  await page.route("**/api/v1/candidate/turns/*/answer/voice", (route) => {
+    uploads++
+    return route.fulfill({ json: nextAnswer("voice") })
+  })
+
+  await page.getByRole("button", { name: "Record answer", exact: true }).click()
+  await expect(live).toContainText("Live transcript")
+  await expect(live).toContainText(/heard \d+/)
+  await page.waitForTimeout(600)
+  await page.getByRole("button", { name: "Stop recording" }).click()
+  await expect(live).toContainText("Your answer as we heard it")
+  await expect(live).toContainText("Em dùng Docker và PostgreSQL.")
+  expect(seen[0].token).toBe("voice-test")
+  expect(seen[0].chunks).toBeGreaterThan(0)
+  expect(seen[0].eof).toBe(true)
+
+  await page.getByRole("button", { name: "Send answer" }).click()
+  await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+  expect(sent).toEqual([
+    { text: "Em dùng Docker và PostgreSQL.", signature: "1.abc" },
+  ])
+  expect(uploads).toBe(0)
+})
+
+test("Re-record sends only the last live transcript", async ({ page }) => {
+  await mockLive(page, [
+    { final: { text: "First take", signature: "1.first" } },
+    { final: { text: "Second take", signature: "1.second" } },
+  ])
+  await openVoice(page)
+  const sent: unknown[] = []
+  await page.route("**/api/v1/candidate/turns/turn-1/answer/live", (route) => {
+    sent.push(route.request().postDataJSON())
+    return route.fulfill({ json: nextAnswer("voice") })
+  })
+  const live = page.getByRole("region", { name: "Live transcript" })
+  await recordAnswer(page, 600)
+  await expect(live).toContainText("First take")
+  await recordAnswer(page, 600, true)
+  await expect(live).toContainText("Second take")
+  await expect(live).not.toContainText("First take")
+  await page.getByRole("button", { name: "Send answer" }).click()
+  await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+  expect(sent).toEqual([{ text: "Second take", signature: "1.second" }])
+})
+
+for (const failure of [
+  "unavailable",
+  "no speech",
+  "expired transcript",
+] as const) {
+  test(`Live transcript ${failure} falls back to the WAV`, async ({ page }) => {
+    await mockLive(page, [
+      failure === "unavailable"
+        ? { open: "STT_UNAVAILABLE" }
+        : failure === "no speech"
+          ? { final: { text: "" } }
+          : { final: { text: "Old text", signature: "1.old" } },
+    ])
+    await openVoice(page)
+    let liveCalls = 0
+    await page.route(
+      "**/api/v1/candidate/turns/turn-1/answer/live",
+      (route) => {
+        liveCalls++
+        return route.fulfill({
+          status: 422,
+          json: { detail: { code: "TRANSCRIPT_INVALID" } },
+        })
+      },
+    )
+    let uploads = 0
+    await page.route("**/api/v1/candidate/turns/*/answer/voice", (route) => {
+      uploads++
+      return route.fulfill({ json: nextAnswer("voice") })
+    })
+    const live = page.getByRole("region", { name: "Live transcript" })
+    await recordAnswer(page, 600)
+    if (failure === "unavailable")
+      await expect(live).toContainText("Live transcript is unavailable")
+    if (failure === "no speech")
+      await expect(live).toContainText("No speech was heard")
+    await page.getByRole("button", { name: "Send answer" }).click()
+    await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+    expect(uploads).toBe(1)
+    expect(liveCalls).toBe(failure === "expired transcript" ? 1 : 0)
+  })
+}

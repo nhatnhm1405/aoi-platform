@@ -35,8 +35,10 @@ from app.services.ai.base import (
     AIInvalidResponseError,
     AIService,
     AIUnavailableError,
+    LiveTranscription,
     ensure_complete_evaluation,
 )
+from app.services.ai.gemini_live import LiveSettings, open_gemini_live
 
 logger = logging.getLogger(__name__)
 
@@ -112,9 +114,11 @@ class GeminiAIService(AIService):
         tts_model: str,
         tts_voice: str,
         limits: GeminiLimits,
+        live: LiveSettings | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._client = client
+        self._live = live
         self._text_model = text_model
         self._tts_model = tts_model
         self._tts_voice = tts_voice
@@ -131,6 +135,12 @@ class GeminiAIService(AIService):
             text_model=config.GEMINI_TEXT_MODEL,
             tts_model=config.GEMINI_TTS_MODEL,
             tts_voice=config.GEMINI_TTS_VOICE,
+            live=LiveSettings(
+                api_key=config.GEMINI_API_KEY.get_secret_value(),
+                model=config.GEMINI_LIVE_MODEL,
+                connect_timeout=config.AI_LIVE_CONNECT_TIMEOUT_SECONDS,
+                final_timeout=config.AI_LIVE_FINAL_TIMEOUT_SECONDS,
+            ),
             limits=GeminiLimits(
                 stt=CallLimits(
                     config.AI_STT_TIMEOUT_SECONDS, config.AI_STT_MAX_RETRIES
@@ -168,6 +178,11 @@ class GeminiAIService(AIService):
         )
         text = (response.text or "").strip()
         return "" if _MARKER_ONLY.fullmatch(text) else text
+
+    async def open_live_transcription(self) -> LiveTranscription:
+        if self._live is None:
+            raise AIUnavailableError("Gemini Live is not configured")
+        return await open_gemini_live(self._live)
 
     def synthesize_speech(self, text: str) -> SpeechAudio:
         response = self._generate(

@@ -252,6 +252,38 @@ and media tracks; changing turns or unmounting also releases playback Blob URLs.
 streaming, full reconnect UI and evaluation dispatch are outside this feature.
 
 
+### Live voice answers with Gemini Live (#111)
+
+Voice answers are transcribed live: the candidate sees the words while
+speaking, and the final text of Gemini Live is the answer. The WAV upload of
+`POST /answer/voice` stays as the fallback.
+
+1. While recording, the browser streams 16 kHz mono 16-bit PCM over the
+   WebSocket `/api/v1/candidate/turns/{turn_id}/answer/live`. The first frame
+   is `{"token": ...}` (never in the URL). The server checks the turn like an
+   answer, opens Gemini Live (`services/ai/gemini_live.py`, model
+   `GEMINI_LIVE_MODEL`, IT terms as custom vocabulary), answers
+   `{"type": "ready"}`, then `{"type": "partial", "text": ...}` with the whole
+   answer heard so far. On the text frame `eof` it sends
+   `{"type": "final", "text": ..., "signature": ...}` and closes. Errors come
+   as `{"type": "error", "code": ...}`: the turn check codes, `STT_UNAVAILABLE`,
+   `IDLE_TIMEOUT`, `FRAME_TOO_LARGE`, `BAD_MESSAGE`.
+2. Nothing is stored by the WebSocket, and it holds no database connection
+   while the candidate speaks. The candidate may record again.
+3. `POST /answer/live` with `{text, signature}` stores the answer as `voice`.
+   The signature is an HMAC of turn, text and expiry with `SECRET_KEY`
+   (15 minutes), so the text cannot be changed in the browser and no server
+   state is needed. A changed or expired one returns `422 TRANSCRIPT_INVALID`.
+
+The frontend sends the WAV through `POST /answer/voice` instead when Gemini
+Live could not connect, failed, heard nothing, or the transcript expired.
+The backend keeps the Gemini key and talks the v1beta Live protocol directly
+(the installed `google-genai` has no interim transcriptions). Audio is never
+stored. Settings: `GEMINI_LIVE_MODEL`, `AI_LIVE_CONNECT_TIMEOUT_SECONDS`,
+`AI_LIVE_FINAL_TIMEOUT_SECONDS`. A reverse proxy in front of the backend must
+pass WebSocket upgrades.
+
+
 ### Background evaluation (#27)
 
 Completion enqueues one `evaluations` row in the same transaction as the final

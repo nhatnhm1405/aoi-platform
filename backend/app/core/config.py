@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
     # One default voice for the MVP (no voice selection).
     GEMINI_TTS_VOICE: str = "Kore"
+    # Live speech to text of voice answers (issue #111, measured in #85).
+    GEMINI_LIVE_MODEL: str = "gemini-3.5-transcribe-live"
+    AI_LIVE_CONNECT_TIMEOUT_SECONDS: float = Field(default=5.0, gt=0)
+    # Longest wait for the final text after the candidate stops.
+    AI_LIVE_FINAL_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
     # Who speaks when AI_PROVIDER=gemini. "vieneu" needs the service of
     # compose.vieneu.yml.
     AI_TTS_PROVIDER: Literal["gemini", "vieneu"] = "vieneu"

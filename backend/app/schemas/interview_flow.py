@@ -20,6 +20,17 @@ class TextAnswerRequest(SQLModel):
         return value.strip() if isinstance(value, str) else value
 
 
+# A 5-minute voice answer is far below this.
+MAX_LIVE_ANSWER_CHARS = 20000
+
+
+class LiveAnswerRequest(SQLModel):
+    """The final text of the live WebSocket, exactly as it was sent."""
+
+    text: str = Field(min_length=1, max_length=MAX_LIVE_ANSWER_CHARS)
+    signature: str = Field(min_length=1, max_length=200)
+
+
 class InterviewTurnPublic(SQLModel):
     turn_id: uuid.UUID
     turn_no: int
