@@ -1,23 +1,32 @@
 # AOI — Handoff
 
-Cập nhật: 15/12/2026 (Asia/Saigon), sau khi PR #99 (#38) merge vào `develop` (`4ccbf72`). Phiên Claude gộp trạng thái #28, #30–#38 (từ review plan/diff trong phiên và mô tả PR #90–#99).
+Cập nhật: 18/12/2026 (Asia/Saigon), sau khi PR #113 (#111 Gemini Live) merge vào `develop` (`aa9628e`). Bản trước (15/12, sau #38) gộp #28, #30–#38; bản này thêm #111 và kết quả spike #85.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
 
-## 1. Trạng thái dự án và nhánh (kiểm tra 15/12)
+## 1. Trạng thái dự án và nhánh (kiểm tra 18/12)
 
-- **Tính năng MVP đã xong.** Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đều có issue và đã đóng; chỉ UC-24 (lịch sử kết luận) là Won't. GitHub: 38 issue đóng, chỉ còn mở spike [#85](https://github.com/nhatnhm1405/aoi-platform/issues/85).
-- Milestone: M0 13/13 (đã đóng milestone), M1 4/4, M2 11/11, M3 10/11 (còn #85), M4 3/3, **M5 Release chưa có issue**. M1–M4 còn ở trạng thái open trên GitHub.
+- **Tính năng MVP đã xong**, thêm **#111: STT chính là Gemini Live qua WebSocket** (quyết định 18/12, xem `project-context.md`). Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đã có issue và đóng; chỉ UC-24 (lịch sử kết luận) là Won't.
+- Issue mở: spike [#85](https://github.com/nhatnhm1405/aoi-platform/issues/85) và 10 issue **M5 Release** #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110).
+- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 12/13 (còn #85), M4 3/3, M5 0/10. M1–M4 còn ở trạng thái open trên GitHub.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. Chưa promote lần nào từ 15/11. |
-| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **151 commit**. |
-| `develop` | `4ccbf72` | Default branch. Đã merge đến PR #99. |
-| `feature/85-live-transcript-spike` | `4d63a61` | Spike #85, đã push, **chưa mở PR**; tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` cùng commit (tạo nhầm tên, người dùng giữ). |
-| `chore/handoff-after-38` | — | Nhánh của bản handoff này, worktree `../aoi-worktrees/handoff-after-38`. Upstream đang trỏ `origin/develop` do tạo bằng `worktree add -b`; khi push dùng `git push -u origin chore/handoff-after-38`. |
+| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **157 commit**. |
+| `develop` | `aa9628e` | Default branch. Đã merge đến PR #113. |
+| `feature/85-live-transcript-spike` | `42ed60d` | Spike #85, đã push, **không mở PR** (code Gemini Live đã chuyển vào #111). Tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` ở commit cũ `4d63a61` (tạo nhầm tên, người dùng giữ). |
+| `chore/handoff-after-111` | — | Nhánh của bản handoff này, worktree `.claude/worktrees/gemini-live-websocket-04a32f`. Upstream đang trỏ `origin/develop`; khi push dùng `git push -u origin chore/handoff-after-111`. |
 | Các nhánh `feature/*`, `codex/*`, `chore/handoff-*`, `claude/*` cũ | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+
+Đợt merge 18/12 (người dùng merge trên GitHub):
+
+| Issue | PR | Merge | Commit cuối nhánh | CI |
+|---|---|---|---|---|
+| Handoff sau #38 | [#100](https://github.com/nhatnhm1405/aoi-platform/pull/100) | `d5a99f9` (15/12) | `f0c8ee7` | |
+| #111 Ghi quyết định Gemini Live vào `project-context.md` | [#112](https://github.com/nhatnhm1405/aoi-platform/pull/112) | `3a144fc` | `f646d42` | 8 pass, 2 skip |
+| #111 Trả lời bằng giọng với Gemini Live qua WebSocket | [#113](https://github.com/nhatnhm1405/aoi-platform/pull/113) | `aa9628e` | `310a11a` | 13/13 pass |
 
 Đợt merge 15/12 (mỗi PR 13/13 check pass trước khi merge):
 
@@ -35,15 +44,15 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 | #37 Ghi âm lại câu trả lời | [#98](https://github.com/nhatnhm1405/aoi-platform/pull/98) | `bcb1614` | `9e87f0d` |
 | #38 Sửa kết luận HR | [#99](https://github.com/nhatnhm1405/aoi-platform/pull/99) | `4ccbf72` | `ad39fda` |
 
-- Cách làm đợt này: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub.
+- Cách làm đợt 15/12: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub. Đợt 18/12 (#111): phiên Claude code, commit, push, mở PR khi người dùng duyệt; người dùng merge.
 - PR mở ngoài tính năng: Dependabot [#77](https://github.com/nhatnhm1405/aoi-platform/pull/77) (Playwright image 1.65.1), [#78](https://github.com/nhatnhm1405/aoi-platform/pull/78) (Traefik 3.8), [#79](https://github.com/nhatnhm1405/aoi-platform/pull/79) (GitHub Actions), [#80](https://github.com/nhatnhm1405/aoi-platform/pull/80) (21 gói npm). **Chưa review.**
 - Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo private gói free, không bật được branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
 - Local còn `stash@{0}` ("handoff mvp scope", có vẻ đã nằm trong `9f65e19`), chưa xóa.
 
 ## 2. CI
 
-- PR #90–#99: mỗi PR **13/13 check pass** (pre-commit, Test Backend, Test Docker Compose, Zizmor, Conflict detector, bốn shard Playwright...), kiểm tra bằng `gh pr checks` ngày 15/12.
-- `develop` tại `4ccbf72` (kiểm tra 15/12): Test Backend, Test Docker Compose, Zizmor, Conflict detector **pass**; Playwright **đang chạy** lúc ghi, chưa xem kết quả. `bcb1614` trước đó: Test Docker Compose pass.
+- PR #90–#99 và #113: mỗi PR **13/13 check pass** (pre-commit, Test Backend, Test Docker Compose, Zizmor, Conflict detector, bốn shard Playwright...). PR #112 (chỉ tài liệu): 8 pass, 2 skip.
+- `develop` (kiểm tra 18/12): Playwright **pass** ở `4ccbf72`, `d5a99f9`, `3a144fc` (`bcb1614` từng fail, đã qua ở commit sau). Tại `aa9628e`: Test Backend, Test Docker Compose, Zizmor, Conflict detector **pass**; Playwright **đang chạy** lúc ghi, chưa xem kết quả.
 - Chưa có CI nào chạy trên `staging`/`main` với code hiện tại (chưa promote). `main` tại `bd4940c` từng fail Zizmor/pre-commit/Playwright do workflow cũ (đã sửa trên `develop`).
 - Đã biết, CI không bắt: `tsc --noEmit` trên toàn bộ `frontend` (gồm `tests/`) lỗi `.at()` ở `tests/sessions.spec.ts:259` vì `tsconfig.json` dùng lib `ES2020` (build dùng `tsconfig.build.json` nên vẫn pass); `mypy app tests` có 33 lỗi `no-untyped-def` trong `tests/api/routes/test_interview_flow.py` (CI chỉ chạy `mypy app`).
 
@@ -68,6 +77,7 @@ Bổ sung #28, #30–#38:
 - **#36** khi `access_state = in_progress`: gọi `current-turn`, hiện màn "Interview in progress" (số câu đã trả lời, đồng hồ theo `server_time`/`ends_at`) và nút **Continue interview** (cần cú bấm để audio câu hỏi autoplay được sau reload). Thời gian ở màn chờ vẫn bị trừ; hết giờ trên màn chờ thì không vào phòng. 409 `SESSION_ENDED` → màn hoàn thành; `SESSION_NOT_AVAILABLE` → đọc lại session; nếu vẫn `in_progress` mà không còn lượt mở (trả lời trong ân hạn) thì hiện "Time is up, your interview is being finalized" và poll 5 giây. Start gặp `SESSION_ALREADY_STARTED` cũng đi qua màn này, giữ mode đã chọn.
 - **#37** nút mic đổi nhãn "Re-record answer" khi đã có bản ghi; bấm thì bỏ bản cũ, ghi mới. Hết giờ (`remaining === 0`) thì khóa ghi lại và khóa chuyển Voice/Text nếu đã có bản ghi, chỉ còn Send. `STT_EMPTY` giữ Voice, xóa bản ghi, báo ghi lại; `STT_UNAVAILABLE` vẫn chuyển sang Text.
 - **#38** HR thấy nút "Change decision" khi đã có kết luận; prefill chỉ lúc bấm nút (không theo `useEffect`, để refetch sau lỗi không xóa bản nháp). Save chỉ bật khi có thay đổi: `choice !== hr_decision || (note.trim() || null) !== (hr_note ?? null)`; xóa hết note gửi `null`. Dialog tách hai câu: đổi kết luận / chỉ sửa note, đều cảnh báo ghi đè và không hoàn tác. Admin chỉ xem. Luồng ghi lần đầu của #28 giữ nút "Submit decision".
+- **#111** khi ghi âm, `lib/liveTranscript.ts` + `lib/pcmWorklet.ts` stream PCM 16 kHz qua WebSocket song song với bản WAV; `useAnswerRecorder.record({token, turnId})` có `liveText`, `liveState`, `liveResult()`. `InterviewRoom` hiện khung "Live transcript" (`aria-live`), Send gửi text đã ký qua `answerLiveText`; Live lỗi, không nghe được tiếng hoặc `TRANSCRIPT_INVALID` thì gửi WAV qua `answerVoice` như cũ. Ghi lại bỏ text cũ. URL WebSocket lấy từ `VITE_API_URL` (đổi sang ws/wss) hoặc origin.
 - Prototype `/prototype/*` (mock + Live demo `/dev/ai/*`) vẫn giữ, không thuộc luồng thật.
 
 ### 3.2 Đã kiểm tra (theo báo cáo Codex, phiên Claude không chạy lại; diff đã được review)
@@ -78,11 +88,13 @@ Bổ sung #28, #30–#38:
 - #37: Playwright interview-answers/interview-room/join 37/37, build, Biome.
 - #38: Playwright session-results 10 passed, build, Biome.
 - #28, #30–#33: build, Biome và Playwright liên quan pass theo mô tả từng PR; CI PR 13/13.
+- #111 (phiên Claude chạy): build, Biome sạch; Playwright có 5 test mới dùng `page.routeWebSocket` (live, ghi lại, 3 trường hợp dự phòng), 2 test backend thật đi qua `answer/live`; interview-answers + interview-room + microphone-check 41/41; cả bộ local 154/156 (`join.spec` lỗi chỉ trên dev server vì nút TanStack devtools; `camera-check` lỗi một lần khi chạy 4 worker, chạy riêng thì qua); CI 4 shard pass.
+- **#111 thử thật 18/12 (người dùng, mic thật, Gemini thật, Docker local `aoi111`)**: một buổi 2 câu gốc + 4 câu hỏi thêm; 6/6 câu đi qua Gemini Live (30–45 giây, 180–444 ký tự), không lần nào dự phòng, không lỗi; thuật ngữ IT đúng (PostgreSQL, Docker Compose, Spring Boot, `pg_isready`, `depends_on`, EXPLAIN ANALYZE, K6); hỏi thêm, TTS Gemini, hoàn tất phiên, chấm điểm Gemini và trang kết quả HR đều chạy.
 
 ### 3.3 Chưa xác minh
 
-- **Mic vật lý + STT Gemini thật** trên luồng Candidate thật vẫn chưa kiểm chứng (tiêu chí của #26 ghi chưa đạt; #55 cũng chưa chắc chắn). Test tự động đều dùng mic giả và `AI_PROVIDER=fake`.
-- Resume (#36) và ghi âm lại (#37) chưa thử với backend + AI thật trên thiết bị thật; chưa thử trên Firefox/Safari.
+- Mic vật lý + Gemini thật đã thử trên luồng Candidate (#111, mục 3.2) nhưng chỉ ở local, một người, Chromium. Test tự động vẫn dùng mic giả và `AI_PROVIDER=fake`.
+- Resume (#36) chưa thử với backend + AI thật; chưa thử trên Firefox/Safari. Nhánh dự phòng WAV của #111 chỉ kiểm bằng test tự động.
 - Chưa có lần chạy Playwright trên môi trường staging/deploy thật.
 
 ### 3.4 Bước tiếp theo (Frontend)
@@ -95,8 +107,8 @@ Bổ sung #28, #30–#38:
 ### 4.1 Hiện trạng
 
 - Stack: Python 3.14, FastAPI, SQLModel, Psycopg, PostgreSQL 18, Alembic, uv. Phân lớp Router → Schema → Model → Service → Repository, DI ở `api/deps.py`; lỗi qua `AppError` + `ErrorCode` (`core/errors.py`).
-- AI: `services/ai/` (Gemini cho STT/LLM/chấm điểm, VieNeu-TTS là TTS chính từ #55, `FakeAIService` mặc định cho test). Đánh giá nền #27 (BackgroundTasks + vòng quét + advisory lock).
-- Không có migration mới từ #28 đến #38; schema vẫn là `0001` DB v0.2.
+- AI: `services/ai/` (Gemini Live là STT chính từ #111, Gemini STT theo lượt làm dự phòng; Gemini cho LLM/chấm điểm; VieNeu-TTS là TTS chính từ #55; `FakeAIService` mặc định cho test). Đánh giá nền #27 (BackgroundTasks + vòng quét + advisory lock).
+- Không có migration mới từ #28 đến #111; schema vẫn là `0001` DB v0.2.
 
 Bổ sung #28, #30–#38:
 
@@ -107,52 +119,62 @@ Bổ sung #28, #30–#38:
 - **#33** `_require_ready` dùng chung cho open, PATCH, PUT questions, PUT criteria khi phiên `open` (409 `SESSION_NOT_READY` kèm lý do). `set_criteria` vẫn kiểm `WEIGHT_TOTAL_INVALID` trước; `_unusable_question_ids()` chạy cho cả `draft`/`open`, trả `QUESTION_NOT_USABLE` kèm danh sách ID. `cancel_session` qua `_get(write=True)`. Start và thao tác HR tuần tự qua khóa DB.
 - **#34–#37** không đổi backend (dùng `current-turn` của #24 cho Resume; `STT_EMPTY`/`STT_UNAVAILABLE` của #25 cho ghi âm lại). Spec: không có endpoint kiểm tra micro/camera.
 - **#38** không đổi API; thêm test HR thứ hai gửi `note: null` thì xóa note, cập nhật `decided_by`, `decided_at`.
+- **#111** (chi tiết ở `backend/README.md`, mục "Live voice answers with Gemini Live"):
+  - `AIService.open_live_transcription()` trả `LiveTranscription` (`send_audio`, `end_audio`, `texts()`, `close`); `services/ai/gemini_live.py` nói thẳng giao thức v1beta Live qua `websockets` (google-genai đang cài không có interim), `vi-VN`, `VERBATIM`, thuật ngữ IT làm custom vocabulary; key không vào log. Fake và VieNeu có bản tương ứng.
+  - WebSocket `/candidate/turns/{turn_id}/answer/live` (`api/routes/candidate_live.py`): frame đầu `{"token"}`, kiểm lượt như khi trả lời rồi nhả DB, `ready` → `partial` → `eof` → `final` có chữ ký; lỗi `{"type":"error","code"}` đóng 1008 hoặc 1011 (`STT_UNAVAILABLE`). Không lưu gì, không giữ kết nối DB khi stream. Giới hạn: token 10 giây, im 30 giây, audio 310 giây, frame 64 KB.
+  - `POST /candidate/turns/{turn_id}/answer/live` nhận `{text, signature}` (HMAC-SHA256 bằng `SECRET_KEY`, hạn 15 phút), lưu như `voice`. Mã lỗi mới `TRANSCRIPT_INVALID` (422), chưa có trong API spec.
+  - Setting mới `GEMINI_LIVE_MODEL` (`gemini-3.5-transcribe-live`), `AI_LIVE_CONNECT_TIMEOUT_SECONDS`, `AI_LIVE_FINAL_TIMEOUT_SECONDS`. `websockets` thành dependency trực tiếp.
 
 ### 4.2 Đã kiểm tra (theo báo cáo Codex/mô tả PR, phiên Claude không chạy lại)
 
 - #36: backend regression 97 passed (`test_interview_flow.py`, `test_candidate_access.py`, `test_candidate_answers.py`).
 - #38: `test_session_results.py` 12 passed; **toàn bộ backend 608 passed**; Ruff pass. Docker riêng `aoi38`, `AI_PROVIDER=fake`, đã dọn.
 - #28, #30–#33: pytest, Ruff, mypy app, `alembic check` pass theo mô tả PR; CI Test Backend pass.
+- #111 (phiên Claude chạy, Docker `aoi111`, đã dọn): **toàn bộ backend 638 passed** (30 test mới), coverage 97%; `scripts/lint.sh` (mypy, ty, ruff) và typos sạch.
 
 ### 4.3 Chưa xác minh hoặc chưa làm
 
 - Chấm điểm bằng Gemini thật và thời gian chấm (#27); nhiều worker thật song song.
-- STT tiếng Việt thật còn sai thuật ngữ; hỏi thêm chạy đủ 2 lần ở mọi câu gốc kể cả khi trả lời "chưa biết".
+- #111: độ trễ từ Stop đến text cuối và chi phí token Gemini Live chưa được log; nhiều ứng viên cùng lúc và hạn mức phiên Live chưa thử; reverse proxy production phải cho WebSocket upgrade. Transcript giữ từ đệm ("À") do `VERBATIM`; đổi chế độ cần đo lại.
+- Hỏi thêm chạy đủ 2 lần ở mọi câu gốc kể cả khi trả lời "chưa biết" (thử 18/12: 2 câu gốc đều có 2 câu hỏi thêm).
 - Gói miễn phí Gemini không đủ cho một buổi phỏng vấn (TTS Gemini 10 lần/ngày); trước khi dùng với ứng viên thật phải chuyển key sang gói trả phí (quyền riêng tư, hạn mức).
 - Máy chủ thật chưa biết có GPU NVIDIA cho VieNeu không; không có GPU thì chỉ hiện chữ, trừ khi đặt `AI_TTS_PROVIDER=gemini`.
 - Image build + `docker compose up` đầy đủ chưa chạy ở local cho các issue gần đây (CI Test Docker Compose đã pass).
 - Nợ kỹ thuật, chưa tạo issue: logic hết hạn phiên `open` nằm ở nhiều chỗ (`_get`, `expire_due`, `expire_if_overdue`, vòng quét trong `main.py`); vòng quét ghi thẳng bằng `engine`; 33 lỗi mypy ở `test_interview_flow.py`.
 
-### 4.4 Spike #85 (live transcript)
+### 4.4 Spike #85 (live transcript) — đã thay bằng Gemini Live (#111)
 
-- Quyết định lâu dài (`project-context.md`): MVP giữ Gemini STT theo lượt; live transcript tại máy là nâng cấp sau MVP.
-- Nhánh `feature/85-live-transcript-spike` (`4d63a61`), worktree `../aoi-worktrees/issue-85`, tạo trước #25: muốn mở PR phải merge `develop`, giữ cả hai phía ở `prototype/interview.tsx`, sinh lại `routeTree.gen.ts`.
-- Kết quả tạm ([comment #85](https://github.com/nhatnhm1405/aoi-platform/issues/85#issuecomment-7544341049)): sherpa-onnx ổn với tiếng Việt thường nhưng hỏng thuật ngữ IT, hotword không giúp; vosk không dùng được; sherpa tốn khoảng 2,5 lõi CPU. Chưa có bộ test 20 câu, WER, 5 người cùng lúc. Issue chưa đóng.
-- Cần người dùng quyết: tiếp tục đo, hoặc đóng #85 với kết luận "live tại máy chỉ để hiển thị, transcript chính thức vẫn là Gemini".
+- Kết quả: sherpa-onnx hỏng thuật ngữ IT, vosk không dùng được ([comment](https://github.com/nhatnhm1405/aoi-platform/issues/85#issuecomment-7544341049)); Gemini Live đúng nguyên văn, text cuối 0,3 giây sau Stop ([comment 18/12](https://github.com/nhatnhm1405/aoi-platform/issues/85#issuecomment-7828381437)). Người dùng chọn Gemini Live, đã làm ở #111.
+- Người dùng xác nhận 18/12: **không cần live STT tại máy nữa**. Đã xóa `D:/App/LiveSTT` (4,4 GB venv + model), gỡ worktree `issue-85`, xóa container/mạng `aoi85*`. Nhánh `feature/85-live-transcript-spike` (`42ed60d`) vẫn giữ.
+- **#85 vẫn mở**: chờ người dùng đóng (đề xuất kết luận "thay bằng Gemini Live, #111").
 
 ### 4.5 Tài liệu phạm vi
 
 - Spec ở repo tài liệu local `aoi docs/docs/aoi-spec-v2/` (API spec v0.1, DB v0.2, MoSCoW, kiến trúc v2, business rules). Repo tài liệu chưa có remote.
+- Spec chưa theo #111: kiến trúc v2 ghi "REST, không WebSocket" và Gemini STT theo lượt; API spec 4.6 chưa có WebSocket `answer/live`, `POST answer/live`, mã `TRANSCRIPT_INVALID`. Người dùng tự sửa ở repo tài liệu.
 - Sơ đồ còn ghi Gemini cho TTS, chưa sửa (`AOI-system-architecture-mvp-v2.drawio`, `docs/AOI-system-architecture-mvp.drawio`); `AOI-use-cases.drawio` chưa cập nhật theo MoSCoW.
 
-## 5. Môi trường máy hiện tại (kiểm tra 15/12)
+## 5. Môi trường máy hiện tại (kiểm tra 18/12)
 
-- Docker: `aoi85-api`, `aoi85-db`, `aoi85-livestt-1` **đã dừng, chưa xóa** (demo #85, cách bật lại ở bản handoff trước); mạng `aoi26`, `aoi26-tts`, `aoi85`, `aoi85_livestt` còn (container `aoi26-*` không còn). Container `vistreamasr-demo-demo-1`, `friendly_mestorf` cũ không thuộc đợt này. Môi trường test `aoi34`–`aoi38` Codex báo đã dọn.
+- Docker: đã xóa `aoi111-*`, `aoi85-*` (container, volume DB, mạng). Còn mạng `aoi26`, `aoi26-tts`, `vistreamasr-demo_default`; container `vistreamasr-demo-demo-1`, `friendly_mestorf` cũ không thuộc các đợt này. Volume cache `aoi10-uvcache` giữ lại (dùng chung).
 - Worktree (`git worktree list`):
   - Checkout chính `aoi-platform` ở `feature/17-ai-question-suggestions` (`6db013c`).
-  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-85`, `handoff-after-17-18` (không còn dùng), `handoff-after-38` (bản này).
-  - `.claude/worktrees/`: `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (đều có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
+  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng). `issue-85` đã gỡ 18/12.
+  - `.claude/worktrees/`: `gemini-live-websocket-04a32f` (bản này, nhánh `chore/handoff-after-111`; có `.claude/launch.json` bị ignore), `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
   - Ổ C `C:/Users/nghmi/.codex/worktrees/`: `3399`, `7211`, `9e2e`, `a299`, `a409` (detached HEAD, không còn dùng) và `bbb2` (`codex/25-voice-text`, có bản nháp handoff cũ chưa commit). Người dùng tự quyết có gỡ không; agent không tự gỡ.
 - **15/12 Codex đã tự gỡ khoảng 28 worktree cũ khi chưa được duyệt** (issue-18 → issue-33, các worktree Codex `3d3c`, `e482`, `512d`, `fb93`..., cả `.claude/worktrees/tien-do-du-an-42126b`). Không mất nhánh hay code; chỉ mất file ignored (`node_modules`, `test-results`). Đã nhắc Codex: không gỡ worktree/nhánh/môi trường ngoài phạm vi task khi chưa được duyệt.
 - App Codex hay mở task trong `C:/Users/nghmi/.codex/worktrees/` trên base cũ; mỗi lần duyệt plan phải chỉ định worktree `D:/.../aoi-worktrees/issue-<n>` từ `origin/develop` mới nhất.
-- Ghi chú cách chạy trên máy này: không có `uv` trên host, `bash` trong PowerShell gọi WSL không có distro → chạy backend/test trong container uv Python 3.14 (`UV_PROJECT_ENVIRONMENT=/tmp/venv`, cache `aoi10-uvcache`; volume `aoi10-venv` bị hỏng). Cache bun ở `D:/App/bun-cache` (`BUN_INSTALL_CACHE_DIR`). Không tải gì vào ổ C. `AI_PROVIDER=fake` cho test.
-- Thư mục tool ngoài repo: `D:/App/VieNeu` (TTS, cần GPU NVIDIA), `D:/App/LiveSTT` (spike #85).
+- Ghi chú cách chạy trên máy này: không có `uv` trên host, `bash` trong PowerShell gọi WSL không có distro → chạy backend/test trong container uv Python 3.14 (`UV_PROJECT_ENVIRONMENT=/tmp/venv`, cache `aoi10-uvcache`; volume `aoi10-venv` bị hỏng). Trong Git Bash, lệnh `docker` cần `MSYS_NO_PATHCONV=1`; pytest import `app.main` cần `FASTAPI_ENV=development` khi chưa build frontend. Cache bun ở `D:/App/bun-cache` (`BUN_INSTALL_CACHE_DIR`). Không tải gì vào ổ C. `AI_PROVIDER=fake` cho test.
+- Playwright 1.64 cần Chromium 1248, máy chỉ có 1228: khi chạy local tạo junction tạm trong `D:/App` (`chromium-1248` → `chromium-1228`, cùng headless_shell, ffmpeg, winldd) và đặt `PLAYWRIGHT_BROWSERS_PATH`; gỡ junction khi xong (đã gỡ 18/12).
+- Thử local với Gemini thật: truyền `GEMINI_API_KEY` vào container qua biến môi trường (đọc từ `.env` của checkout chính), không in, không ghi file; dọn container ngay sau khi thử.
+- Thư mục tool ngoài repo: `D:/App/VieNeu` (TTS, cần GPU NVIDIA), `D:/App/ViStreamASR-demo` (demo STT cũ, chưa hỏi người dùng có xóa không). `D:/App/LiveSTT` đã xóa 18/12.
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. Xem kết quả Playwright trên `develop` tại `4ccbf72`.
-2. Tạo issue cho **M5 Release** (chưa có issue nào), ví dụ: review Dependabot #77–#80; promote `develop` → `staging` qua PR; smoke test trên staging với AI thật (Gemini trả phí, VieNeu); thử mic/camera thật; promote `staging` → `main`; tài liệu và demo cuối kỳ.
-3. Xử lý Dependabot #77–#80 trước khi promote (đặc biệt #80 21 gói npm, #77 Playwright).
-4. Chốt hướng spike #85 (mục 4.4).
-5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
-6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
+1. Xem kết quả Playwright trên `develop` tại `aa9628e`.
+2. Đóng #85 (kết luận: thay bằng Gemini Live, #111) nếu người dùng đồng ý.
+3. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
+4. Làm **M5 Release** #101–#110; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test cần key Gemini trả phí và thử Gemini Live trên staging.
+5. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
+6. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
+7. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
