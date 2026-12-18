@@ -84,12 +84,14 @@ $ docker run --rm -it -v "$VIENEU_HOME/gpu-venv:/venv" -v "$VIENEU_HOME/hf:/hf" 
 
 #### Live transcript (issue #85, development only)
 
-A test of showing the words while the candidate speaks, next to Gemini STT. Gemini stays the speech to text of the interview; this is not part of the API spec. The page `/prototype/live-stt` (link "Live STT" on `/prototype/interview`) streams 16 kHz PCM over the WebSocket `/api/v1/dev/stt/live` (registered only with `FASTAPI_ENV=development`), the backend relays it to a service on the CPU that runs two engines on the same audio, and after Stop the same answer goes to `/dev/ai/turn` for the Gemini transcript. Nothing is stored.
+A test of showing the words while the candidate speaks, next to Gemini STT. Gemini stays the speech to text of the interview; this is not part of the API spec. The page `/prototype/live-stt` (link "Live STT" on `/prototype/interview`) streams 16 kHz PCM over the WebSocket `/api/v1/dev/stt/live` (registered only with `FASTAPI_ENV=development`), the backend relays it to a service on the CPU that runs several engines on the same audio and, with `AI_PROVIDER=gemini`, to the Gemini Live API, and after Stop the same answer goes to `/dev/ai/turn` for the Gemini transcript. Nothing is stored.
 
+- `gemini-live`: the Gemini Live API transcription model `GEMINI_LIVE_STT_MODEL` (default `gemini-3.5-transcribe-live`), connected by the backend itself over the documented v1beta WebSocket protocol (the installed `google-genai` predates its interim transcripts). It runs only with `AI_PROVIDER=gemini`; the audio leaves the machine, the key does not reach the browser. Setup: `vi-VN`, `VERBATIM`, and the IT terms of `dev_live_stt.IT_TERMS` as `customVocabulary`. Its interim text is the running text of the current turn. If it fails, only its column shows the error. On the free tier Google may use the audio to improve its products, so test with your own voice or generated audio only.
 - `vosk`: [Vosk](https://alphacephei.com/vosk/) (Kaldi), streams natively.
 - `sherpa`: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with the Apache-2.0 Zipformer `sherpa-onnx-zipformer-vi-int8-2025-04-20` (from `zzasdf/viet_iter3_pseudo_label`). There is no streaming Vietnamese model, so Silero VAD cuts the speech at pauses and the running sentence is decoded again every 0.6 s. With `LIVESTT_HOTWORDS=1` (default) it boosts the IT terms of `scripts/livestt_hotwords.txt` (upper case, like the model's output). It needs about 2–3 CPU cores per speaker while decoding.
+- `whisper`: [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (int8 on the CPU) with `LIVESTT_WHISPER_MODEL`: `phowhisper-small-ct2` (default) or `phowhisper-medium-ct2` (BSD-3-Clause, `vinai/PhoWhisper-small` and `-medium`), or `whisper-large-v3-turbo-ct2` (MIT, `openai/whisper-large-v3-turbo`). The same VAD cuts the speech; each sentence is decoded once after the pause, so it shows no running sentence. With `LIVESTT_WHISPER_PROMPT=1` (default) the question, sent by the page before the audio, and a list of IT terms go in as `initial_prompt`. `LIVESTT_WHISPER_THREADS` (default 4) and `LIVESTT_WHISPER_BEAM` (default 5; 1 is greedy and faster) trade speed for accuracy. On a 16-thread laptop CPU PhoWhisper-small keeps up (a sentence 1.5–2.6 s after it ends); turbo falls behind (24 s behind after a 70 s answer) and, with the prompt, wrote IT terms that were never said.
 
-`LIVESTT_ENGINES` (default `vosk,sherpa`) picks the engines.
+`LIVESTT_ENGINES` (default `sherpa`) picks the engines of the service; `sherpa,whisper,vosk` runs all three. PhoWhisper-medium on the same CPU took 4–6 s per sentence and recognized IT terms no better than small, so whisper is off by default.
 
 `compose.livestt.yml` adds the service; without it the page shows "unavailable" and everything else works:
 
@@ -97,7 +99,7 @@ A test of showing the words while the candidate speaks, next to Gemini STT. Gemi
 $ docker compose -f compose.yml -f compose.override.yml -f compose.livestt.yml up -d --wait
 ```
 
-The service runs `scripts/livestt_server.py` on a network without internet; the backend reaches it at `LIVESTT_URL` (default `ws://livestt:2700`). `LIVESTT_HOME` (default `D:/App/LiveSTT`) must hold `venv/` (the packages of `scripts/livestt_requirements.txt`) and `models/` with `vosk-model-small-vn-0.4` (default) or `vosk-model-vn-0.4`, picked by `LIVESTT_MODEL`, plus `sherpa-onnx-zipformer-vi-int8-2025-04-20/` (with a `bpe.vocab` made from its `bpe.model`) and `silero_vad.onnx`. The service refuses to start when a package or a model file differs. To set it up, with the image named in `compose.livestt.yml`:
+The service runs `scripts/livestt_server.py` on a network without internet; the backend reaches it at `LIVESTT_URL` (default `ws://livestt:2700`). `LIVESTT_HOME` (default `D:/App/LiveSTT`) must hold `venv/` (the packages of `scripts/livestt_requirements.txt`) and `models/` with `vosk-model-small-vn-0.4` (default) or `vosk-model-vn-0.4`, picked by `LIVESTT_MODEL`, plus `sherpa-onnx-zipformer-vi-int8-2025-04-20/` (with a `bpe.vocab` made from its `bpe.model`), `silero_vad.onnx`, and `phowhisper-small-ct2/`, `phowhisper-medium-ct2/` and `whisper-large-v3-turbo-ct2/` made by `scripts/livestt_convert_whisper.sh` (about 1, 3 and 1.6 GB of download, `ONLY=<dir>` converts one; the CPU build of PyTorch it needs stays in the throwaway container). The service refuses to start when a package or a model file differs. To set it up, with the image named in `compose.livestt.yml`:
 
 ```console
 $ docker run --rm -v "$LIVESTT_HOME/venv:/venv" -v ./scripts/livestt_requirements.txt:/requirements.txt:ro <image> sh -c "python -m venv /venv && /venv/bin/pip install -r /requirements.txt"
@@ -108,7 +110,10 @@ $ curl -fLO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/s
 $ curl -fL -o "$LIVESTT_HOME/models/silero_vad.onnx" https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 $ tar -xjf sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2 -C "$LIVESTT_HOME/models"
 $ docker run --rm -v "$LIVESTT_HOME/models/sherpa-onnx-zipformer-vi-int8-2025-04-20:/m" <image> sh -c "pip install -q sentencepiece && python -c \"import sentencepiece as s; p = s.SentencePieceProcessor(model_file='/m/bpe.model'); open('/m/bpe.vocab', 'w').writelines(f'{p.id_to_piece(i)}\t{p.get_score(i)}\n' for i in range(p.vocab_size()))\""
+$ docker run --rm -v "$LIVESTT_HOME/models:/out" -v ./scripts/livestt_convert_whisper.sh:/convert.sh:ro <image> sh /convert.sh
 ```
+
+The conversion is not byte for byte reproducible across tool versions; after converting again, update the hashes in `compose.livestt.yml`.
 
 ## VS Code
 

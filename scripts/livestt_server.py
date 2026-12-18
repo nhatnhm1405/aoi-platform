@@ -10,6 +10,9 @@ answers with JSON text frames carrying its name in "engine":
 - {"type": "segment", "engine": ..., "text": ...} a sentence that is closed
 - {"type": "final", "engine": ..., "text": ...}   the last words after "eof"
 
+Before the audio the client may send {"question": ...} as text; whisper uses
+it as context.
+
 The service closes once every engine has sent "final". Everything runs on the
 CPU and nothing is stored.
 
@@ -18,17 +21,24 @@ CPU and nothing is stored.
   VAD cuts the speech at pauses; while an utterance goes on it is decoded again
   every PARTIAL_SECONDS (partial), and once more when the pause comes (segment).
   With LIVESTT_HOTWORDS=1 it boosts the IT terms of /hotwords.txt.
+- whisper: faster-whisper (LIVESTT_WHISPER_MODEL, CTranslate2, int8). Silero
+  VAD cuts the speech the same way, but only closed utterances are decoded
+  (segment, no partial), in the background so the other engines keep up. With
+  LIVESTT_WHISPER_PROMPT=1 the question and a list of IT terms go in as
+  initial_prompt.
 """
 
 import asyncio
 import json
 import os
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Protocol
 
 import numpy as np
 import sherpa_onnx
+from faster_whisper import WhisperModel
 from vosk import KaldiRecognizer, Model, SetLogLevel
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.http11 import Request, Response
@@ -39,17 +49,36 @@ PORT = 2700
 VAD_WINDOW = 512
 PARTIAL_SECONDS = 0.6
 
-ENGINES = [e for e in os.environ.get("LIVESTT_ENGINES", "vosk,sherpa").split(",") if e]
+ENGINES = [
+    e for e in os.environ.get("LIVESTT_ENGINES", "sherpa").split(",") if e
+]
 SHERPA_DIR = "/models/sherpa-onnx-zipformer-vi-int8-2025-04-20"
 HOTWORDS = os.environ.get("LIVESTT_HOTWORDS", "1") == "1"
+WHISPER_MODEL = os.environ.get("LIVESTT_WHISPER_MODEL", "phowhisper-small-ct2")
+WHISPER_PROMPT = os.environ.get("LIVESTT_WHISPER_PROMPT", "1") == "1"
+WHISPER_THREADS = int(os.environ.get("LIVESTT_WHISPER_THREADS", "4"))
+WHISPER_BEAM = int(os.environ.get("LIVESTT_WHISPER_BEAM", "5"))
+WHISPER_TERMS = (
+    "PostgreSQL, MySQL, Docker, Docker Compose, Kubernetes, REST API, WebSocket, "
+    "React, JavaScript, TypeScript, Python, FastAPI, Redis, backend, frontend, "
+    "database, SQL, JSON, Git, GitHub, endpoint, index, cache, EXPLAIN, HTTP, "
+    "request, response, log."
+)
+MAX_QUESTION_CHARS = 500
 
 Send = Callable[[str, str], Awaitable[None]]
+
+
+@dataclass
+class Answer:
+    question: str = ""
 
 
 class Engine(Protocol):
     async def start(self) -> None: ...
     async def accept(self, pcm: bytes) -> None: ...
     async def finish(self) -> None: ...
+    def close(self) -> None: ...
 
 
 # --- vosk -------------------------------------------------------------------
@@ -67,7 +96,7 @@ def _text(result: str, key: str) -> str:
 
 
 class Vosk:
-    def __init__(self, send: Send) -> None:
+    def __init__(self, send: Send, answer: Answer) -> None:
         assert vosk_model is not None
         self.send = send
         self.recognizer = KaldiRecognizer(vosk_model, SAMPLE_RATE)
@@ -92,6 +121,9 @@ class Vosk:
     async def finish(self) -> None:
         final = await asyncio.to_thread(self.recognizer.FinalResult)
         await self.send("final", _text(final, "text"))
+
+    def close(self) -> None:
+        pass
 
 
 # --- sherpa-onnx ------------------------------------------------------------
@@ -130,6 +162,35 @@ def _vad_config() -> sherpa_onnx.VadModelConfig:
     return config
 
 
+class Cutter:
+    """Silero VAD over the incoming PCM; closed utterances come out of closed()."""
+
+    def __init__(self) -> None:
+        self.vad = sherpa_onnx.VoiceActivityDetector(_vad_config(), 60)
+        self.pending = np.zeros(0, dtype=np.float32)
+
+    def feed(self, pcm: bytes) -> int:
+        samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
+        self.pending = np.concatenate([self.pending, samples])
+        usable = len(self.pending) - len(self.pending) % VAD_WINDOW
+        for i in range(0, usable, VAD_WINDOW):
+            self.vad.accept_waveform(self.pending[i : i + VAD_WINDOW])
+        self.pending = self.pending[usable:]
+        return len(samples)
+
+    def flush(self) -> None:
+        if len(self.pending):
+            self.vad.accept_waveform(self.pending)
+        self.vad.flush()
+
+    def closed(self) -> list[np.ndarray]:
+        utterances = []
+        while not self.vad.empty():
+            utterances.append(np.array(self.vad.front.samples, dtype=np.float32))
+            self.vad.pop()
+        return utterances
+
+
 def _decode(samples: np.ndarray) -> str:
     assert sherpa_recognizer is not None
     stream = sherpa_recognizer.create_stream()
@@ -140,10 +201,9 @@ def _decode(samples: np.ndarray) -> str:
 
 
 class Sherpa:
-    def __init__(self, send: Send) -> None:
+    def __init__(self, send: Send, answer: Answer) -> None:
         self.send = send
-        self.vad = sherpa_onnx.VoiceActivityDetector(_vad_config(), 60)
-        self.pending = np.zeros(0, dtype=np.float32)
+        self.cutter = Cutter()
         self.since_partial = 0
 
     async def start(self) -> None:
@@ -151,45 +211,127 @@ class Sherpa:
 
     async def _closed_segments(self) -> list[str]:
         texts = []
-        while not self.vad.empty():
-            samples = np.array(self.vad.front.samples, dtype=np.float32)
-            self.vad.pop()
+        for samples in self.cutter.closed():
             text = await asyncio.to_thread(_decode, samples)
             if text:
                 texts.append(text)
         return texts
 
     async def accept(self, pcm: bytes) -> None:
-        samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
-        self.pending = np.concatenate([self.pending, samples])
-        usable = len(self.pending) - len(self.pending) % VAD_WINDOW
-        for i in range(0, usable, VAD_WINDOW):
-            self.vad.accept_waveform(self.pending[i : i + VAD_WINDOW])
-        self.pending = self.pending[usable:]
-        self.since_partial += len(samples)
-
+        self.since_partial += self.cutter.feed(pcm)
         for text in await self._closed_segments():
             await self.send("segment", text)
             self.since_partial = 0
+        vad = self.cutter.vad
         if (
-            self.vad.is_speech_detected()
+            vad.is_speech_detected()
             and self.since_partial >= PARTIAL_SECONDS * SAMPLE_RATE
         ):
             self.since_partial = 0
-            current = np.array(self.vad.current_segment.samples, dtype=np.float32)
+            current = np.array(vad.current_segment.samples, dtype=np.float32)
             if len(current):
                 await self.send("partial", await asyncio.to_thread(_decode, current))
 
     async def finish(self) -> None:
-        if len(self.pending):
-            self.vad.accept_waveform(self.pending)
-        self.vad.flush()
+        self.cutter.flush()
         await self.send("final", " ".join(await self._closed_segments()))
+
+    def close(self) -> None:
+        pass
+
+
+# --- faster-whisper ---------------------------------------------------------
+
+whisper_model = (
+    WhisperModel(
+        f"/models/{WHISPER_MODEL}",
+        device="cpu",
+        compute_type="int8",
+        cpu_threads=WHISPER_THREADS,
+    )
+    if "whisper" in ENGINES
+    else None
+)
+
+
+def _whisper_decode(samples: np.ndarray, prompt: str) -> str:
+    assert whisper_model is not None
+    segments, _ = whisper_model.transcribe(
+        samples,
+        language="vi",
+        initial_prompt=prompt or None,
+        beam_size=WHISPER_BEAM,
+        # Feeding earlier text back in makes Whisper repeat itself.
+        condition_on_previous_text=False,
+        without_timestamps=True,
+        vad_filter=False,
+    )
+    return " ".join(segment.text.strip() for segment in segments).strip()
+
+
+class Whisper:
+    def __init__(self, send: Send, answer: Answer) -> None:
+        self.send = send
+        self.answer = answer
+        self.cutter = Cutter()
+        self.queue: asyncio.Queue[np.ndarray | None] = asyncio.Queue()
+        self.worker: asyncio.Task[None] | None = None
+
+    def _prompt(self) -> str:
+        if not WHISPER_PROMPT:
+            return ""
+        return f"{self.answer.question} {WHISPER_TERMS}".strip()
+
+    async def _work(self) -> None:
+        while (samples := await self.queue.get()) is not None:
+            text = await asyncio.to_thread(_whisper_decode, samples, self._prompt())
+            if text:
+                await self.send("segment", text)
+
+    async def start(self) -> None:
+        self.worker = asyncio.create_task(self._work())
+        prompt = "prompt on" if WHISPER_PROMPT else "prompt off"
+        detail = (
+            f"{WHISPER_MODEL}, {prompt}, beam {WHISPER_BEAM}, {WHISPER_THREADS} threads"
+        )
+        await self.send("info", detail)
+
+    async def accept(self, pcm: bytes) -> None:
+        self.cutter.feed(pcm)
+        for samples in self.cutter.closed():
+            self.queue.put_nowait(samples)
+
+    async def finish(self) -> None:
+        self.cutter.flush()
+        for samples in self.cutter.closed():
+            self.queue.put_nowait(samples)
+        self.queue.put_nowait(None)
+        assert self.worker is not None
+        await self.worker
+        await self.send("final", "")
+
+    def close(self) -> None:
+        if self.worker is not None:
+            self.worker.cancel()
 
 
 # --- server -----------------------------------------------------------------
 
-ENGINE_TYPES: dict[str, type[Vosk] | type[Sherpa]] = {"vosk": Vosk, "sherpa": Sherpa}
+ENGINE_TYPES: dict[str, type[Vosk] | type[Sherpa] | type[Whisper]] = {
+    "vosk": Vosk,
+    "sherpa": Sherpa,
+    "whisper": Whisper,
+}
+
+
+def _question(message: str) -> str | None:
+    try:
+        data = json.loads(message)
+    except ValueError:
+        return None
+    if isinstance(data, dict) and isinstance(data.get("question"), str):
+        return data["question"][:MAX_QUESTION_CHARS]
+    return None
 
 
 async def transcribe(ws: ServerConnection) -> None:
@@ -201,18 +343,28 @@ async def transcribe(ws: ServerConnection) -> None:
 
         return send
 
-    engines: list[Engine] = [ENGINE_TYPES[name](sender(name)) for name in ENGINES]
-    for engine in engines:
-        await engine.start()
-    async for message in ws:
-        if isinstance(message, str):
-            if message == "eof":
-                break
-            continue
+    answer = Answer()
+    engines: list[Engine] = [
+        ENGINE_TYPES[name](sender(name), answer) for name in ENGINES
+    ]
+    try:
         for engine in engines:
-            await engine.accept(message)
-    for engine in engines:
-        await engine.finish()
+            await engine.start()
+        async for message in ws:
+            if isinstance(message, str):
+                if message == "eof":
+                    break
+                question = _question(message)
+                if question is not None:
+                    answer.question = question
+                continue
+            for engine in engines:
+                await engine.accept(message)
+        for engine in engines:
+            await engine.finish()
+    finally:
+        for engine in engines:
+            engine.close()
 
 
 def health(connection: ServerConnection, request: Request) -> Response | None:

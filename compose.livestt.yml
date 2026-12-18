@@ -1,5 +1,5 @@
 # Adds the live transcript service (issue #85, development only) to compose.yml.
-# Vosk and sherpa-onnx on the CPU; the backend relays /api/v1/dev/stt/live to it. Without this
+# sherpa-onnx, faster-whisper and vosk on the CPU; the backend relays /api/v1/dev/stt/live to it. Without this
 # file the rest still starts. Usage and setup: "Live transcript" in backend/README.md.
 
 services:
@@ -20,16 +20,30 @@ services:
         [ "$$actual" = "$$expected" ] || { echo "unexpected files in $$LIVESTT_MODEL"; exit 1; }
         actual=$$(cd /models/sherpa-onnx-zipformer-vi-int8-2025-04-20 && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)
         [ "$$actual" = ed059f88d49bd5058dff4ee60e32a8c10aad1f26b4ece4103e1f2abd940deb62 ] || { echo "unexpected files in the sherpa model"; exit 1; }
+        case "$$LIVESTT_WHISPER_MODEL" in
+          phowhisper-small-ct2) expected=ddacb19d52c62c60a853839ace7f61f0eac8060fc4d0d511f19d01f88eb9f10e ;;
+          phowhisper-medium-ct2) expected=43022dece22895c756db9ea5e8cb2188b2bfab91617e9e077c812a06f912edf8 ;;
+          whisper-large-v3-turbo-ct2) expected=569cc644dc14c2c7584e3ecdea154e1d2d2e12d61c33c8580469e384114f2b6c ;;
+          *) echo "unknown whisper model $$LIVESTT_WHISPER_MODEL"; exit 1 ;;
+        esac
+        actual=$$(cd "/models/$$LIVESTT_WHISPER_MODEL" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64)
+        [ "$$actual" = "$$expected" ] || { echo "unexpected files in $$LIVESTT_WHISPER_MODEL"; exit 1; }
         echo "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  /models/silero_vad.onnx" | sha256sum -c - >/dev/null || { echo "unexpected silero_vad.onnx"; exit 1; }
         tr -d '\r' < /requirements.txt | LC_ALL=C sort > /tmp/expected
         /venv/bin/python -m pip --disable-pip-version-check freeze --all | LC_ALL=C sort > /tmp/installed
         diff /tmp/expected /tmp/installed || { echo "unexpected packages"; exit 1; }
         exec /venv/bin/python /server.py
     environment:
-      # Vosk model, engines run side by side, and IT term boosting for sherpa.
+      # Engines run side by side; vosk model; IT term boosting for sherpa;
+      # whisper model, whether the question and IT terms go in as prompt,
+      # CPU threads and beam size (1 = greedy, faster).
+      LIVESTT_ENGINES: ${LIVESTT_ENGINES:-sherpa}
       LIVESTT_MODEL: ${LIVESTT_MODEL:-vosk-model-small-vn-0.4}
-      LIVESTT_ENGINES: ${LIVESTT_ENGINES:-vosk,sherpa}
       LIVESTT_HOTWORDS: ${LIVESTT_HOTWORDS:-1}
+      LIVESTT_WHISPER_MODEL: ${LIVESTT_WHISPER_MODEL:-phowhisper-small-ct2}
+      LIVESTT_WHISPER_PROMPT: ${LIVESTT_WHISPER_PROMPT:-1}
+      LIVESTT_WHISPER_THREADS: ${LIVESTT_WHISPER_THREADS:-4}
+      LIVESTT_WHISPER_BEAM: ${LIVESTT_WHISPER_BEAM:-5}
       PYTHONDONTWRITEBYTECODE: 1
       PYTHONUNBUFFERED: 1
     volumes:
@@ -45,7 +59,7 @@ services:
       interval: 10s
       timeout: 10s
       retries: 3
-      start_period: 60s
+      start_period: 120s
 
   backend:
     networks:

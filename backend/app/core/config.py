@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     VIENEU_VOICE: str = "Hải Đăng"
     # Live transcript service of compose.livestt.yml (issue #85, development only).
     LIVESTT_URL: str = "ws://livestt:2700"
+    # Gemini Live API model for the live transcript test (issue #85).
+    GEMINI_LIVE_STT_MODEL: str = "gemini-3.5-transcribe-live"
 
     @model_validator(mode="after")
     def _require_gemini_key(self) -> Self:

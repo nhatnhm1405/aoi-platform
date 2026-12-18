@@ -40,7 +40,7 @@ const questions = [
 ]
 
 // Order of the live columns; an engine the service adds later goes last.
-const engineOrder = ["sherpa", "vosk"]
+const engineOrder = ["gemini-live", "sherpa", "whisper", "vosk"]
 
 function engineNames(names: string[]): string[] {
   const rank = (name: string) => {
@@ -112,9 +112,10 @@ function LiveStt() {
       <div>
         <h1 className="text-lg font-semibold">Live transcript vs Gemini STT</h1>
         <p className="text-sm text-muted-foreground">
-          Development test for issue #85. Speak an answer: sherpa-onnx and vosk
-          show the words while you speak; after Stop the same answer goes to
-          Gemini. Nothing is stored.
+          Development test for issue #85. Speak an answer: Gemini Live (with
+          AI_PROVIDER=gemini; the audio goes to Google) and sherpa-onnx on this
+          machine show the words while you speak; after Stop the same answer
+          goes to Gemini as one recording. Nothing is stored here.
         </p>
       </div>
 

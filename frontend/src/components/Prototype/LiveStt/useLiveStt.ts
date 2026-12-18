@@ -49,7 +49,8 @@ type LiveMessage =
       text: string
     }
   | { type: "info"; engine: string; detail: string }
-  | { type: "error"; code: string }
+  // With "engine" only that engine failed; the others go on.
+  | { type: "error"; code: string; engine?: string }
 
 type EngineState = {
   detail?: string
@@ -59,7 +60,9 @@ type EngineState = {
 }
 
 const LIVE_PATH = "/api/v1/dev/stt/live"
-const LIVE_TIMEOUT_MS = 15000
+// Whisper decodes each sentence after it ends, which can lag on the CPU.
+// gemini-live (Gemini Live API) runs only with AI_PROVIDER=gemini.
+const LIVE_TIMEOUT_MS = 60000
 
 function liveUrl(): string {
   const base = import.meta.env.VITE_API_URL || window.location.origin
@@ -181,32 +184,47 @@ export function useLiveStt() {
         waiting.push(event.data)
     }
     socket.onopen = () => {
+      // Context for whisper, sent before any audio.
+      socket.send(JSON.stringify({ question }))
       for (const chunk of waiting.splice(0)) socket.send(chunk)
     }
     socket.onmessage = (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as LiveMessage
-      if (message.type === "error") {
-        setError(`Live transcript: ${message.code}`)
-        resolveLive(`Live: ${message.code}`)
+      const engine = message.engine
+      if (engine === undefined) {
+        // Only errors of the whole live transcript come without an engine.
+        if (message.type === "error") {
+          setError(`Live transcript: ${message.code}`)
+          resolveLive(`Live: ${message.code}`)
+        }
         return
       }
-      const state = engines.get(message.engine) ?? { segments: [] }
-      engines.set(message.engine, state)
+      const state = engines.get(engine) ?? { segments: [] }
+      engines.set(engine, state)
       if (message.type === "info") {
         state.detail = message.detail
-        show(message.engine, "")
+        show(engine, "")
+        return
+      }
+      if (message.type === "error") {
+        state.detail = `${state.detail ?? engine} · error: ${message.code}`
+        state.finalAt = performance.now()
+        show(engine, "")
+        if ([...engines.values()].every((s) => s.finalAt !== undefined)) {
+          resolveLive()
+        }
         return
       }
       if (message.text && state.firstMs === undefined) {
         state.firstMs = Math.round(performance.now() - started)
       }
       if (message.type === "partial") {
-        show(message.engine, message.text)
+        show(engine, message.text)
         return
       }
       if (message.text) state.segments.push(message.text)
       if (message.type === "final") state.finalAt = performance.now()
-      show(message.engine, "")
+      show(engine, "")
       if ([...engines.values()].every((s) => s.finalAt !== undefined)) {
         resolveLive()
       }
