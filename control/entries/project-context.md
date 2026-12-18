@@ -1,6 +1,6 @@
 # AOI — Project Context
 
-Cập nhật: 30/11/2026 (Asia/Saigon).
+Cập nhật: 18/12/2026 (Asia/Saigon).
 Đọc cùng [handoff.md](./handoff.md) trước khi tiếp tục công việc. Đây là context của project, không phải toàn bộ lịch sử chat.
 
 ## 1. Project và thư mục làm việc
@@ -53,6 +53,7 @@ Cập nhật: 30/11/2026 (Asia/Saigon).
 - Câu trả lời WAV không có tiếng nói không được gửi cho AI, vì model bịa chữ khi im lặng; `transcribe` trả chuỗi rỗng (issue #51).
 - **TTS chính là VieNeu-TTS** (người dùng chốt 23/11, issue #55, thay "Gemini cho TTS" ở kiến trúc v2): mã nguồn mở, giọng Hải Đăng, chạy tại chỗ, không có hạn mức, cần GPU NVIDIA; kết quả thử ở issue #53. Lỗi hoặc tắt thì hiện chữ, không tự chuyển sang Gemini. Vbee đã thử 23/11: gói VIP của người dùng không có Realtime TTS. Đổi nhà cung cấp là quyết định của người dùng và phải ghi lại.
 - **STT chính là Gemini Live qua WebSocket** (người dùng chốt 18/12/2026, issue #111; thay quyết định 09/12 "MVP giữ Gemini STT theo lượt, live transcript sau MVP"): ứng viên thấy chữ live khi đang nói, text cuối của Gemini Live là transcript chính thức (lưu `answer_text`, dùng để hỏi thêm và chấm điểm). Đề xuất trong #111: giữ `POST /answer/voice` (Gemini STT theo lượt) làm dự phòng khi Live lỗi, rồi mới tới trả lời bằng chữ. Căn cứ: đo 18/12 bằng mic thật trên trang spike #85 (1 câu 16,4 giây): Gemini Live (`gemini-3.5-transcribe-live`) đúng nguyên văn kể cả thuật ngữ IT, có text cuối 0,3 giây sau Stop; Gemini STT theo lượt mất 6,1 giây và sai nhẹ thuật ngữ; sherpa-onnx tại máy sai thuật ngữ IT. Quyết định này trái với "REST, không WebSocket" và "Gemini STT theo lượt" của kiến trúc v2, trái với "streaming audio" ngoài phạm vi của #25; spec (kiến trúc v2, API spec 4.6) chưa sửa, người dùng tự sửa ở repo tài liệu. #63 đóng "not planned"; #85 còn mở, code spike ở commit `42ed60d` (chưa push).
+- **Triển khai AWS** (người dùng chốt 18/12/2026, issue #101): TTS trên AWS là **Gemini TTS** (`AI_TTS_PROVIDER=gemini`, key trả phí), không thuê máy GPU; VieNeu-TTS chỉ chạy ở local. PostgreSQL chạy trong container, dữ liệu trên EBS (không dùng RDS); CV giữ trên volume, đặt trên EBS (không dùng S3). DNS ở Cloudflare, tên miền đã có. Hai EC2 riêng: production chạy 24/7, staging tắt khi không dùng. Ngân sách 50–100 USD/tháng, chưa tính Gemini. Bản nháp thiết kế (còn chờ duyệt các phần đề xuất) ở `aoi docs/docs/aoi-spec-v2/AOI-deployment-aws.md`.
 - Gói miễn phí của Gemini: Google dùng dữ liệu để cải thiện sản phẩm. Trước khi dùng với ứng viên thật phải chuyển sang gói trả phí (đề xuất từ spike, chưa có quyết định về thời điểm).
 - Không thêm `requirements.txt` hay đổi package manager chỉ vì đề xuất cũ trước khi dùng template; đánh giá theo cấu trúc thực tế và xin duyệt.
 - Việc đã clone/chưa có diff code không phải bằng chứng app, database hoặc test chạy thành công.
