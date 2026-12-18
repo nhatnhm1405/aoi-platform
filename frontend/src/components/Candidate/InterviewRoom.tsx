@@ -14,6 +14,15 @@ export function candidateError(error: unknown): string | undefined {
     : undefined
 }
 
+const liveLabels = {
+  connecting: "Connecting live transcript…",
+  listening: "Live transcript",
+  finishing: "Finishing the transcript…",
+  done: "Your answer as we heard it",
+  failed:
+    "Live transcript is unavailable. Your recording will be transcribed when you send it.",
+} as const
+
 export function InterviewRoom({
   token,
   initialTurn,
@@ -189,18 +198,32 @@ function AnswerTurn({
       headers: { "X-Session-Token": token },
       signal: controller.signal,
     }
+    const sendVoice = async () => {
+      // The live transcript (issue #111) is the answer; the WAV is the fallback
+      // when live speech to text failed or its transcript has expired.
+      const live = await mic.liveResult()
+      if (live) {
+        try {
+          return await CandidateService.answerLiveText({
+            ...options,
+            body: live,
+          })
+        } catch (cause) {
+          if (candidateError(cause) !== "TRANSCRIPT_INVALID") throw cause
+        }
+      }
+      return CandidateService.answerVoice({
+        ...options,
+        body: {
+          audio: new File([mic.blob!], "answer.wav", { type: "audio/wav" }),
+        },
+      })
+    }
     try {
       const { data } =
         mode === "text"
           ? await CandidateService.answerText({ ...options, body: { text } })
-          : await CandidateService.answerVoice({
-              ...options,
-              body: {
-                audio: new File([mic.blob!], "answer.wav", {
-                  type: "audio/wav",
-                }),
-              },
-            })
+          : await sendVoice()
       if (!mounted.current) return
       mic.clear()
       if (data.session_state === "completed") onComplete()
@@ -378,6 +401,28 @@ function AnswerTurn({
                 {mic.error}
               </p>
             )}
+            {mic.liveState !== "off" && (
+              <section
+                aria-label="Live transcript"
+                aria-live="polite"
+                className="min-w-0 rounded-md border bg-secondary/40 p-3 text-sm"
+              >
+                <p className="text-xs text-muted-foreground">
+                  {liveLabels[mic.liveState]}
+                </p>
+                {mic.liveText ? (
+                  <p className="mt-1 whitespace-pre-wrap break-words">
+                    {mic.liveText}
+                  </p>
+                ) : (
+                  mic.liveState === "done" && (
+                    <p className="mt-1">
+                      No speech was heard. Record your answer again.
+                    </p>
+                  )
+                )}
+              </section>
+            )}
             {mic.state === "recording" ? (
               <Button
                 className="size-16 self-center rounded-full bg-foreground text-background hover:bg-foreground/90"
@@ -395,7 +440,7 @@ function AnswerTurn({
                   audio.current?.pause()
                   setAutoPlay(false)
                   setError(null)
-                  void mic.record()
+                  void mic.record({ token, turnId: turn.turn_id })
                 }}
               >
                 <Mic className="size-6" />

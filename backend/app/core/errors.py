@@ -41,6 +41,7 @@ class ErrorCode(StrEnum):
     EVALUATION_NOT_RETRYABLE = "EVALUATION_NOT_RETRYABLE"
     STT_EMPTY = "STT_EMPTY"
     STT_UNAVAILABLE = "STT_UNAVAILABLE"
+    TRANSCRIPT_INVALID = "TRANSCRIPT_INVALID"
     TTS_UNAVAILABLE = "TTS_UNAVAILABLE"
 
 
@@ -63,6 +64,7 @@ class AppError(HTTPException):
             },
             headers=headers,
         )
+        self.code = code
 
 
 def invalid_credentials() -> AppError:

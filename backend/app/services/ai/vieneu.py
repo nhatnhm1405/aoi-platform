@@ -19,6 +19,7 @@ from app.services.ai.base import (
     AIInvalidResponseError,
     AIService,
     AIUnavailableError,
+    LiveTranscription,
 )
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,9 @@ class VieNeuAIService(AIService):
 
     def transcribe(self, audio: bytes, mime_type: str) -> str:
         return self._base.transcribe(audio, mime_type)
+
+    async def open_live_transcription(self) -> LiveTranscription:
+        return await self._base.open_live_transcription()
 
     def suggest_questions(
         self,

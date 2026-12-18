@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import {
+  type LiveFinal,
+  type LiveState,
+  LiveTranscript,
+} from "@/lib/liveTranscript"
 import { toWav16k } from "@/lib/wav"
 
 type State =
@@ -10,14 +15,32 @@ type State =
   | "recorded"
   | "error"
 
+/** Where to stream the recording for live speech to text (issue #111). */
+export type LiveTarget = { token: string; turnId: string }
+
+/**
+ * Records an answer as WAV. With a `LiveTarget` the same microphone is also
+ * streamed for live speech to text: `liveText` is what was heard so far and
+ * `liveResult()` the signed final text, or null to send the WAV instead.
+ */
 export function useAnswerRecorder() {
   const [state, setState] = useState<State>("idle")
   const [blob, setBlob] = useState<Blob | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [liveText, setLiveText] = useState("")
+  const [liveState, setLiveState] = useState<LiveState | "off">("off")
   const generation = useRef(0)
   const stream = useRef<MediaStream | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
+  const live = useRef<LiveTranscript | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const discardLive = useCallback(() => {
+    live.current?.close()
+    live.current = null
+    setLiveText("")
+    setLiveState("off")
+  }, [])
 
   const release = useCallback(() => {
     if (timer.current) clearTimeout(timer.current)
@@ -40,22 +63,31 @@ export function useAnswerRecorder() {
   const clear = useCallback(() => {
     generation.current++
     release()
+    discardLive()
     setBlob(null)
     setError(null)
     setState("idle")
-  }, [release])
+  }, [release, discardLive])
 
   useEffect(
     () => () => {
       generation.current++
       release()
+      live.current?.close()
     },
     [release],
   )
 
-  const record = async () => {
+  const stop = useCallback(() => {
+    if (recorder.current?.state !== "recording") return
+    live.current?.stop()
+    recorder.current.stop()
+  }, [])
+
+  const record = async (target?: LiveTarget) => {
     const id = ++generation.current
     release()
+    discardLive()
     setBlob(null)
     setError(null)
     setState("requesting")
@@ -63,6 +95,7 @@ export function useAnswerRecorder() {
       if (id !== generation.current) return
       generation.current++
       release()
+      discardLive()
       setState("error")
       setError("Cannot record from your microphone. You can answer using text.")
     }
@@ -87,6 +120,20 @@ export function useAnswerRecorder() {
         throw new Error("No microphone")
       const current = new MediaRecorder(acquired)
       recorder.current = current
+      if (target) {
+        const transcript = new LiveTranscript(
+          target.token,
+          target.turnId,
+          (text) => {
+            if (id === generation.current) setLiveText(text)
+          },
+          (next) => {
+            if (id === generation.current) setLiveState(next)
+          },
+        )
+        live.current = transcript
+        void transcript.start(acquired)
+      }
       const chunks: Blob[] = []
       let bytes = 0
       current.ondataavailable = (event) => {
@@ -119,9 +166,7 @@ export function useAnswerRecorder() {
       current.start(1000)
       setState("recording")
       // 300 seconds of 16 kHz PCM is below the API's 10 MB limit.
-      timer.current = setTimeout(() => {
-        if (current.state === "recording") current.stop()
-      }, 300_000)
+      timer.current = setTimeout(stop, 300_000)
     } catch {
       fail()
     }
@@ -133,8 +178,10 @@ export function useAnswerRecorder() {
     error,
     record,
     clear,
-    stop: () => {
-      if (recorder.current?.state === "recording") recorder.current.stop()
-    },
+    stop,
+    liveText,
+    liveState,
+    liveResult: (): Promise<LiveFinal | null> =>
+      live.current?.result ?? Promise.resolve(null),
   }
 }

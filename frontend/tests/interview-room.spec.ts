@@ -78,7 +78,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.waitForTimeout(1100)
         await page.getByRole("button", { name: "Stop recording" }).click()
         await expect(page.getByText("Recording ready to send.")).toBeVisible()
-        const voice = page.waitForResponse("**/answer/voice")
+        // The live transcript of fake AI is the answer (issue #111).
+        const voice = page.waitForResponse("**/answer/live")
         await page
           .getByRole("button", { name: "Send answer", exact: true })
           .click()

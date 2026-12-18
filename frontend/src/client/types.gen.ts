@@ -844,6 +844,22 @@ export type JobPositionsPublic = {
 export type JobStatus = 'open' | 'closed';
 
 /**
+ * LiveAnswerRequest
+ *
+ * The final text of the live WebSocket, exactly as it was sent.
+ */
+export type LiveAnswerRequest = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Signature
+     */
+    signature: string;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -3085,6 +3101,36 @@ export type candidateAnswerTextResponses = {
 };
 
 export type candidateAnswerTextResponse = candidateAnswerTextResponses[keyof candidateAnswerTextResponses];
+
+export type candidateAnswerLiveTextData = {
+    body: LiveAnswerRequest;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/live';
+};
+
+export type candidateAnswerLiveTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerLiveTextError = candidateAnswerLiveTextErrors[keyof candidateAnswerLiveTextErrors];
+
+export type candidateAnswerLiveTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerLiveTextResponse = candidateAnswerLiveTextResponses[keyof candidateAnswerLiveTextResponses];
 
 export type candidateAnswerVoiceData = {
     body: {
