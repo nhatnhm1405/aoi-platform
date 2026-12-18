@@ -30,6 +30,12 @@
 - A PR changes only the generated client files its API change needs. If the generator rewrites other files (another generator version, CRLF line endings), find the cause before committing.
 - Results of each issue (what was verified, what was not) go in its PR description. `control/entries/handoff.md` holds the overall status and is updated by one session only, after a batch of PRs is merged, so parallel PRs do not edit it.
 
+**Issue titles (user decision, 2026-12-18):**
+- Start with the field of the work in brackets, then a short title in English: `[<Field>] <what is done>`, e.g. `[Frontend] Replace template branding with AOI`, `[DevOps] Manual deploy workflow to AWS`.
+- Fields: `Frontend`, `Backend`, `AI`, `DB`, `DevOps`, `QA`, `Docs`. Pick the field that holds most of the work; when one issue needs frontend and backend together, use `[Fullstack]`. A spike keeps its field and adds `Spike:`, e.g. `[AI] Spike: local speech to text`.
+- The field in the title does not replace the labels (`type:*`, `area:*`), milestone and Priority.
+- Issues created before this rule keep their titles unless the user asks to rename them.
+
 **General rules:**
 - Never force-push shared/protected branches without explicit permission.
 - Do not cherry-pick broadly to simulate synchronization: cherry-pick **selects particular commits**; merge integrates branch history.
