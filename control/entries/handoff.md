@@ -174,7 +174,7 @@ Bổ sung #28, #30–#38:
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. **#101**: người dùng review bản nháp `AOI-deployment-aws.md`, chốt các phần [Đề xuất] và điểm còn mở (mục 7); agent khác vẽ `AOI-deployment-aws.drawio` theo brief. Sau đó sửa kiến trúc v2 mục 9 và đóng #101.
+1. **#101**: người dùng review bản nháp `AOI-deployment-aws.md`, chốt các phần [Đề xuất] và điểm còn mở (mục 7); xuất lại ảnh jpg từ `.drawio` đã sửa. Sau đó sửa kiến trúc v2 mục 9 và đóng #101.
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
 3. Làm tiếp **M5 Release** #102–#110; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test cần key Gemini trả phí và thử Gemini Live trên staging.
 4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
@@ -184,9 +184,10 @@ Bổ sung #28, #30–#38:
 ## 7. M5 Release: #101 Thiết kế triển khai AWS (đang làm, 18/12)
 
 - Người dùng chốt 18/12 (đã ghi vào `project-context.md`, commit `49a664e`, và [comment trên #101](https://github.com/nhatnhm1405/aoi-platform/issues/101#issuecomment-7829830751)): TTS trên AWS là Gemini TTS có trả phí, không có máy GPU; PostgreSQL trong container, CV trên volume, cả hai trên EBS (không RDS, không S3); DNS ở Cloudflare, tên miền đã có; hai EC2 riêng, staging tắt khi không dùng; ngân sách 50 đến 100 USD/tháng, chưa tính Gemini.
-- Bản nháp ở repo tài liệu (chưa commit, repo đó chỉ để local):
-  - `aoi docs/docs/aoi-spec-v2/AOI-deployment-aws.md`: thiết kế đủ tiêu chí #101, mỗi mục ghi [Chốt] hoặc [Đề xuất].
-  - `aoi docs/docs/aoi-spec-v2/AOI-deployment-aws-drawio-brief.md`: hướng dẫn cho agent khác của người dùng vẽ `AOI-deployment-aws.drawio` (agent đó có context icon AWS). Người dùng muốn sơ đồ gọn: mũi tên chỉ ghi số, kèm một bảng chú thích.
+- Bản nháp ở repo tài liệu, thư mục riêng `aoi docs/docs/aoi-aws-deploy/` (người dùng chuyển từ `aoi-spec-v2/` ngày 18/12; chưa commit, repo đó chỉ để local):
+  - `AOI-deployment-aws.md`: thiết kế đủ tiêu chí #101, mỗi mục ghi [Chốt] hoặc [Đề xuất].
+  - `AOI-deployment-aws-drawio-brief.md`: hướng dẫn vẽ. Người dùng muốn sơ đồ gọn: mũi tên chỉ ghi số, kèm một bảng chú thích.
+  - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; ảnh jpg chưa xuất lại.
 - Đề xuất chờ duyệt: region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
 - Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
 - Còn mở: tên miền cụ thể, bật proxy Cloudflare hay không, có dùng SMTP không, production chạy 24/7 cả giữa các đợt demo không.
