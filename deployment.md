@@ -1,101 +1,129 @@
-# FastAPI Project - Deployment
+# AOI - Deployment on AWS
 
-Deploy the project to [FastAPI Cloud](https://fastapicloud.com) with the included GitHub Actions workflow.
+AOI runs on AWS in two environments, each on its own EC2 instance with Docker Compose. The design was approved in issue #101 (draft `docs/aoi-aws-deploy/AOI-deployment-aws.md` in the docs repo).
 
-## Create the FastAPI Cloud Application
+| Environment | Instance | `DOMAIN` | Log group |
+|---|---|---|---|
+| production | `t3.medium`, runs 24/7 | `aoiplatform.io.vn` | `/aoi/production` |
+| staging | `t3.small`, stopped when idle | `staging.aoiplatform.io.vn` | `/aoi/staging` |
 
-Create an application in FastAPI Cloud and set its [Application Directory](https://fastapicloud.com/docs/builds-and-deployments/application-directory/) to `backend`.
+Each instance runs three containers from `compose.yml` + `compose.deploy.yml`:
 
-Connect a PostgreSQL database using the [Neon](https://fastapicloud.com/docs/integrations/neon-integration/) or [Supabase](https://fastapicloud.com/docs/integrations/supabase-integration/) integration. Both integrations configure a `DATABASE_URL` secret automatically. You can also configure `DATABASE_URL` manually for another PostgreSQL provider.
+* `proxy`: Traefik, the only container with open ports (80 and 443). It gets the Let's Encrypt certificate with the TLS challenge and redirects HTTP to HTTPS.
+* `backend`: FastAPI, serving the API, the live answer WebSocket and the built React frontend on the same domain.
+* `db`: PostgreSQL 18.
 
-## Configure the Application
+Adminer, Mailpit and Playwright exist only in `compose.override.yml`, which is for local development. Always pass both files explicitly, so the override file is never loaded on a server.
 
-### Environment Variables
+The AWS resources (VPC, Security Group, EC2, EBS, Elastic IP, IAM roles, Parameter Store, ECR, log groups, Budgets) are created in #105, and the automated deploy workflow comes in #106. Until then, deploy by hand as below.
 
-Add these required [environment variables](https://fastapicloud.com/docs/builds-and-deployments/environment-variables/) to the FastAPI Cloud application:
+## Before the first deploy
 
-* `PROJECT_NAME`: The name of the project, used in the API documentation and emails.
-* `FIRST_SUPERUSER`: The email address of the first superuser.
-* `FRONTEND_HOST`: The public URL of the application, such as the generated `https://your-app.fastapicloud.dev` URL or a custom domain.
+On the instance (connect with SSM Session Manager; there is no SSH):
 
-To enable emails, add these optional environment variables with values from your email provider:
+1. Docker Engine and the Compose plugin are installed.
+2. The data EBS volume is mounted at `/data/aoi` (the `AOI_DATA_DIR` default) and listed in `/etc/fstab`. Create its folders once:
 
-* `SMTP_HOST`
-* `SMTP_USER`
-* `EMAILS_FROM_EMAIL`
+   ```bash
+   sudo mkdir -p /data/aoi/postgres /data/aoi/cvs /data/aoi/certificates
+   ```
 
-To enable Sentry, configure `SENTRY_DSN`.
+   PostgreSQL data, uploaded CVs and the TLS certificates live there, so replacing the instance or its root volume keeps them.
+3. The instance role can write to the log group (`logs:CreateLogStream`, `logs:PutLogEvents`) and read its own parameters (`ssm:GetParametersByPath` on `/aoi/<environment>/`, with `kms:Decrypt` for SecureString). The log group exists: the `awslogs` driver does not create it.
+4. At Cloudflare, an `A` record points `DOMAIN` to the instance's Elastic IP, in **DNS only** mode (grey cloud). The TLS challenge needs a direct connection to Traefik.
 
-### Secrets
+## Environment file
 
-Add these required values and mark them as secrets:
+The server keeps an `.env` file next to the compose files, readable only by root. Its variables are listed in the commented production section of [`.env.example`](./.env.example). Real values live in SSM Parameter Store under `/aoi/<environment>/` and are never committed.
 
-* `SECRET_KEY`: A secret key used to sign security tokens.
-* `FIRST_SUPERUSER_PASSWORD`: The password of the first superuser.
-* `DATABASE_URL`: The PostgreSQL connection URL, configured automatically when using a database integration.
-
-To enable emails with an authenticated provider, add `SMTP_PASSWORD` as a secret.
-
-You can generate secure values for `SECRET_KEY` and `FIRST_SUPERUSER_PASSWORD` with:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-## Configure Manual Deployment
-
-The included `.github/workflows/deploy.yml` workflow builds the frontend, prepares the database, and deploys the application only when manually triggered. In the **Actions** tab, select **Deploy**, choose the `main` branch, and select **Run workflow**. Pushing to `main` does not trigger this deployment workflow.
-
-Log in to FastAPI Cloud and configure the [deploy token](https://fastapicloud.com/docs/advanced-features/deploy-tokens/) and application ID as GitHub repository secrets:
+Write the file from Parameter Store (production shown; use `staging` for staging):
 
 ```bash
-uv run fastapi login
-uv run fastapi cloud setup-ci --secrets-only --app-id <your-app-id>
+aws ssm get-parameters-by-path --path /aoi/production/ --with-decryption \
+  --query 'Parameters[].[Name,Value]' --output text \
+  | sed -E 's#^/aoi/production/([^\t]+)\t#\1=#' | sudo tee .env > /dev/null
+sudo chmod 600 .env
 ```
 
-If the GitHub CLI is installed and authenticated, the command configures `FASTAPI_CLOUD_TOKEN` and `FASTAPI_CLOUD_APP_ID` automatically. Otherwise, it prints the values so you can add them in your repository under **Settings** > **Secrets and variables** > **Actions**.
+Things to check in `.env`:
 
-The workflow runs database migrations and creates the first superuser before deploying. In the repository's **Settings** > **Secrets and variables** > **Actions** page, add these repository variables:
+* `FASTAPI_ENV` is not set, so development-only routes such as `/dev/ai` stay off.
+* `SMTP_HOST` and `EMAILS_FROM_EMAIL` are empty: v1.0.0 sends no email, HR shares the candidate link.
+* `AI_PROVIDER=gemini` with `GEMINI_API_KEY`, and `AI_TTS_PROVIDER=gemini` (Gemini TTS on the free tier; questions are shown as text when its daily quota runs out).
 
-* `PROJECT_NAME`
-* `FIRST_SUPERUSER`
+## First deploy
 
-Add these repository secrets:
+From a checkout of the release to deploy (until #106 provides images in ECR, they are built on the instance):
 
-* `DATABASE_URL`
-* `SECRET_KEY`
-* `FIRST_SUPERUSER_PASSWORD`
+```bash
+git clone https://github.com/nhatnhm1405/aoi-platform.git /opt/aoi
+cd /opt/aoi
+git checkout <release tag or main>
+# write .env here, as above
+docker compose -f compose.yml -f compose.deploy.yml build
+docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
+docker compose -f compose.yml -f compose.deploy.yml up -d
+```
 
-Use the same values configured in FastAPI Cloud. For `DATABASE_URL`, use the connection URL from your database provider. The database must be reachable from GitHub-hosted runners so the preparation step can connect to it.
+`scripts/prestart.sh` applies the database migrations (`alembic upgrade head`) and creates the first HR admin from `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` if it does not exist yet.
 
-The deployment workflow performs these steps:
+Check:
 
-1. Installs and builds the frontend into `backend/app/frontend`.
-2. Runs `backend/scripts/prestart.sh` to apply database migrations and create the first superuser.
-3. Deploys the project with `uv run fastapi deploy`.
+```bash
+docker compose -f compose.yml -f compose.deploy.yml ps
+curl -fsS https://<DOMAIN>/api/v1/utils/health-check/
+```
 
-## URLs
+Then open `https://<DOMAIN>` and sign in as the HR admin. The first HTTPS request can take a few seconds while Traefik gets the certificate.
 
-Replace `your-app.fastapicloud.dev` with the URL of your FastAPI Cloud application.
+## Update
 
-Application (frontend and API): `https://your-app.fastapicloud.dev`
+Restarting the backend cuts interviews in progress, so update when no interview is running.
 
-Interactive API docs: `https://your-app.fastapicloud.dev/docs`
+```bash
+cd /opt/aoi
+git fetch --tags
+git checkout <new release tag>
+docker compose -f compose.yml -f compose.deploy.yml build
+docker compose -f compose.yml -f compose.deploy.yml exec -T db pg_dump -U postgres -Fc app | sudo tee /data/aoi/before-update.dump > /dev/null
+docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
+docker compose -f compose.yml -f compose.deploy.yml up -d
+```
 
-## Docker Compose
+Take the `pg_dump` before `prestart.sh` whenever the release adds a migration (new files in `backend/app/alembic/versions/`).
 
-For deployment to your own server, see the [Docker Compose deployment guide](./deployment-docker-compose.md).
+## Rollback
 
-## GitHub Repository Automation
+* **No new migration in the release:** check out the previous tag, then `build` and `up -d` as above.
+* **The release added migrations:** while the new code is still checked out, downgrade to the previous release's head, then switch the code:
 
-Install the following GitHub Apps to enable the included repository automation:
+  ```bash
+  docker compose -f compose.yml -f compose.deploy.yml run --rm backend alembic downgrade <previous head revision>
+  git checkout <previous release tag>
+  docker compose -f compose.yml -f compose.deploy.yml build
+  docker compose -f compose.yml -f compose.deploy.yml up -d
+  ```
 
-* [PR Push](https://github.com/apps/pr-push) lets the pre-commit workflow push automated fixes to pull request branches.
+* **Data is damaged:** stop the backend, restore the dump taken before the update with `pg_restore --clean`, then start the previous release. Daily EBS snapshots and nightly `pg_dump` copies in S3 (#108) cover older points in time.
 
-## Candidate CV storage
+## Logs
 
-Compose mounts the named volume `app-cv-data` at `/data/cvs` on the backend only.
-Keep it private and back it up and restore it together with PostgreSQL.
-Recreating the backend keeps the volume. Removing the volume loses the files.
-Outside Docker, the backend uses `~/.aoi/cvs` by default. Set `CV_STORAGE_DIR`
-to override it with a writable private directory outside the web root.
+Container logs go to CloudWatch Logs, one stream per container, in the environment's log group. `docker compose logs` still works on the instance.
+
+* Traefik writes its access log as JSON without the request path, because candidate links carry the session token in `/join/<token>`.
+* The backend logs request paths with that token replaced by `<hidden>`.
+
+## Text to speech for a demo
+
+Gemini TTS on the free tier is the default. For a demo with VieNeu-TTS on the owner's laptop through Cloudflare Tunnel (#116), set in `.env`:
+
+```bash
+AI_TTS_PROVIDER=vieneu
+VIENEU_URL=https://tts.aoiplatform.io.vn
+```
+
+then run `docker compose -f compose.yml -f compose.deploy.yml up -d backend`. Switch back to `AI_TTS_PROVIDER=gemini` after the demo.
+
+## Staging
+
+Staging uses the same steps with its own `.env` (`DOMAIN=staging.aoiplatform.io.vn`, `AWS_LOG_GROUP=/aoi/staging`, its own secrets). Stop the instance when it is not in use; its data stays on the data EBS volume.
