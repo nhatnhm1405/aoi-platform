@@ -31,23 +31,11 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Variable not set}
       - POSTGRES_DB=app
 
-  adminer:
-    image: adminer
-    depends_on:
-      - db
-    environment:
-      - ADMINER_DESIGN=pepa-linha-dark
-    labels:
-      # Enable Traefik for this service
-      - traefik.enable=true
-      # Route HTTP traffic for the Adminer subdomain
-      - traefik.http.routers.adminer-http.rule=Host(`adminer.${DOMAIN:-localhost}`)
-      - traefik.http.routers.adminer-http.entrypoints=http
-      # Define the port inside of the Docker service to use
-      - traefik.http.services.adminer.loadbalancer.server.port=8080
-
   backend:
-    image: backend:latest
+    # On AWS, the deploy sets BACKEND_IMAGE to an image in ECR.
+    image: ${BACKEND_IMAGE:-backend:latest}
+    volumes:
+      - app-cv-data:/data/cvs
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +51,12 @@ services:
       EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Variable not set}@db:5432/app
       SENTRY_DSN: ${SENTRY_DSN:-}
+      CV_STORAGE_DIR: /data/cvs
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_TTS_PROVIDER: ${AI_TTS_PROVIDER:-vieneu}
+      VIENEU_URL: ${VIENEU_URL:-http://vieneu:8000}
+      VIENEU_VOICE: ${VIENEU_VOICE:-Hải Đăng}
 
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
@@ -86,3 +80,4 @@ services:
 
 volumes:
   app-db-data:
+  app-cv-data:

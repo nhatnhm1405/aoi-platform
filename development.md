@@ -127,7 +127,17 @@ docker compose watch
 
 The ignored `.env` file contains your local configuration. Create it from the tracked `.env.example` as described above. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names. The frontend has its own ignored `frontend/.env`, created from `frontend/.env.example`.
 
-Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
+Do not store deployment secrets in this local `.env`. Production and staging run on AWS as described in the [deployment guide](./deployment.md), with secrets in SSM Parameter Store.
+
+## Branch Guard Hook
+
+Commits on `main`, `staging` and `develop` are not allowed (see `control/rules/git.md`). The private repository cannot use GitHub branch protection, so a local Git hook enforces it. Install it once per clone (it also covers worktrees of that clone):
+
+```bash
+cp scripts/hooks/pre-commit .git/hooks/pre-commit
+```
+
+Installing `prek` (below) also writes `.git/hooks/pre-commit`. If you install it, check afterwards that a commit on `develop` is still blocked.
 
 ## Pre-commit Hooks and Code Linting
 

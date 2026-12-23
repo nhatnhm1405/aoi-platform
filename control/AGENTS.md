@@ -10,7 +10,7 @@ Before starting a task, read these two files in order:
 1. [Project context](entries/project-context.md): project scope, durable decisions, conventions, documentation differences, and unresolved questions.
 2. [Handoff](entries/handoff.md): latest task, completed changes, actual validation, and next steps.
 
-Verify this information against the current source and Git state. If a required file is missing or documents disagree, report the gap; do not invent prior context or silently settle unresolved decisions. The local `docs/` directory is Git-ignored and may not exist in another checkout.
+Verify this information against the current source and Git state. If a required file is missing or documents disagree, report the gap; do not invent prior context or silently settle unresolved decisions. The code repo has no `docs/` directory; specs live in the separate local docs repo, latest in `docs/aoi-spec-v2/` (see `entries/project-context.md` section 5).
 
 The user requires approval before **every state-changing action**, including creating/editing/deleting/copying/moving files, installing dependencies, starting services, running migrations, and changing Git or deployment state. Read-only inspection is allowed, excluding secret values. A discussion or a proposed plan is not approval. Once the user authorizes a concrete scope, carry out that scope without asking again for its individual steps; obtain approval before extending it.
 
@@ -25,6 +25,13 @@ Keep replies concise and in Vietnamese unless asked otherwise. Do not spawn suba
 4. For nontrivial work, provide a concise plan, affected files, validation commands and risks. Request approval before destructive, irreversible, external or security-sensitive actions.
 5. Make the smallest coherent change. Do not silently change unrelated code.
 6. Run available checks; report commands, results and what could not be verified.
+
+## Scope changes during a task
+The GitHub issue is the contract for its pull request. When the work starts to differ from the issue:
+- **Implementation detail, same goal** (naming, internal structure, library choice): go ahead and list it under "Deviations from the issue" in the PR.
+- **Different acceptance criteria**: stop and ask the user. Once approved, edit the issue's criteria and comment the reason before coding.
+- **New feature or extra work**: do not add it to the current PR. Propose a new issue (labels, milestone, Priority) that references the current one, and create it only when the user agrees.
+- **Against decided docs** (DB v0.2, `AOI-use-case-moscow.md`, decisions recorded in issues or `entries/`): stop; this is the user's decision. Record the outcome in the issue, and in `entries/project-context.md` (or an ADR from `templates/adr.md`) when it is durable.
 
 ## Mandatory guardrails
 - Read `rules/engineering.md`, `rules/security.md` and `rules/git.md`.

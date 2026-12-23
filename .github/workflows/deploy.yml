@@ -1,49 +1,128 @@
 name: Deploy
 
+# Manual deploy to AWS, see deployment.md. Choose the branch in "Use workflow
+# from": `staging` for staging, `main` for production.
 on:
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        type: choice
+        options:
+          - staging
+          - production
+        required: true
+      rollback_commit:
+        description: "Rollback only: commit of an earlier deploy. Leave empty to deploy the branch."
+        type: string
+        required: false
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    # Do not deploy the template repository, only projects created from it
-    if: github.repository != 'fastapi/full-stack-fastapi-template'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # Exchanged for short-lived AWS credentials (OIDC).
+    env:
+      AWS_REGION: ap-southeast-1
+      ENVIRONMENT: ${{ inputs.environment }}
+      ROLLBACK_COMMIT: ${{ inputs.rollback_commit }}
     steps:
+      # The trust policies of the AWS roles enforce the same rule.
+      - name: Check the branch
+        run: |
+          case "$ENVIRONMENT:$GITHUB_REF" in
+            staging:refs/heads/staging) echo "URL=https://staging.aoiplatform.io.vn" >> "$GITHUB_ENV" ;;
+            production:refs/heads/main) echo "URL=https://aoiplatform.io.vn" >> "$GITHUB_ENV" ;;
+            *) echo "::error::staging deploys only from the staging branch, production only from main"; exit 1 ;;
+          esac
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Choose the commit
+        run: |
+          if [[ -n $ROLLBACK_COMMIT ]]; then
+            if ! [[ $ROLLBACK_COMMIT =~ ^[0-9a-f]{7,40}$ ]] || ! git merge-base --is-ancestor "$ROLLBACK_COMMIT" HEAD; then
+              echo "::error::rollback_commit is not a commit of this branch"; exit 1
+            fi
+            git checkout --quiet --detach "$ROLLBACK_COMMIT"
+            echo "ROLLBACK=true" >> "$GITHUB_ENV"
+          else
+            echo "ROLLBACK=false" >> "$GITHUB_ENV"
+          fi
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          bun-version: 1.3.12
-      - name: Install frontend dependencies
-        run: bun ci
-      - name: Build frontend
-        run: bun run --filter frontend build
+          aws-region: ap-southeast-1
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/aoi-github-deploy-${{ inputs.environment }}
+          mask-aws-account-id: true
+
+      - name: Check that the server is running
+        run: |
+          online=$(aws ssm describe-instance-information --filters "Key=tag:aoi:env,Values=$ENVIRONMENT" \
+            --query "length(InstanceInformationList[?PingStatus=='Online'])" --output text)
+          if [[ $online != 1 ]]; then
+            echo "::error::The $ENVIRONMENT server is not running. Start it, wait a minute, then run this again."; exit 1
+          fi
+
+      - name: Build and push the image
         env:
-          # Override frontend/.env so the deployed frontend uses the same origin as the API
-          VITE_API_URL: ""
-      - name: Set up uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-        with:
-          version: "latest-known"
-      - name: Prepare database
-        run: uv run bash scripts/prestart.sh
-        working-directory: backend
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PROJECT_NAME: ${{ vars.PROJECT_NAME }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY }}
-          FIRST_SUPERUSER: ${{ vars.FIRST_SUPERUSER }}
-          FIRST_SUPERUSER_PASSWORD: ${{ secrets.FIRST_SUPERUSER_PASSWORD }}
-      - name: Deploy to FastAPI Cloud
-        run: uv run fastapi deploy
-        env:
-          FASTAPI_CLOUD_TOKEN: ${{ secrets.FASTAPI_CLOUD_TOKEN }}
-          FASTAPI_CLOUD_APP_ID: ${{ secrets.FASTAPI_CLOUD_APP_ID }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: |
+          registry=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+          image=$registry/aoi-backend:$COMMIT
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          trap 'docker logout "$registry"' EXIT
+          if docker manifest inspect "$image" > /dev/null 2>&1; then
+            echo "The image of this commit is already in ECR."
+          elif [[ $ROLLBACK == true ]]; then
+            echo "::error::ECR has no image of this commit any more (it keeps the 10 newest)"; exit 1
+          else
+            docker build --provenance=false --file backend/Dockerfile --tag "$image" .
+            docker push --quiet "$image"
+          fi
+
+      - name: Deploy on the server
+        run: |
+          files=$(tar -cz compose.yml compose.deploy.yml -C scripts/deploy server.sh | base64 -w0)
+          jq -n --arg files "$files" --arg run "ENVIRONMENT=$ENVIRONMENT BACKEND_IMAGE=$IMAGE ROLLBACK=$ROLLBACK bash /opt/aoi/server.sh" \
+            '{executionTimeout: ["1200"], commands: ["set -eu", "mkdir -p /opt/aoi", "echo \($files) | base64 -d | tar -xz --no-same-owner -C /opt/aoi", $run]}' > "$RUNNER_TEMP/parameters.json"
+          command=$(aws ssm send-command --document-name AWS-RunShellScript --timeout-seconds 60 \
+            --targets "Key=tag:aoi:env,Values=$ENVIRONMENT" --parameters "file://$RUNNER_TEMP/parameters.json" \
+            --comment "Deploy $COMMIT" --query Command.CommandId --output text)
+          status=Pending
+          for _ in $(seq 260); do
+            sleep 5
+            status=$(aws ssm list-command-invocations --command-id "$command" --query 'CommandInvocations[0].Status' --output text)
+            case "$status" in Pending|InProgress|Delayed|None) ;; *) break ;; esac
+          done
+          aws ssm list-command-invocations --command-id "$command" --details --query 'CommandInvocations[0].CommandPlugins[0].Output' --output text
+          if [[ $status != Success ]]; then
+            echo "::error::Deploy on the server ended with status $status"; exit 1
+          fi
+
+      - name: Health check
+        run: |
+          for _ in $(seq 24); do
+            code=$(curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' "$URL/api/v1/utils/health-check/" || true)
+            if [[ $code == 200 ]]; then
+              echo "Deployed \`$COMMIT\` to $URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Health check returned $code"; exit 1

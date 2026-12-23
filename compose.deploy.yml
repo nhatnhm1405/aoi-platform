@@ -1,7 +1,23 @@
+# Production and staging on AWS (design: #101).
+# Run with both files, so the local compose.override.yml is not loaded:
+#   docker compose -f compose.yml -f compose.deploy.yml up -d
+# Before the first start, create the data folders on the data EBS volume:
+#   sudo mkdir -p /data/aoi/postgres /data/aoi/cvs /data/aoi/certificates
+
+# Container logs go to CloudWatch Logs. The EC2 instance role must allow
+# logs:CreateLogStream and logs:PutLogEvents on the group (created in #105).
+x-awslogs: &awslogs
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:-ap-southeast-1}
+    awslogs-group: ${AWS_LOG_GROUP:?Variable not set}
+    tag: "{{.Name}}"
+
 services:
 
   proxy:
     restart: always
+    logging: *awslogs
     ports:
       # Listen on port 80, default for HTTP, necessary to redirect to HTTPS
       - "80:80"
@@ -26,28 +42,30 @@ services:
       - --certificatesresolvers.le.acme.storage=/certificates/acme.json
       # Use the TLS Challenge for Let's Encrypt
       - --certificatesresolvers.le.acme.tlschallenge=true
-      # Enable the access log, with HTTP requests
+      # Access log as JSON without the request path: candidate links carry
+      # the session token in /join/<token>. Headers (Referer) are dropped by
+      # default. The backend logs paths with the token hidden.
       - --accesslog
+      - --accesslog.format=json
+      - --accesslog.fields.names.RequestPath=drop
       # Enable the Traefik log, for configurations and errors
       - --log
 
   db:
     restart: always
-
-  adminer:
-    restart: always
-    labels:
-      # Route HTTPS traffic for the Adminer subdomain
-      - traefik.http.routers.adminer-https.rule=Host(`adminer.${DOMAIN:?Variable not set}`)
-      - traefik.http.routers.adminer-https.entrypoints=https
-      - traefik.http.routers.adminer-https.tls=true
-      # Use the Let's Encrypt resolver
-      - traefik.http.routers.adminer-https.tls.certresolver=le
+    logging: *awslogs
 
   backend:
     restart: always
+    logging: *awslogs
+    # t3.small has 2 vCPUs.
+    command: ["fastapi", "run", "--workers", "${BACKEND_WORKERS:-2}"]
     environment:
       FRONTEND_HOST: https://${DOMAIN:?Variable not set}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Variable not set}
+      # Gemini TTS on the free tier; switch to vieneu with VIENEU_URL for demos (#116).
+      AI_TTS_PROVIDER: ${AI_TTS_PROVIDER:-gemini}
     labels:
       # Route HTTPS traffic for this domain
       - traefik.http.routers.backend-https.rule=Host(`${DOMAIN:?Variable not set}`)
@@ -56,6 +74,24 @@ services:
       # Use the Let's Encrypt resolver
       - traefik.http.routers.backend-https.tls.certresolver=le
 
+# Data lives on the separate data EBS volume mounted at AOI_DATA_DIR, so
+# replacing the instance or its root volume keeps it.
 volumes:
-  # Create a volume to store the certificates, even if the container is recreated
+  app-db-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${AOI_DATA_DIR:-/data/aoi}/postgres
+  app-cv-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${AOI_DATA_DIR:-/data/aoi}/cvs
   traefik-certificates:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${AOI_DATA_DIR:-/data/aoi}/certificates

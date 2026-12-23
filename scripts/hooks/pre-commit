@@ -1,0 +1,12 @@
+#!/bin/sh
+# Block commits on long-lived branches. Work on feature/* or hotfix/*.
+# Install: cp scripts/hooks/pre-commit .git/hooks/pre-commit
+# Bypass once (only when the user asks): git commit --no-verify
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+case "$branch" in
+  main|staging|develop)
+    echo "Commit blocked: '$branch' is protected. Create feature/<issue>-<name> from develop, or hotfix/<name> from main." >&2
+    exit 1
+    ;;
+esac
+exit 0

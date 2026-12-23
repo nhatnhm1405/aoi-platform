@@ -1,4 +1,11 @@
-import { Briefcase, Home, Users } from "lucide-react"
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  ClipboardList,
+  ContactRound,
+  Home,
+  Users,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -9,20 +16,45 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import type { Role } from "@/lib/auth"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
-const baseItems: Item[] = [
-  { icon: Home, title: "Dashboard", path: "/" },
-  { icon: Briefcase, title: "Items", path: "/items" },
+const menu: (Item & { roles: Role[] })[] = [
+  { icon: Home, title: "Dashboard", path: "/", roles: ["admin", "hr"] },
+  {
+    icon: BriefcaseBusiness,
+    title: "Job Positions",
+    path: "/job-positions",
+    roles: ["admin", "hr"],
+  },
+  { icon: Users, title: "Users", path: "/admin", roles: ["admin"] },
+  {
+    icon: ContactRound,
+    title: "Candidates",
+    path: "/candidates",
+    roles: ["admin", "hr"],
+  },
+  {
+    icon: BookOpen,
+    title: "Question Bank",
+    path: "/questions",
+    roles: ["admin", "hr"],
+  },
+  {
+    icon: ClipboardList,
+    title: "Sessions",
+    path: "/sessions",
+    roles: ["admin", "hr"],
+  },
 ]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-    : baseItems
+  const items = currentUser
+    ? menu.filter((item) => item.roles.includes(currentUser.role))
+    : []
 
   return (
     <Sidebar collapsible="icon">

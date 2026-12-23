@@ -12,18 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrototypeRouteImport } from './routes/prototype'
-import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
-import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
+import { Route as LayoutCandidatesRouteImport } from './routes/_layout/candidates'
+import { Route as LayoutJobPositionsRouteImport } from './routes/_layout/job-positions'
+import { Route as LayoutQuestionsRouteImport } from './routes/_layout/questions'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as PrototypeIndexRouteImport } from './routes/prototype/index'
 import { Route as PrototypeCheckRouteImport } from './routes/prototype/check'
 import { Route as PrototypeCompleteRouteImport } from './routes/prototype/complete'
 import { Route as PrototypeConfirmRouteImport } from './routes/prototype/confirm'
 import { Route as PrototypeInterviewRouteImport } from './routes/prototype/interview'
+import { Route as LayoutSessionsIndexRouteImport } from './routes/_layout/sessions.index'
+import { Route as LayoutSessionsSessionIdRouteImport } from './routes/_layout/sessions.$sessionId'
 import { Route as PrototypeJoinTokenRouteImport } from './routes/prototype/join.$token'
 
 const LayoutRoute = LayoutRouteImport.update({
@@ -40,21 +42,6 @@ const PrototypeRoute = PrototypeRouteImport.update({
   path: '/prototype',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
-  id: '/recover-password',
-  path: '/recover-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LayoutIndexRoute = LayoutIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -65,15 +52,30 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutItemsRoute = LayoutItemsRouteImport.update({
-  id: '/items',
-  path: '/items',
+const LayoutCandidatesRoute = LayoutCandidatesRouteImport.update({
+  id: '/candidates',
+  path: '/candidates',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutJobPositionsRoute = LayoutJobPositionsRouteImport.update({
+  id: '/job-positions',
+  path: '/job-positions',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutQuestionsRoute = LayoutQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => LayoutRoute,
+} as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypeIndexRoute = PrototypeIndexRouteImport.update({
   id: '/',
@@ -100,6 +102,16 @@ const PrototypeInterviewRoute = PrototypeInterviewRouteImport.update({
   path: '/interview',
   getParentRoute: () => PrototypeRoute,
 } as any)
+const LayoutSessionsIndexRoute = LayoutSessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSessionsSessionIdRoute = LayoutSessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const PrototypeJoinTokenRoute = PrototypeJoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
@@ -110,53 +122,59 @@ export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/login': typeof LoginRoute
   '/prototype': typeof PrototypeRouteWithChildren
-  '/recover-password': typeof RecoverPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
-  '/items': typeof LayoutItemsRoute
+  '/candidates': typeof LayoutCandidatesRoute
+  '/job-positions': typeof LayoutJobPositionsRoute
+  '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
   '/prototype/': typeof PrototypeIndexRoute
+  '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/sessions/': typeof LayoutSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/recover-password': typeof RecoverPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
-  '/items': typeof LayoutItemsRoute
+  '/candidates': typeof LayoutCandidatesRoute
+  '/job-positions': typeof LayoutJobPositionsRoute
+  '/questions': typeof LayoutQuestionsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
   '/': typeof LayoutIndexRoute
   '/prototype': typeof PrototypeIndexRoute
+  '/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/sessions': typeof LayoutSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
   '/prototype': typeof PrototypeRouteWithChildren
-  '/recover-password': typeof RecoverPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
-  '/_layout/items': typeof LayoutItemsRoute
+  '/_layout/candidates': typeof LayoutCandidatesRoute
+  '/_layout/job-positions': typeof LayoutJobPositionsRoute
+  '/_layout/questions': typeof LayoutQuestionsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
+  '/join/$token': typeof JoinTokenRoute
   '/prototype/check': typeof PrototypeCheckRoute
   '/prototype/complete': typeof PrototypeCompleteRoute
   '/prototype/confirm': typeof PrototypeConfirmRoute
   '/prototype/interview': typeof PrototypeInterviewRoute
   '/_layout/': typeof LayoutIndexRoute
   '/prototype/': typeof PrototypeIndexRoute
+  '/_layout/sessions/$sessionId': typeof LayoutSessionsSessionIdRoute
   '/prototype/join/$token': typeof PrototypeJoinTokenRoute
+  '/_layout/sessions/': typeof LayoutSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -164,61 +182,65 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/prototype'
-    | '/recover-password'
-    | '/reset-password'
-    | '/signup'
     | '/admin'
-    | '/items'
+    | '/candidates'
+    | '/job-positions'
+    | '/questions'
     | '/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
     | '/prototype/'
+    | '/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/recover-password'
-    | '/reset-password'
-    | '/signup'
     | '/admin'
-    | '/items'
+    | '/candidates'
+    | '/job-positions'
+    | '/questions'
     | '/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
     | '/'
     | '/prototype'
+    | '/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/sessions'
   id:
     | '__root__'
     | '/_layout'
     | '/login'
     | '/prototype'
-    | '/recover-password'
-    | '/reset-password'
-    | '/signup'
     | '/_layout/admin'
-    | '/_layout/items'
+    | '/_layout/candidates'
+    | '/_layout/job-positions'
+    | '/_layout/questions'
     | '/_layout/settings'
+    | '/join/$token'
     | '/prototype/check'
     | '/prototype/complete'
     | '/prototype/confirm'
     | '/prototype/interview'
     | '/_layout/'
     | '/prototype/'
+    | '/_layout/sessions/$sessionId'
     | '/prototype/join/$token'
+    | '/_layout/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   LoginRoute: typeof LoginRoute
   PrototypeRoute: typeof PrototypeRouteWithChildren
-  RecoverPasswordRoute: typeof RecoverPasswordRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  SignupRoute: typeof SignupRoute
+  JoinTokenRoute: typeof JoinTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -244,27 +266,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/recover-password': {
-      id: '/recover-password'
-      path: '/recover-password'
-      fullPath: '/recover-password'
-      preLoaderRoute: typeof RecoverPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_layout/': {
       id: '/_layout/'
       path: '/'
@@ -279,11 +280,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/items': {
-      id: '/_layout/items'
-      path: '/items'
-      fullPath: '/items'
-      preLoaderRoute: typeof LayoutItemsRouteImport
+    '/_layout/candidates': {
+      id: '/_layout/candidates'
+      path: '/candidates'
+      fullPath: '/candidates'
+      preLoaderRoute: typeof LayoutCandidatesRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/job-positions': {
+      id: '/_layout/job-positions'
+      path: '/job-positions'
+      fullPath: '/job-positions'
+      preLoaderRoute: typeof LayoutJobPositionsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/questions': {
+      id: '/_layout/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof LayoutQuestionsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -292,6 +307,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
+    }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/prototype/': {
       id: '/prototype/'
@@ -328,6 +350,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypeInterviewRouteImport
       parentRoute: typeof PrototypeRoute
     }
+    '/_layout/sessions/': {
+      id: '/_layout/sessions/'
+      path: '/sessions'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof LayoutSessionsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/sessions/$sessionId': {
+      id: '/_layout/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof LayoutSessionsSessionIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/prototype/join/$token': {
       id: '/prototype/join/$token'
       path: '/join/$token'
@@ -340,16 +376,24 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
-  LayoutItemsRoute: typeof LayoutItemsRoute
+  LayoutCandidatesRoute: typeof LayoutCandidatesRoute
+  LayoutJobPositionsRoute: typeof LayoutJobPositionsRoute
+  LayoutQuestionsRoute: typeof LayoutQuestionsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutSessionsSessionIdRoute: typeof LayoutSessionsSessionIdRoute
+  LayoutSessionsIndexRoute: typeof LayoutSessionsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
-  LayoutItemsRoute: LayoutItemsRoute,
+  LayoutCandidatesRoute: LayoutCandidatesRoute,
+  LayoutJobPositionsRoute: LayoutJobPositionsRoute,
+  LayoutQuestionsRoute: LayoutQuestionsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutSessionsSessionIdRoute: LayoutSessionsSessionIdRoute,
+  LayoutSessionsIndexRoute: LayoutSessionsIndexRoute,
 }
 
 const LayoutRouteWithChildren =
@@ -381,9 +425,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   LoginRoute: LoginRoute,
   PrototypeRoute: PrototypeRouteWithChildren,
-  RecoverPasswordRoute: RecoverPasswordRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
-  SignupRoute: SignupRoute,
+  JoinTokenRoute: JoinTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

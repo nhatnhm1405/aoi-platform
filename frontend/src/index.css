@@ -192,8 +192,11 @@
   .aoi-proto *,
   .aoi-proto *::before,
   .aoi-proto *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component animations */
     animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component animations */
     animation-delay: 0ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component animations */
     transition-duration: 0.01ms !important;
   }
 }

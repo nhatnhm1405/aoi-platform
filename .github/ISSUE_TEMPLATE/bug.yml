@@ -1,0 +1,34 @@
+name: Bug
+description: Something is not working as expected
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, failing test, screenshot, CI run link.
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Branch or commit, browser, OS.

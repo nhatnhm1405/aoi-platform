@@ -5,9 +5,34 @@ export type ClientOptions = {
 };
 
 /**
- * Body_login-login_access_token
+ * AccessState
  */
-export type Body_login_login_access_token = {
+export type AccessState = 'not_yet_open' | 'ready' | 'in_progress' | 'completed' | 'expired' | 'cancelled';
+
+/**
+ * AnswerMode
+ */
+export type AnswerMode = 'voice' | 'text';
+
+/**
+ * AnsweredTurn
+ */
+export type AnsweredTurn = {
+    /**
+     * Turn Id
+     */
+    turn_id: string;
+    /**
+     * Answer Text
+     */
+    answer_text: string;
+    answer_mode: AnswerMode;
+};
+
+/**
+ * Body_auth-login
+ */
+export type Body_auth_login = {
     /**
      * Grant Type
      */
@@ -35,6 +60,579 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_dev-ai-turn
+ */
+export type Body_dev_ai_turn = {
+    /**
+     * Audio
+     *
+     * Recorded answer (WAV)
+     */
+    audio: Blob | File;
+    /**
+     * Question
+     *
+     * Question the candidate heard
+     */
+    question: string;
+    /**
+     * Base Question
+     *
+     * Bank question of this turn
+     */
+    base_question: string;
+    /**
+     * History
+     *
+     * JSON list of earlier turns of this base question
+     */
+    history?: string;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up?: boolean;
+    /**
+     * Can Follow Up
+     */
+    can_follow_up?: boolean;
+    /**
+     * Next Base Question
+     *
+     * Next bank question; empty when last
+     */
+    next_base_question?: string | null;
+};
+
+/**
+ * CandidateCounts
+ */
+export type CandidateCounts = {
+    /**
+     * New
+     */
+    new: number;
+    /**
+     * Interviewing
+     */
+    interviewing: number;
+    /**
+     * Awaiting Decision
+     */
+    awaiting_decision: number;
+    /**
+     * Passed
+     */
+    passed: number;
+    /**
+     * Failed
+     */
+    failed: number;
+};
+
+/**
+ * CandidateCreate
+ */
+export type CandidateCreate = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+};
+
+/**
+ * CandidateDetail
+ */
+export type CandidateDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Job Position Title
+     */
+    job_position_title: string;
+    /**
+     * Status
+     */
+    status: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed';
+    /**
+     * Has Cv
+     */
+    has_cv: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Sessions
+     */
+    sessions: Array<CandidateSessionPublic>;
+};
+
+/**
+ * CandidateIdentity
+ */
+export type CandidateIdentity = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * CandidatePosition
+ */
+export type CandidatePosition = {
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * CandidateProgress
+ */
+export type CandidateProgress = {
+    /**
+     * Answered Base
+     */
+    answered_base: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+};
+
+/**
+ * CandidatePublic
+ */
+export type CandidatePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Phone
+     */
+    phone: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Job Position Title
+     */
+    job_position_title: string;
+    /**
+     * Status
+     */
+    status: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed';
+    /**
+     * Has Cv
+     */
+    has_cv: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * CandidateSessionAccess
+ *
+ * API spec 4.1. Only what the candidate may see: no IDs, no HR data.
+ */
+export type CandidateSessionAccess = {
+    access_state: AccessState;
+    /**
+     * Server Time
+     */
+    server_time: string;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    candidate?: CandidateIdentity | null;
+    job_position?: CandidatePosition | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+    /**
+     * Question Count
+     */
+    question_count?: number | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean | null;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
+    /**
+     * Ends At
+     */
+    ends_at?: string | null;
+    /**
+     * Remaining Seconds
+     */
+    remaining_seconds?: number | null;
+    progress?: CandidateProgress | null;
+};
+
+/**
+ * CandidateSessionPublic
+ */
+export type CandidateSessionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: 'draft' | 'open' | 'in_progress' | 'completed' | 'cancelled' | 'expired';
+    /**
+     * Hr Decision
+     */
+    hr_decision: 'pending' | 'pass' | 'fail';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+};
+
+/**
+ * CandidateUpdate
+ */
+export type CandidateUpdate = {
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+};
+
+/**
+ * CandidatesPublic
+ */
+export type CandidatesPublic = {
+    /**
+     * Data
+     */
+    data: Array<CandidatePublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * CriteriaSuggestions
+ */
+export type CriteriaSuggestions = {
+    /**
+     * Items
+     */
+    items: Array<CriterionSuggestion>;
+};
+
+/**
+ * CriterionInput
+ */
+export type CriterionInput = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number | string;
+};
+
+/**
+ * CriterionResult
+ */
+export type CriterionResult = {
+    /**
+     * Criterion Id
+     */
+    criterion_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Comment
+     */
+    comment: string | null;
+};
+
+/**
+ * CriterionSuggestion
+ */
+export type CriterionSuggestion = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+};
+
+/**
+ * CurrentUserPublic
+ */
+export type CurrentUserPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Role
+     */
+    role: 'admin' | 'hr';
+};
+
+/**
+ * DashboardSummary
+ */
+export type DashboardSummary = {
+    job_positions: PositionCounts;
+    candidates: CandidateCounts;
+    sessions: SessionCounts;
+    decisions: DecisionCounts;
+};
+
+/**
+ * DecisionCounts
+ */
+export type DecisionCounts = {
+    /**
+     * Pending
+     */
+    pending: number;
+    /**
+     * Pass
+     */
+    pass: number;
+    /**
+     * Fail
+     */
+    fail: number;
+};
+
+/**
+ * DecisionInput
+ */
+export type DecisionInput = {
+    /**
+     * Decision
+     */
+    decision: 'pass' | 'fail';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * DemoSpeechRequest
+ */
+export type DemoSpeechRequest = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * DemoSpeechResult
+ */
+export type DemoSpeechResult = {
+    /**
+     * Audio Base64
+     */
+    audio_base64: string | null;
+    /**
+     * Mime Type
+     */
+    mime_type: string | null;
+    /**
+     * Tts Provider
+     */
+    tts_provider: string;
+    timing: StepTiming;
+};
+
+/**
+ * DemoTurnResult
+ */
+export type DemoTurnResult = {
+    /**
+     * Transcript
+     */
+    transcript: string | null;
+    /**
+     * Next Question
+     */
+    next_question: string | null;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Used Original Question
+     */
+    used_original_question: boolean;
+    /**
+     * Timings
+     */
+    timings: Array<StepTiming>;
+    /**
+     * Total Ms
+     */
+    total_ms: number;
+};
+
+/**
+ * EvaluationReport
+ */
+export type EvaluationReport = {
+    status: EvaluationStatus | null;
+    /**
+     * Overall Score
+     */
+    overall_score?: number | null;
+    /**
+     * Feedback
+     */
+    feedback?: string | null;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Answered Count
+     */
+    answered_count: number;
+    /**
+     * Scores
+     */
+    scores: Array<CriterionResult>;
+};
+
+/**
+ * EvaluationRetryAccepted
+ */
+export type EvaluationRetryAccepted = {
+    /**
+     * Status
+     */
+    status?: 'processing';
+};
+
+/**
+ * EvaluationStatus
+ */
+export type EvaluationStatus = 'processing' | 'completed' | 'failed';
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -45,23 +643,79 @@ export type HTTPValidationError = {
 };
 
 /**
- * ItemCreate
+ * HealthStatus
  */
-export type ItemCreate = {
+export type HealthStatus = {
     /**
-     * Title
+     * Status
      */
-    title: string;
+    status: 'ok' | 'error';
     /**
-     * Description
+     * Database
      */
-    description?: string | null;
+    database: 'ok' | 'unavailable';
 };
 
 /**
- * ItemPublic
+ * HrDecision
  */
-export type ItemPublic = {
+export type HrDecision = 'pending' | 'pass' | 'fail';
+
+/**
+ * InterviewAnswerResult
+ */
+export type InterviewAnswerResult = {
+    answered_turn: AnsweredTurn;
+    /**
+     * Session State
+     */
+    session_state: 'in_progress' | 'completed';
+    next_turn: InterviewTurnPublic | null;
+};
+
+/**
+ * InterviewTurnPublic
+ */
+export type InterviewTurnPublic = {
+    /**
+     * Turn Id
+     */
+    turn_id: string;
+    /**
+     * Turn No
+     */
+    turn_no: number;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Question Text
+     */
+    question_text: string;
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    progress: CandidateProgress;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Remaining Seconds
+     */
+    remaining_seconds: number;
+    /**
+     * Server Time
+     */
+    server_time: string;
+};
+
+/**
+ * JobPositionCreate
+ */
+export type JobPositionCreate = {
     /**
      * Title
      */
@@ -70,24 +724,88 @@ export type ItemPublic = {
      * Description
      */
     description?: string | null;
+    /**
+     * Level
+     */
+    level?: string | null;
+};
+
+/**
+ * JobPositionListItem
+ */
+export type JobPositionListItem = {
     /**
      * Id
      */
     id: string;
     /**
-     * Owner Id
+     * Title
      */
-    owner_id: string;
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Level
+     */
+    level: string | null;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
     /**
      * Created At
      */
-    created_at?: string | null;
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Candidate Count
+     */
+    candidate_count: number;
 };
 
 /**
- * ItemUpdate
+ * JobPositionPublic
  */
-export type ItemUpdate = {
+export type JobPositionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Level
+     */
+    level: string | null;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * JobPositionUpdate
+ */
+export type JobPositionUpdate = {
     /**
      * Title
      */
@@ -96,20 +814,49 @@ export type ItemUpdate = {
      * Description
      */
     description?: string | null;
+    /**
+     * Level
+     */
+    level?: string | null;
+    /**
+     * Status
+     */
+    status?: 'open' | 'closed' | null;
 };
 
 /**
- * ItemsPublic
+ * JobPositionsPublic
  */
-export type ItemsPublic = {
+export type JobPositionsPublic = {
     /**
      * Data
      */
-    data: Array<ItemPublic>;
+    data: Array<JobPositionListItem>;
     /**
      * Count
      */
     count: number;
+};
+
+/**
+ * JobStatus
+ */
+export type JobStatus = 'open' | 'closed';
+
+/**
+ * LiveAnswerRequest
+ *
+ * The final text of the live WebSocket, exactly as it was sent.
+ */
+export type LiveAnswerRequest = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Signature
+     */
+    signature: string;
 };
 
 /**
@@ -123,39 +870,573 @@ export type Message = {
 };
 
 /**
- * NewPassword
+ * PositionCounts
  */
-export type NewPassword = {
+export type PositionCounts = {
     /**
-     * Token
+     * Open
      */
-    token: string;
+    open: number;
     /**
-     * New Password
+     * Closed
      */
-    new_password: string;
+    closed: number;
 };
 
 /**
- * PrivateUserCreate
+ * QuestionCreate
  */
-export type PrivateUserCreate = {
+export type QuestionCreate = {
     /**
-     * Email
+     * Content
      */
-    email: string;
+    content: string;
     /**
-     * Password
+     * Skill
      */
-    password: string;
+    skill: string;
+    /**
+     * Difficulty
+     */
+    difficulty: 'easy' | 'medium' | 'hard';
+    /**
+     * Criteria
+     */
+    criteria?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'active' | 'archived';
+};
+
+/**
+ * QuestionDifficulty
+ */
+export type QuestionDifficulty = 'easy' | 'medium' | 'hard';
+
+/**
+ * QuestionPublic
+ */
+export type QuestionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Skill
+     */
+    skill: string;
+    /**
+     * Difficulty
+     */
+    difficulty: 'easy' | 'medium' | 'hard';
+    /**
+     * Criteria
+     */
+    criteria: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id: string | null;
+    /**
+     * Source
+     */
+    source: 'manual' | 'ai';
+    /**
+     * Status
+     */
+    status: 'draft' | 'active' | 'archived';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * QuestionSource
+ */
+export type QuestionSource = 'manual' | 'ai';
+
+/**
+ * QuestionStatus
+ */
+export type QuestionStatus = 'draft' | 'active' | 'archived';
+
+/**
+ * QuestionSuggestionsCreate
+ */
+export type QuestionSuggestionsCreate = {
+    /**
+     * Job Position Id
+     */
+    job_position_id: string;
+    /**
+     * Count
+     */
+    count?: number;
+    /**
+     * Skill
+     */
+    skill?: string | null;
+    /**
+     * Difficulty
+     */
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
+    /**
+     * Replace Drafts
+     */
+    replace_drafts?: boolean;
+};
+
+/**
+ * QuestionUpdate
+ */
+export type QuestionUpdate = {
+    /**
+     * Content
+     */
+    content?: string | null;
+    /**
+     * Skill
+     */
+    skill?: string | null;
+    /**
+     * Difficulty
+     */
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
+    /**
+     * Criteria
+     */
+    criteria?: string | null;
+    /**
+     * Job Position Id
+     */
+    job_position_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'active' | 'archived' | null;
+};
+
+/**
+ * QuestionsPublic
+ */
+export type QuestionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<QuestionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * SessionCandidatePublic
+ */
+export type SessionCandidatePublic = {
+    /**
+     * Id
+     */
+    id: string;
     /**
      * Full Name
      */
     full_name: string;
     /**
-     * Is Verified
+     * Email
      */
-    is_verified?: boolean;
+    email: string;
+};
+
+/**
+ * SessionCounts
+ */
+export type SessionCounts = {
+    /**
+     * Draft
+     */
+    draft: number;
+    /**
+     * Open
+     */
+    open: number;
+    /**
+     * In Progress
+     */
+    in_progress: number;
+    /**
+     * Completed
+     */
+    completed: number;
+    /**
+     * Cancelled
+     */
+    cancelled: number;
+    /**
+     * Expired
+     */
+    expired: number;
+};
+
+/**
+ * SessionCreate
+ */
+export type SessionCreate = {
+    /**
+     * Candidate Id
+     */
+    candidate_id: string;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes: number;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean;
+};
+
+/**
+ * SessionCriteriaInput
+ */
+export type SessionCriteriaInput = {
+    /**
+     * Items
+     */
+    items: Array<CriterionInput>;
+};
+
+/**
+ * SessionCriterionPublic
+ */
+export type SessionCriterionPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Weight Percent
+     */
+    weight_percent: number;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * SessionDetail
+ */
+export type SessionDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    status: SessionStatus;
+    candidate: SessionCandidatePublic;
+    job_position: SessionPositionPublic;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes: number;
+    /**
+     * Available From
+     */
+    available_from: string | null;
+    /**
+     * Available Until
+     */
+    available_until: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera: boolean;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Questions
+     */
+    questions: Array<SessionQuestionPublic>;
+    /**
+     * Criteria
+     */
+    criteria: Array<SessionCriterionPublic>;
+    /**
+     * Weight Total
+     */
+    weight_total: number;
+    /**
+     * Has Link
+     */
+    has_link: boolean;
+    /**
+     * Ends At
+     */
+    ends_at: string | null;
+    progress: SessionProgress;
+    /**
+     * End Reason
+     */
+    end_reason: string | null;
+    evaluation_status: EvaluationStatus | null;
+    hr_decision: HrDecision;
+    /**
+     * Hr Note
+     */
+    hr_note: string | null;
+    /**
+     * Decided By
+     */
+    decided_by: string | null;
+    /**
+     * Decided By Name
+     */
+    decided_by_name?: string | null;
+    /**
+     * Decided At
+     */
+    decided_at: string | null;
+};
+
+/**
+ * SessionLink
+ */
+export type SessionLink = {
+    /**
+     * Join Url
+     */
+    join_url: string;
+    session: SessionDetail;
+};
+
+/**
+ * SessionListItem
+ *
+ * Short form of a session for `GET /sessions` (API spec 3.6).
+ */
+export type SessionListItem = {
+    /**
+     * Id
+     */
+    id: string;
+    status: SessionStatus;
+    candidate: SessionCandidatePublic;
+    job_position: SessionPositionPublic;
+    progress: SessionProgress;
+    evaluation_status: EvaluationStatus | null;
+    hr_decision: HrDecision;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Ends At
+     */
+    ends_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * SessionPositionPublic
+ */
+export type SessionPositionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * SessionProgress
+ */
+export type SessionProgress = {
+    /**
+     * Answered Base
+     */
+    answered_base: number;
+    /**
+     * Question Count
+     */
+    question_count: number;
+    /**
+     * Answered Total
+     */
+    answered_total: number;
+};
+
+/**
+ * SessionQuestionPublic
+ */
+export type SessionQuestionPublic = {
+    /**
+     * Question Id
+     */
+    question_id: string;
+    /**
+     * Order No
+     */
+    order_no: number;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Skill
+     */
+    skill: string;
+    difficulty: QuestionDifficulty;
+};
+
+/**
+ * SessionQuestionsInput
+ */
+export type SessionQuestionsInput = {
+    /**
+     * Question Ids
+     */
+    question_ids: Array<string>;
+};
+
+/**
+ * SessionStatus
+ */
+export type SessionStatus = 'draft' | 'open' | 'in_progress' | 'completed' | 'cancelled' | 'expired';
+
+/**
+ * SessionTranscript
+ */
+export type SessionTranscript = {
+    /**
+     * Groups
+     */
+    groups: Array<TranscriptGroup>;
+};
+
+/**
+ * SessionUpdate
+ */
+export type SessionUpdate = {
+    /**
+     * Question Count
+     */
+    question_count?: number | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+    /**
+     * Available From
+     */
+    available_from?: string | null;
+    /**
+     * Available Until
+     */
+    available_until?: string | null;
+    /**
+     * Require Camera
+     */
+    require_camera?: boolean | null;
+};
+
+/**
+ * SessionsPublic
+ */
+export type SessionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<SessionListItem>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * StepTiming
+ */
+export type StepTiming = {
+    /**
+     * Step
+     */
+    step: 'transcribe' | 'decide_follow_up' | 'rephrase_question' | 'synthesize_speech';
+    /**
+     * Ms
+     */
+    ms: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Error
+     */
+    error?: string | null;
+};
+
+/**
+ * TextAnswerRequest
+ */
+export type TextAnswerRequest = {
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -170,6 +1451,55 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TranscriptGroup
+ */
+export type TranscriptGroup = {
+    /**
+     * Question Id
+     */
+    question_id: string;
+    /**
+     * Order No
+     */
+    order_no: number;
+    /**
+     * Turns
+     */
+    turns: Array<TranscriptTurn>;
+};
+
+/**
+ * TranscriptTurn
+ */
+export type TranscriptTurn = {
+    /**
+     * Turn No
+     */
+    turn_no: number;
+    /**
+     * Is Follow Up
+     */
+    is_follow_up: boolean;
+    /**
+     * Question Text
+     */
+    question_text: string;
+    /**
+     * Answer Text
+     */
+    answer_text: string | null;
+    answer_mode: AnswerMode | null;
+    /**
+     * Asked At
+     */
+    asked_at: string;
+    /**
+     * Answered At
+     */
+    answered_at: string | null;
 };
 
 /**
@@ -195,17 +1525,13 @@ export type UserCreate = {
      */
     email: string;
     /**
-     * Is Active
-     */
-    is_active?: boolean;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean;
-    /**
      * Full Name
      */
-    full_name?: string | null;
+    full_name: string;
+    /**
+     * Role
+     */
+    role: 'admin' | 'hr';
     /**
      * Password
      */
@@ -217,47 +1543,29 @@ export type UserCreate = {
  */
 export type UserPublic = {
     /**
-     * Email
-     */
-    email: string;
-    /**
-     * Is Active
-     */
-    is_active?: boolean;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
-    /**
      * Id
      */
     id: string;
     /**
-     * Created At
-     */
-    created_at?: string | null;
-};
-
-/**
- * UserRegister
- */
-export type UserRegister = {
-    /**
      * Email
      */
     email: string;
     /**
-     * Password
-     */
-    password: string;
-    /**
      * Full Name
      */
-    full_name?: string | null;
+    full_name: string;
+    /**
+     * Role
+     */
+    role: 'admin' | 'hr';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
 };
 
 /**
@@ -265,21 +1573,13 @@ export type UserRegister = {
  */
 export type UserUpdate = {
     /**
-     * Email
-     */
-    email?: string | null;
-    /**
-     * Is Active
-     */
-    is_active?: boolean | null;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean | null;
-    /**
      * Full Name
      */
     full_name?: string | null;
+    /**
+     * Role
+     */
+    role?: 'admin' | 'hr' | null;
     /**
      * Password
      */
@@ -293,11 +1593,7 @@ export type UserUpdateMe = {
     /**
      * Full Name
      */
-    full_name?: string | null;
-    /**
-     * Email
-     */
-    email?: string | null;
+    full_name: string;
 };
 
 /**
@@ -342,131 +1638,46 @@ export type ValidationError = {
     };
 };
 
-export type loginLoginAccessTokenData = {
-    body: Body_login_login_access_token;
+export type authLoginData = {
+    body: Body_auth_login;
     path?: never;
     query?: never;
-    url: '/api/v1/login/access-token';
+    url: '/api/v1/auth/login';
 };
 
-export type loginLoginAccessTokenErrors = {
+export type authLoginErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type loginLoginAccessTokenError = loginLoginAccessTokenErrors[keyof loginLoginAccessTokenErrors];
+export type authLoginError = authLoginErrors[keyof authLoginErrors];
 
-export type loginLoginAccessTokenResponses = {
+export type authLoginResponses = {
     /**
      * Successful Response
      */
     200: Token;
 };
 
-export type loginLoginAccessTokenResponse = loginLoginAccessTokenResponses[keyof loginLoginAccessTokenResponses];
+export type authLoginResponse = authLoginResponses[keyof authLoginResponses];
 
-export type loginTestTokenData = {
+export type authReadMeData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/v1/login/test-token';
+    url: '/api/v1/auth/me';
 };
 
-export type loginTestTokenResponses = {
+export type authReadMeResponses = {
     /**
      * Successful Response
      */
-    200: UserPublic;
+    200: CurrentUserPublic;
 };
 
-export type loginTestTokenResponse = loginTestTokenResponses[keyof loginTestTokenResponses];
-
-export type loginRecoverPasswordData = {
-    body?: never;
-    path: {
-        /**
-         * Email
-         */
-        email: string;
-    };
-    query?: never;
-    url: '/api/v1/password-recovery/{email}';
-};
-
-export type loginRecoverPasswordErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type loginRecoverPasswordError = loginRecoverPasswordErrors[keyof loginRecoverPasswordErrors];
-
-export type loginRecoverPasswordResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type loginRecoverPasswordResponse = loginRecoverPasswordResponses[keyof loginRecoverPasswordResponses];
-
-export type loginResetPasswordData = {
-    body: NewPassword;
-    path?: never;
-    query?: never;
-    url: '/api/v1/reset-password/';
-};
-
-export type loginResetPasswordErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type loginResetPasswordError = loginResetPasswordErrors[keyof loginResetPasswordErrors];
-
-export type loginResetPasswordResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type loginResetPasswordResponse = loginResetPasswordResponses[keyof loginResetPasswordResponses];
-
-export type loginRecoverPasswordHtmlContentData = {
-    body?: never;
-    path: {
-        /**
-         * Email
-         */
-        email: string;
-    };
-    query?: never;
-    url: '/api/v1/password-recovery-html-content/{email}';
-};
-
-export type loginRecoverPasswordHtmlContentErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type loginRecoverPasswordHtmlContentError = loginRecoverPasswordHtmlContentErrors[keyof loginRecoverPasswordHtmlContentErrors];
-
-export type loginRecoverPasswordHtmlContentResponses = {
-    /**
-     * Successful Response
-     */
-    200: string;
-};
-
-export type loginRecoverPasswordHtmlContentResponse = loginRecoverPasswordHtmlContentResponses[keyof loginRecoverPasswordHtmlContentResponses];
+export type authReadMeResponse = authReadMeResponses[keyof authReadMeResponses];
 
 export type usersReadUsersData = {
     body?: never;
@@ -480,6 +1691,18 @@ export type usersReadUsersData = {
          * Limit
          */
         limit?: number;
+        /**
+         * Role
+         */
+        role?: 'admin' | 'hr' | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Include Deleted
+         */
+        include_deleted?: boolean;
     };
     url: '/api/v1/users/';
 };
@@ -526,38 +1749,6 @@ export type usersCreateUserResponses = {
 };
 
 export type usersCreateUserResponse = usersCreateUserResponses[keyof usersCreateUserResponses];
-
-export type usersDeleteUserMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me';
-};
-
-export type usersDeleteUserMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type usersDeleteUserMeResponse = usersDeleteUserMeResponses[keyof usersDeleteUserMeResponses];
-
-export type usersReadUserMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/me';
-};
-
-export type usersReadUserMeResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type usersReadUserMeResponse = usersReadUserMeResponses[keyof usersReadUserMeResponses];
 
 export type usersUpdateUserMeData = {
     body: UserUpdateMe;
@@ -608,31 +1799,6 @@ export type usersUpdatePasswordMeResponses = {
 };
 
 export type usersUpdatePasswordMeResponse = usersUpdatePasswordMeResponses[keyof usersUpdatePasswordMeResponses];
-
-export type usersRegisterUserData = {
-    body: UserRegister;
-    path?: never;
-    query?: never;
-    url: '/api/v1/users/signup';
-};
-
-export type usersRegisterUserErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type usersRegisterUserError = usersRegisterUserErrors[keyof usersRegisterUserErrors];
-
-export type usersRegisterUserResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type usersRegisterUserResponse = usersRegisterUserResponses[keyof usersRegisterUserResponses];
 
 export type usersDeleteUserData = {
     body?: never;
@@ -724,6 +1890,1280 @@ export type usersUpdateUserResponses = {
 
 export type usersUpdateUserResponse = usersUpdateUserResponses[keyof usersUpdateUserResponses];
 
+export type usersRestoreUserData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/restore';
+};
+
+export type usersRestoreUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersRestoreUserError = usersRestoreUserErrors[keyof usersRestoreUserErrors];
+
+export type usersRestoreUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPublic;
+};
+
+export type usersRestoreUserResponse = usersRestoreUserResponses[keyof usersRestoreUserResponses];
+
+export type jobPositionsListPositionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Status
+         */
+        status?: JobStatus | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/job-positions/';
+};
+
+export type jobPositionsListPositionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsListPositionsError = jobPositionsListPositionsErrors[keyof jobPositionsListPositionsErrors];
+
+export type jobPositionsListPositionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionsPublic;
+};
+
+export type jobPositionsListPositionsResponse = jobPositionsListPositionsResponses[keyof jobPositionsListPositionsResponses];
+
+export type jobPositionsCreatePositionData = {
+    body: JobPositionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/job-positions/';
+};
+
+export type jobPositionsCreatePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsCreatePositionError = jobPositionsCreatePositionErrors[keyof jobPositionsCreatePositionErrors];
+
+export type jobPositionsCreatePositionResponses = {
+    /**
+     * Successful Response
+     */
+    201: JobPositionPublic;
+};
+
+export type jobPositionsCreatePositionResponse = jobPositionsCreatePositionResponses[keyof jobPositionsCreatePositionResponses];
+
+export type jobPositionsDeletePositionData = {
+    body?: never;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsDeletePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsDeletePositionError = jobPositionsDeletePositionErrors[keyof jobPositionsDeletePositionErrors];
+
+export type jobPositionsDeletePositionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type jobPositionsDeletePositionResponse = jobPositionsDeletePositionResponses[keyof jobPositionsDeletePositionResponses];
+
+export type jobPositionsGetPositionData = {
+    body?: never;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsGetPositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsGetPositionError = jobPositionsGetPositionErrors[keyof jobPositionsGetPositionErrors];
+
+export type jobPositionsGetPositionResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionPublic;
+};
+
+export type jobPositionsGetPositionResponse = jobPositionsGetPositionResponses[keyof jobPositionsGetPositionResponses];
+
+export type jobPositionsUpdatePositionData = {
+    body: JobPositionUpdate;
+    path: {
+        /**
+         * Position Id
+         */
+        position_id: string;
+    };
+    query?: never;
+    url: '/api/v1/job-positions/{position_id}';
+};
+
+export type jobPositionsUpdatePositionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobPositionsUpdatePositionError = jobPositionsUpdatePositionErrors[keyof jobPositionsUpdatePositionErrors];
+
+export type jobPositionsUpdatePositionResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPositionPublic;
+};
+
+export type jobPositionsUpdatePositionResponse = jobPositionsUpdatePositionResponses[keyof jobPositionsUpdatePositionResponses];
+
+export type candidatesListCandidatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Status
+         */
+        status?: 'new' | 'interviewing' | 'awaiting_decision' | 'passed' | 'failed' | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/candidates/';
+};
+
+export type candidatesListCandidatesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesListCandidatesError = candidatesListCandidatesErrors[keyof candidatesListCandidatesErrors];
+
+export type candidatesListCandidatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatesPublic;
+};
+
+export type candidatesListCandidatesResponse = candidatesListCandidatesResponses[keyof candidatesListCandidatesResponses];
+
+export type candidatesCreateCandidateData = {
+    body: CandidateCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidates/';
+};
+
+export type candidatesCreateCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesCreateCandidateError = candidatesCreateCandidateErrors[keyof candidatesCreateCandidateErrors];
+
+export type candidatesCreateCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    201: CandidatePublic;
+};
+
+export type candidatesCreateCandidateResponse = candidatesCreateCandidateResponses[keyof candidatesCreateCandidateResponses];
+
+export type candidatesDeleteCandidateData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesDeleteCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesDeleteCandidateError = candidatesDeleteCandidateErrors[keyof candidatesDeleteCandidateErrors];
+
+export type candidatesDeleteCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type candidatesDeleteCandidateResponse = candidatesDeleteCandidateResponses[keyof candidatesDeleteCandidateResponses];
+
+export type candidatesGetCandidateData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesGetCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesGetCandidateError = candidatesGetCandidateErrors[keyof candidatesGetCandidateErrors];
+
+export type candidatesGetCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidateDetail;
+};
+
+export type candidatesGetCandidateResponse = candidatesGetCandidateResponses[keyof candidatesGetCandidateResponses];
+
+export type candidatesUpdateCandidateData = {
+    body: CandidateUpdate;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}';
+};
+
+export type candidatesUpdateCandidateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesUpdateCandidateError = candidatesUpdateCandidateErrors[keyof candidatesUpdateCandidateErrors];
+
+export type candidatesUpdateCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatePublic;
+};
+
+export type candidatesUpdateCandidateResponse = candidatesUpdateCandidateResponses[keyof candidatesUpdateCandidateResponses];
+
+export type candidatesDownloadCvData = {
+    body?: never;
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}/cv';
+};
+
+export type candidatesDownloadCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesDownloadCvError = candidatesDownloadCvErrors[keyof candidatesDownloadCvErrors];
+
+export type candidatesDownloadCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type candidatesDownloadCvResponse = candidatesDownloadCvResponses[keyof candidatesDownloadCvResponses];
+
+export type candidatesUploadCvData = {
+    body: {
+        file: Blob | File;
+    };
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidates/{candidate_id}/cv';
+};
+
+export type candidatesUploadCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidatesUploadCvError = candidatesUploadCvErrors[keyof candidatesUploadCvErrors];
+
+export type candidatesUploadCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidatePublic;
+};
+
+export type candidatesUploadCvResponse = candidatesUploadCvResponses[keyof candidatesUploadCvResponses];
+
+export type dashboardGetSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dashboard/summary';
+};
+
+export type dashboardGetSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: DashboardSummary;
+};
+
+export type dashboardGetSummaryResponse = dashboardGetSummaryResponses[keyof dashboardGetSummaryResponses];
+
+export type questionsListQuestionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Shared
+         */
+        shared?: boolean | null;
+        /**
+         * Skill
+         */
+        skill?: string | null;
+        /**
+         * Difficulty
+         */
+        difficulty?: QuestionDifficulty | null;
+        /**
+         * Status
+         */
+        status?: QuestionStatus | null;
+        /**
+         * Source
+         */
+        source?: QuestionSource | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/questions/';
+};
+
+export type questionsListQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsListQuestionsError = questionsListQuestionsErrors[keyof questionsListQuestionsErrors];
+
+export type questionsListQuestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionsPublic;
+};
+
+export type questionsListQuestionsResponse = questionsListQuestionsResponses[keyof questionsListQuestionsResponses];
+
+export type questionsCreateQuestionData = {
+    body: QuestionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/questions/';
+};
+
+export type questionsCreateQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsCreateQuestionError = questionsCreateQuestionErrors[keyof questionsCreateQuestionErrors];
+
+export type questionsCreateQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    201: QuestionPublic;
+};
+
+export type questionsCreateQuestionResponse = questionsCreateQuestionResponses[keyof questionsCreateQuestionResponses];
+
+export type questionsSuggestQuestionsData = {
+    body: QuestionSuggestionsCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/questions/ai-suggestions';
+};
+
+export type questionsSuggestQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsSuggestQuestionsError = questionsSuggestQuestionsErrors[keyof questionsSuggestQuestionsErrors];
+
+export type questionsSuggestQuestionsResponses = {
+    /**
+     * Response Questions-Suggest Questions
+     *
+     * Successful Response
+     */
+    201: Array<QuestionPublic>;
+};
+
+export type questionsSuggestQuestionsResponse = questionsSuggestQuestionsResponses[keyof questionsSuggestQuestionsResponses];
+
+export type questionsApproveQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}/approve';
+};
+
+export type questionsApproveQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsApproveQuestionError = questionsApproveQuestionErrors[keyof questionsApproveQuestionErrors];
+
+export type questionsApproveQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsApproveQuestionResponse = questionsApproveQuestionResponses[keyof questionsApproveQuestionResponses];
+
+export type questionsDeleteQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsDeleteQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsDeleteQuestionError = questionsDeleteQuestionErrors[keyof questionsDeleteQuestionErrors];
+
+export type questionsDeleteQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type questionsDeleteQuestionResponse = questionsDeleteQuestionResponses[keyof questionsDeleteQuestionResponses];
+
+export type questionsGetQuestionData = {
+    body?: never;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsGetQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsGetQuestionError = questionsGetQuestionErrors[keyof questionsGetQuestionErrors];
+
+export type questionsGetQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsGetQuestionResponse = questionsGetQuestionResponses[keyof questionsGetQuestionResponses];
+
+export type questionsUpdateQuestionData = {
+    body: QuestionUpdate;
+    path: {
+        /**
+         * Question Id
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/api/v1/questions/{question_id}';
+};
+
+export type questionsUpdateQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type questionsUpdateQuestionError = questionsUpdateQuestionErrors[keyof questionsUpdateQuestionErrors];
+
+export type questionsUpdateQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionPublic;
+};
+
+export type questionsUpdateQuestionResponse = questionsUpdateQuestionResponses[keyof questionsUpdateQuestionResponses];
+
+export type sessionsListSessionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Status
+         */
+        status?: SessionStatus | null;
+        /**
+         * Job Position Id
+         */
+        job_position_id?: string | null;
+        /**
+         * Candidate Id
+         */
+        candidate_id?: string | null;
+        /**
+         * Hr Decision
+         */
+        hr_decision?: HrDecision | null;
+        /**
+         * Evaluation Status
+         */
+        evaluation_status?: EvaluationStatus | null;
+    };
+    url: '/api/v1/sessions/';
+};
+
+export type sessionsListSessionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsListSessionsError = sessionsListSessionsErrors[keyof sessionsListSessionsErrors];
+
+export type sessionsListSessionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionsPublic;
+};
+
+export type sessionsListSessionsResponse = sessionsListSessionsResponses[keyof sessionsListSessionsResponses];
+
+export type sessionsCreateSessionData = {
+    body: SessionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/';
+};
+
+export type sessionsCreateSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsCreateSessionError = sessionsCreateSessionErrors[keyof sessionsCreateSessionErrors];
+
+export type sessionsCreateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    201: SessionDetail;
+};
+
+export type sessionsCreateSessionResponse = sessionsCreateSessionResponses[keyof sessionsCreateSessionResponses];
+
+export type sessionsOpenSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/open';
+};
+
+export type sessionsOpenSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsOpenSessionError = sessionsOpenSessionErrors[keyof sessionsOpenSessionErrors];
+
+export type sessionsOpenSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionLink;
+};
+
+export type sessionsOpenSessionResponse = sessionsOpenSessionResponses[keyof sessionsOpenSessionResponses];
+
+export type sessionsCancelSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/cancel';
+};
+
+export type sessionsCancelSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsCancelSessionError = sessionsCancelSessionErrors[keyof sessionsCancelSessionErrors];
+
+export type sessionsCancelSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsCancelSessionResponse = sessionsCancelSessionResponses[keyof sessionsCancelSessionResponses];
+
+export type sessionsReissueLinkData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/link';
+};
+
+export type sessionsReissueLinkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsReissueLinkError = sessionsReissueLinkErrors[keyof sessionsReissueLinkErrors];
+
+export type sessionsReissueLinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionLink;
+};
+
+export type sessionsReissueLinkResponse = sessionsReissueLinkResponses[keyof sessionsReissueLinkResponses];
+
+export type sessionsGetSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}';
+};
+
+export type sessionsGetSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetSessionError = sessionsGetSessionErrors[keyof sessionsGetSessionErrors];
+
+export type sessionsGetSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsGetSessionResponse = sessionsGetSessionResponses[keyof sessionsGetSessionResponses];
+
+export type sessionsUpdateSessionData = {
+    body: SessionUpdate;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}';
+};
+
+export type sessionsUpdateSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsUpdateSessionError = sessionsUpdateSessionErrors[keyof sessionsUpdateSessionErrors];
+
+export type sessionsUpdateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsUpdateSessionResponse = sessionsUpdateSessionResponses[keyof sessionsUpdateSessionResponses];
+
+export type sessionsSetSessionQuestionsData = {
+    body: SessionQuestionsInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/questions';
+};
+
+export type sessionsSetSessionQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetSessionQuestionsError = sessionsSetSessionQuestionsErrors[keyof sessionsSetSessionQuestionsErrors];
+
+export type sessionsSetSessionQuestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetSessionQuestionsResponse = sessionsSetSessionQuestionsResponses[keyof sessionsSetSessionQuestionsResponses];
+
+export type sessionsSetSessionCriteriaData = {
+    body: SessionCriteriaInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/criteria';
+};
+
+export type sessionsSetSessionCriteriaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetSessionCriteriaError = sessionsSetSessionCriteriaErrors[keyof sessionsSetSessionCriteriaErrors];
+
+export type sessionsSetSessionCriteriaResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetSessionCriteriaResponse = sessionsSetSessionCriteriaResponses[keyof sessionsSetSessionCriteriaResponses];
+
+export type sessionsSuggestSessionCriteriaData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: {
+        /**
+         * Source
+         */
+        source?: 'questions';
+    };
+    url: '/api/v1/sessions/{session_id}/criteria/suggestions';
+};
+
+export type sessionsSuggestSessionCriteriaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSuggestSessionCriteriaError = sessionsSuggestSessionCriteriaErrors[keyof sessionsSuggestSessionCriteriaErrors];
+
+export type sessionsSuggestSessionCriteriaResponses = {
+    /**
+     * Successful Response
+     */
+    200: CriteriaSuggestions;
+};
+
+export type sessionsSuggestSessionCriteriaResponse = sessionsSuggestSessionCriteriaResponses[keyof sessionsSuggestSessionCriteriaResponses];
+
+export type sessionsGetTranscriptData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/transcript';
+};
+
+export type sessionsGetTranscriptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetTranscriptError = sessionsGetTranscriptErrors[keyof sessionsGetTranscriptErrors];
+
+export type sessionsGetTranscriptResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionTranscript;
+};
+
+export type sessionsGetTranscriptResponse = sessionsGetTranscriptResponses[keyof sessionsGetTranscriptResponses];
+
+export type sessionsGetEvaluationData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/evaluation';
+};
+
+export type sessionsGetEvaluationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsGetEvaluationError = sessionsGetEvaluationErrors[keyof sessionsGetEvaluationErrors];
+
+export type sessionsGetEvaluationResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvaluationReport;
+};
+
+export type sessionsGetEvaluationResponse = sessionsGetEvaluationResponses[keyof sessionsGetEvaluationResponses];
+
+export type sessionsSetDecisionData = {
+    body: DecisionInput;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/decision';
+};
+
+export type sessionsSetDecisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsSetDecisionError = sessionsSetDecisionErrors[keyof sessionsSetDecisionErrors];
+
+export type sessionsSetDecisionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionDetail;
+};
+
+export type sessionsSetDecisionResponse = sessionsSetDecisionResponses[keyof sessionsSetDecisionResponses];
+
+export type sessionsRetryEvaluationData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/evaluation/retry';
+};
+
+export type sessionsRetryEvaluationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sessionsRetryEvaluationError = sessionsRetryEvaluationErrors[keyof sessionsRetryEvaluationErrors];
+
+export type sessionsRetryEvaluationResponses = {
+    /**
+     * Successful Response
+     */
+    202: EvaluationRetryAccepted;
+};
+
+export type sessionsRetryEvaluationResponse = sessionsRetryEvaluationResponses[keyof sessionsRetryEvaluationResponses];
+
+export type candidateGetCandidateSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session';
+};
+
+export type candidateGetCandidateSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CandidateSessionAccess;
+};
+
+export type candidateGetCandidateSessionResponse = candidateGetCandidateSessionResponses[keyof candidateGetCandidateSessionResponses];
+
+export type candidateStartInterviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session/start';
+};
+
+export type candidateStartInterviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewTurnPublic;
+};
+
+export type candidateStartInterviewResponse = candidateStartInterviewResponses[keyof candidateStartInterviewResponses];
+
+export type candidateGetCurrentTurnData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/candidate/session/current-turn';
+};
+
+export type candidateGetCurrentTurnResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewTurnPublic;
+};
+
+export type candidateGetCurrentTurnResponse = candidateGetCurrentTurnResponses[keyof candidateGetCurrentTurnResponses];
+
+export type candidateGetQuestionAudioData = {
+    body?: never;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/audio';
+};
+
+export type candidateGetQuestionAudioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateGetQuestionAudioError = candidateGetQuestionAudioErrors[keyof candidateGetQuestionAudioErrors];
+
+export type candidateGetQuestionAudioResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type candidateGetQuestionAudioResponse = candidateGetQuestionAudioResponses[keyof candidateGetQuestionAudioResponses];
+
+export type candidateAnswerTextData = {
+    body: TextAnswerRequest;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/text';
+};
+
+export type candidateAnswerTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerTextError = candidateAnswerTextErrors[keyof candidateAnswerTextErrors];
+
+export type candidateAnswerTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerTextResponse = candidateAnswerTextResponses[keyof candidateAnswerTextResponses];
+
+export type candidateAnswerLiveTextData = {
+    body: LiveAnswerRequest;
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/live';
+};
+
+export type candidateAnswerLiveTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerLiveTextError = candidateAnswerLiveTextErrors[keyof candidateAnswerLiveTextErrors];
+
+export type candidateAnswerLiveTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerLiveTextResponse = candidateAnswerLiveTextResponses[keyof candidateAnswerLiveTextResponses];
+
+export type candidateAnswerVoiceData = {
+    body: {
+        audio: Blob | File;
+    };
+    path: {
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/candidate/turns/{turn_id}/answer/voice';
+};
+
+export type candidateAnswerVoiceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type candidateAnswerVoiceError = candidateAnswerVoiceErrors[keyof candidateAnswerVoiceErrors];
+
+export type candidateAnswerVoiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewAnswerResult;
+};
+
+export type candidateAnswerVoiceResponse = candidateAnswerVoiceResponses[keyof candidateAnswerVoiceResponses];
+
 export type utilsTestEmailData = {
     body?: never;
     path?: never;
@@ -763,185 +3203,59 @@ export type utilsHealthCheckData = {
 
 export type utilsHealthCheckResponses = {
     /**
-     * Response Utils-Health Check
-     *
      * Successful Response
      */
-    200: boolean;
+    200: HealthStatus;
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
 
-export type itemsReadItemsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Skip
-         */
-        skip?: number;
-        /**
-         * Limit
-         */
-        limit?: number;
-    };
-    url: '/api/v1/items/';
-};
-
-export type itemsReadItemsErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type itemsReadItemsError = itemsReadItemsErrors[keyof itemsReadItemsErrors];
-
-export type itemsReadItemsResponses = {
-    /**
-     * Successful Response
-     */
-    200: ItemsPublic;
-};
-
-export type itemsReadItemsResponse = itemsReadItemsResponses[keyof itemsReadItemsResponses];
-
-export type itemsCreateItemData = {
-    body: ItemCreate;
+export type devAiSpeakData = {
+    body: DemoSpeechRequest;
     path?: never;
     query?: never;
-    url: '/api/v1/items/';
+    url: '/api/v1/dev/ai/speak';
 };
 
-export type itemsCreateItemErrors = {
+export type devAiSpeakErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type itemsCreateItemError = itemsCreateItemErrors[keyof itemsCreateItemErrors];
+export type devAiSpeakError = devAiSpeakErrors[keyof devAiSpeakErrors];
 
-export type itemsCreateItemResponses = {
+export type devAiSpeakResponses = {
     /**
      * Successful Response
      */
-    200: ItemPublic;
+    200: DemoSpeechResult;
 };
 
-export type itemsCreateItemResponse = itemsCreateItemResponses[keyof itemsCreateItemResponses];
+export type devAiSpeakResponse = devAiSpeakResponses[keyof devAiSpeakResponses];
 
-export type itemsDeleteItemData = {
-    body?: never;
-    path: {
-        /**
-         * Id
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/items/{id}';
-};
-
-export type itemsDeleteItemErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type itemsDeleteItemError = itemsDeleteItemErrors[keyof itemsDeleteItemErrors];
-
-export type itemsDeleteItemResponses = {
-    /**
-     * Successful Response
-     */
-    200: Message;
-};
-
-export type itemsDeleteItemResponse = itemsDeleteItemResponses[keyof itemsDeleteItemResponses];
-
-export type itemsReadItemData = {
-    body?: never;
-    path: {
-        /**
-         * Id
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/items/{id}';
-};
-
-export type itemsReadItemErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type itemsReadItemError = itemsReadItemErrors[keyof itemsReadItemErrors];
-
-export type itemsReadItemResponses = {
-    /**
-     * Successful Response
-     */
-    200: ItemPublic;
-};
-
-export type itemsReadItemResponse = itemsReadItemResponses[keyof itemsReadItemResponses];
-
-export type itemsUpdateItemData = {
-    body: ItemUpdate;
-    path: {
-        /**
-         * Id
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/items/{id}';
-};
-
-export type itemsUpdateItemErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type itemsUpdateItemError = itemsUpdateItemErrors[keyof itemsUpdateItemErrors];
-
-export type itemsUpdateItemResponses = {
-    /**
-     * Successful Response
-     */
-    200: ItemPublic;
-};
-
-export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
-
-export type privateCreateUserData = {
-    body: PrivateUserCreate;
+export type devAiTurnData = {
+    body: Body_dev_ai_turn;
     path?: never;
     query?: never;
-    url: '/api/v1/private/users/';
+    url: '/api/v1/dev/ai/turn';
 };
 
-export type privateCreateUserErrors = {
+export type devAiTurnErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type privateCreateUserError = privateCreateUserErrors[keyof privateCreateUserErrors];
+export type devAiTurnError = devAiTurnErrors[keyof devAiTurnErrors];
 
-export type privateCreateUserResponses = {
+export type devAiTurnResponses = {
     /**
      * Successful Response
      */
-    200: UserPublic;
+    200: DemoTurnResult;
 };
 
-export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+export type devAiTurnResponse = devAiTurnResponses[keyof devAiTurnResponses];

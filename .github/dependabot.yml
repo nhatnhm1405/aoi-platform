@@ -43,6 +43,12 @@ updates:
     labels: [dependencies, internal]
     ignore:
       - dependency-name: "@hey-api/openapi-ts"
+      # Left for after v1.0.0 (#104). TypeScript 7 breaks the API client
+      # generator (openapi-ts). Remove both rules when upgrading.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@hookform/resolvers"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-packages:
         patterns:

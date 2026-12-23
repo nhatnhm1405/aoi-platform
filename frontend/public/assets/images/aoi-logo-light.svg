@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 240" role="img" aria-label="AOI">
+  <defs>
+    <linearGradient id="aoi-logo-light" x1="0" y1="6" x2="0" y2="235" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#34CDB5"/>
+      <stop offset="1" stop-color="#05917E"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#aoi-logo-light)" d="M8.01 178.03L27 137.46A86 86 0 0 1 158.54 29H189.5A86.5 86.5 0 0 1 230 191.93L229.28 228.02A8 8 0 0 1 217.09 234.67L164 202H131.5A86.5 86.5 0 0 1 70.34 176.66L17.09 189.21A8 8 0 0 1 8.01 178.03Z"/>
+  <path fill="url(#aoi-logo-light)" d="M310.02 189A4 4 0 0 1 306.34 183.45L363.45 47.67A6 6 0 0 1 368.99 44L399.01 44A6 6 0 0 1 404.55 47.67L461.66 183.45A4 4 0 0 1 457.98 189L425.66 189A4 4 0 0 1 421.97 186.55L412.76 164.61A1 1 0 0 0 411.84 164L356.16 164A1 1 0 0 0 355.24 164.61L346.03 186.55A4 4 0 0 1 342.34 189ZM385.38 99.58A1.5 1.5 0 0 0 382.62 99.58L368.58 132.92A1.5 1.5 0 0 0 369.96 135L398.04 135A1.5 1.5 0 0 0 399.42 132.92Z"/>
+  <path fill="url(#aoi-logo-light)" d="M459 116.5a75 75 0 1 1 150 0a75 75 0 1 1 -150 0ZM496 116.5a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z"/>
+  <path fill="url(#aoi-logo-light)" d="M634 189A4 4 0 0 1 630 185L630 48A4 4 0 0 1 634 44L664 44A4 4 0 0 1 668 48L668 185A4 4 0 0 1 664 189Z"/>
+  <rect x="59" y="43" width="203" height="145" rx="72.5" fill="#F2FBFA"/>
+  <rect x="99" y="60" width="38" height="61" rx="19" fill="#05806C"/>
+  <path d="M83 98v4a35 35 0 0 0 70 0v-4M118 137v27M106 164h24" fill="none" stroke="#05806C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M175 98v35M195 80v71M215 95v41M235 108v15" fill="none" stroke="#05806C" stroke-width="10" stroke-linecap="round"/>
+</svg>
