@@ -17,6 +17,7 @@ from app.api.deps import get_ai_service
 from app.api.main import api_router
 from app.core.config import settings
 from app.core.db import engine
+from app.core.log_filters import install_log_filters
 from app.models import InterviewSession, SessionStatus, get_datetime_utc
 from app.repositories.session_lifecycle import complete_overdue
 from app.services.evaluation import (
@@ -26,6 +27,8 @@ from app.services.evaluation import (
 )
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
+
+install_log_filters()
 
 
 def expire_sessions() -> None:

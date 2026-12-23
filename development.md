@@ -127,7 +127,7 @@ docker compose watch
 
 The ignored `.env` file contains your local configuration. Create it from the tracked `.env.example` as described above. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names. The frontend has its own ignored `frontend/.env`, created from `frontend/.env.example`.
 
-Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
+Do not store deployment secrets in this local `.env`. Production and staging run on AWS as described in the [deployment guide](./deployment.md), with secrets in SSM Parameter Store.
 
 ## Branch Guard Hook
 

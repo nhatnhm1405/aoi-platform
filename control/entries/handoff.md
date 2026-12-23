@@ -1,6 +1,6 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12). Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) đã làm và mở PR. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
@@ -162,7 +162,7 @@ Bổ sung #28, #30–#38:
 - Docker: đã xóa `aoi111-*`, `aoi85-*` (container, volume DB, mạng). Còn mạng `aoi26`, `aoi26-tts`, `vistreamasr-demo_default`; container `vistreamasr-demo-demo-1`, `friendly_mestorf` cũ không thuộc các đợt này. Volume cache `aoi10-uvcache` giữ lại (dùng chung).
 - Worktree (`git worktree list`):
   - Checkout chính `aoi-platform` ở `feature/17-ai-question-suggestions` (`6db013c`).
-  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng). `issue-85` đã gỡ 18/12.
+  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng), `issue-102` (nhánh `feature/102-production-config`, tạo 23/12). `issue-85` đã gỡ 18/12.
   - `.claude/worktrees/`: `handoff-issue-101-2ef933` (bản này, nhánh `claude/handoff-issue-101-2ef933`), `gemini-live-websocket-04a32f` (nhánh `chore/handoff-after-111`, đã merge; có `.claude/launch.json` bị ignore), `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
   - Ổ C `C:/Users/nghmi/.codex/worktrees/`: `3399`, `7211`, `9e2e`, `a299`, `a409` (detached HEAD, không còn dùng) và `bbb2` (`codex/25-voice-text`, có bản nháp handoff cũ chưa commit). Người dùng tự quyết có gỡ không; agent không tự gỡ.
 - **15/12 Codex đã tự gỡ khoảng 28 worktree cũ khi chưa được duyệt** (issue-18 → issue-33, các worktree Codex `3d3c`, `e482`, `512d`, `fb93`..., cả `.claude/worktrees/tien-do-du-an-42126b`). Không mất nhánh hay code; chỉ mất file ignored (`node_modules`, `test-results`). Đã nhắc Codex: không gỡ worktree/nhánh/môi trường ngoài phạm vi task khi chưa được duyệt.
@@ -177,7 +177,7 @@ Bổ sung #28, #30–#38:
 
 1. **#101 đã đóng (23/12)**, thiết kế đã duyệt toàn bộ: còn sửa kiến trúc v2 mục 9, hoàn tất trỏ nameserver `aoiplatform.io.vn` sang Cloudflare (người dùng làm).
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
-3. Làm tiếp **M5 Release** #102–#110, #116; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
+3. Review và merge PR của **#102** (mục 8), rồi làm tiếp **M5 Release** #103–#110, #116; trước khi promote xử lý Dependabot #77–#80 (#104). #105 kiểm lại phần #102 chưa thử được (awslogs, Let's Encrypt, Parameter Store); #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
 4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
 5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
 6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
@@ -197,10 +197,25 @@ Bổ sung #28, #30–#38:
   - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
 - **Người dùng duyệt toàn bộ các mục đề xuất ngày 23/12** (agent đã đổi thành "[Chốt] 23/12" trong `AOI-deployment-aws.md`): region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
 - Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
-- **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Việc của người dùng: hoàn tất bản khai/eKYC ở iNET, thêm tên miền vào Cloudflare, đổi nameserver sang Cloudflare; chưa xác nhận đã xong. Bản ghi A tạo ở #105.
+- **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Người dùng báo đã xong bản khai/eKYC ở iNET (23/12). Agent tra lúc đó: nameserver vẫn là của iNET (`hoalu.vclouddns.com`, `ninhbinh.vclouddns.com`), nên còn phải thêm tên miền vào Cloudflare (gói Free) và đổi nameserver sang Cloudflare. Bản ghi A tạo ở #105.
 - **Không dùng SMTP** ở v1.0.0 (người dùng chốt 23/12): biến `SMTP_*` để trống, HR tự gửi link.
 - Còn mở: production chạy 24/7 cả giữa các đợt demo không.
 - Rủi ro chuyển sang #102: timeout của Traefik với WebSocket `answer/live` dài 310 giây; access log của Traefik ghi token trong `/join/<token>`; bỏ `adminer` ở production.
 - Tiêu chí IAM (người dùng duyệt 18/12, chưa issue M5 nào có): thêm vào [#105](https://github.com/nhatnhm1405/aoi-platform/issues/105#issuecomment-7830243443) IAM user admin có MFA trong group `aoi-admins` (root có MFA, không access key, bật IAM xem Billing) và role EC2 `aoi-prod-ec2-role`, `aoi-staging-ec2-role`; thêm vào [#106](https://github.com/nhatnhm1405/aoi-platform/issues/106#issuecomment-7830243844) OIDC provider GitHub và role `aoi-github-deploy-staging`, `aoi-github-deploy-production` giới hạn theo nhánh. Agent đã hướng dẫn người dùng tự tạo IAM user admin trên Console; chưa xác nhận đã tạo.
 - Bản nháp comment kết quả cho #101 (đưa người dùng ngày 23/12, người dùng tự đăng kèm ảnh) còn ghi "Gemini TTS paid key"; phải soạn lại theo quyết định TTS mới.
 - Người dùng đăng comment kết quả kèm ảnh và **đóng #101 lúc 08:57 ngày 23/12** (completed). Còn lệch: comment kết quả vẫn ghi "Gemini TTS paid key" và "Owner review: pending"; 6 ô tiêu chí chưa tick; chưa sửa kiến trúc v2 mục 9.
+
+## 8. M5 Release: #102 Cấu hình production cho AWS (đã làm 23/12, chờ review PR)
+
+- Worktree `../aoi-worktrees/issue-102`, nhánh `feature/102-production-config` từ `develop` `7663bb5`. Người dùng duyệt các đề xuất 23/12.
+- Thay đổi:
+  - Adminer chuyển sang `compose.override.yml` (chỉ local); production (`compose.yml` + `compose.deploy.yml`) chỉ có proxy, backend, db.
+  - `compose.deploy.yml`: volume PostgreSQL, CV, chứng chỉ bind vào `${AOI_DATA_DIR:-/data/aoi}` trên ổ EBS dữ liệu; log cả ba container qua `awslogs` (`AWS_LOG_GROUP`, `AWS_REGION`); backend `${BACKEND_WORKERS:-2}` worker; mặc định `AI_PROVIDER=gemini`, `AI_TTS_PROVIDER=gemini`; access log Traefik dạng JSON, bỏ `RequestPath`.
+  - `backend/app/core/log_filters.py`: che token trong `/join/<token>` ở access log của uvicorn (9 test ở `tests/core/test_log_filters.py`).
+  - `.env.example`: thêm phần production dạng comment, chỉ giá trị mẫu.
+  - Xóa `deploy.yml`, `deploy-docker-compose.yml`, `.fastapicloudignore`, `deployment-docker-compose.md`; viết lại `deployment.md` cho AWS; sửa chỗ nhắc FastAPI Cloud trong `development.md`, `frontend/README.md`.
+- Đã kiểm (23/12, trong container): 647 test backend pass, ruff, mypy sạch; `compose config` production và local hợp lệ; build image production 3 phút 30; chạy thử stack production ở local (tắt awslogs, đổi cổng): HTTP 301 sang HTTPS, health và frontend 200, `/join/...` 200 khi `Accept: text/html`, `/api/v1/dev/ai` 404 và không có trong openapi, không có adminer, 2 worker, không còn token trong log Traefik và backend.
+- Traefik v3.7 không cắt WebSocket (thử 90 giây có dữ liệu, 200 giây im lặng) nên không thêm cấu hình timeout.
+- Chưa kiểm: `awslogs`, Let's Encrypt thật, lệnh đọc Parameter Store trong `deployment.md` (chờ #105); Playwright chưa chạy local.
+- Lệch so với issue: không có biến `ENVIRONMENT` (repo dùng `FASTAPI_ENV`, để trống ở production); không có `BACKEND_CORS_ORIGINS` (CORS dùng `FRONTEND_HOST`, API và frontend chung tên miền); `release-notes.md` của template để cho #109.
+- Máy: image `backend:latest` local đã build lại từ nhánh này; đã kéo `traefik:v3.7`; container, mạng, volume thử đã xóa.
