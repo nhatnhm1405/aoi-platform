@@ -5,7 +5,7 @@ source "$(dirname "$0")/common.sh"
 set_environment "${1:-}"
 case "$ENVIRONMENT" in
   staging) type=t3.small root_gb=20 data_gb=10 ;;
-  production) type=t3.medium root_gb=30 data_gb=20 ;;
+  production) type=t3.small root_gb=30 data_gb=20 ;;
 esac
 
 if [[ ${2:-} != --dry-run ]]; then

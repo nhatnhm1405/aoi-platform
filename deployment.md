@@ -4,7 +4,7 @@ AOI runs on AWS in two environments, each on its own EC2 instance with Docker Co
 
 | Environment | Instance | `DOMAIN` | Log group |
 |---|---|---|---|
-| production | `t3.medium`, runs 24/7 | `aoiplatform.io.vn` | `/aoi/production` |
+| production | `t3.small`, runs 24/7 | `aoiplatform.io.vn` | `/aoi/production` |
 | staging | `t3.small`, stopped when idle | `staging.aoiplatform.io.vn` | `/aoi/staging` |
 
 Each instance runs three containers from `compose.yml` + `compose.deploy.yml`:
@@ -15,7 +15,7 @@ Each instance runs three containers from `compose.yml` + `compose.deploy.yml`:
 
 Adminer, Mailpit and Playwright exist only in `compose.override.yml`, which is for local development. Always pass both files explicitly, so the override file is never loaded on a server.
 
-The automated deploy workflow comes in #106. Until then, deploy by hand as below.
+Deploys are started by hand with the GitHub Actions workflow [`deploy.yml`](./.github/workflows/deploy.yml), see [Deploy](#deploy).
 
 ## Create the AWS infrastructure
 
@@ -27,7 +27,7 @@ Done once in the AWS console:
 
 1. Root user: MFA on, no access keys, and **IAM user and role access to Billing information** activated under **Account**.
 2. IAM group `aoi-admins` with the `AdministratorAccess` policy, and one IAM user in it with console access and MFA. Do not create access keys.
-3. The account must be on the **Paid plan** before creating production: the Free plan does not offer `t3.medium`, and it closes the account when it expires or its credits run out.
+3. The account stays on the **Free plan**: nothing is charged to the card, but AWS closes the account on 2027-03-14 or when the credits run out, whichever comes first. Before that, take a final backup, or upgrade to the Paid plan to keep AOI running. The Free plan offers `t3.small` but not `t3.medium`.
 
 On your computer, with AWS CLI v2 (Git Bash on Windows), sign in with that IAM user and name the account. The scripts stop if the CLI is signed in to any other account:
 
@@ -47,10 +47,12 @@ Run them in this order. Steps 2 to 4 run once per environment, with `staging` or
 | 3 | `pwsh scripts/aws/3-set-secrets.ps1 -Environment staging` | The variables under `/aoi/staging/` in Parameter Store. Asks for the HR admin email and the Gemini key, generates the passwords |
 | 4 | `scripts/aws/4-server.sh staging` | **Costs money.** EC2 instance, encrypted root and data disks, Elastic IP |
 | 5 | `scripts/aws/5-staging-auto-stop.sh` | Stops staging every day at 22:00 Vietnam time |
+| 6 | `scripts/aws/6-github-deploy.sh` | Roles `aoi-github-deploy-staging` and `aoi-github-deploy-production` for the deploy workflow (GitHub OIDC, no stored keys); image tags in ECR become immutable |
 
 * The scripts do not resume. If one stops halfway, check the console before running it again. Step 3 is the exception: it skips names that already exist.
 * On first boot, `user-data.sh` mounts the data disk at `/data/aoi`, adds 2 GB of swap and installs Docker and the AWS CLI. It is finished when `/var/lib/aoi-setup-done` exists.
 * After step 4, add an `A` record at Cloudflare for the environment's domain with the Elastic IP that the script prints, in **DNS only** mode (grey cloud).
+* After step 6, store the account ID as a GitHub Actions secret, so it is masked in the public workflow logs: `gh secret set AWS_ACCOUNT_ID --body "$AOI_AWS_ACCOUNT"`.
 * The instance role reads only its own `/aoi/<environment>/` parameters. Do not attach `AmazonSSMManagedInstanceCore`: it can read all of them.
 
 ### Connect to a server
@@ -63,13 +65,15 @@ On-demand prices in Singapore, checked on 2026-12-23, before tax:
 
 | USD per month | Staging (180 hours) | Production (24/7) |
 |---|---|---|
-| EC2 (0.0264 and 0.0528 per hour) | 4.8 | 38.5 |
+| EC2 `t3.small` (0.0264 per hour) | 4.8 | 19.3 |
 | EBS gp3 (0.096 per GB) | 2.9 | 4.8 |
 | Public IPv4 (0.005 per hour) | 3.7 | 3.7 |
 | Snapshots, logs, images (estimate) | about 1 | about 3 |
-| **Total** | **about 12** | **about 50** |
+| **Total** | **about 12** | **about 31** |
 
 A stopped instance still pays for its disks and its IP, about 6.5 USD per month for staging.
+
+Whether 2 GB of RAM is enough for interviews is measured on staging in #107. To change the size later, stop the instance, change its type and start it again; the disks and the IP stay. `t3.medium` (4 GB) costs about 19 USD more per month and needs the Paid plan.
 
 ### Not created yet
 
@@ -94,77 +98,37 @@ The scripts above set all of this up. Check it on the instance:
 
 ## Environment file
 
-The server keeps an `.env` file next to the compose files, readable only by root. Its variables are listed in the commented production section of [`.env.example`](./.env.example). Real values live in SSM Parameter Store under `/aoi/<environment>/` and are never committed.
-
-Write the file from Parameter Store (production shown; use `staging` for staging):
-
-```bash
-aws ssm get-parameters-by-path --region ap-southeast-1 --path /aoi/production/ --with-decryption \
-  --query 'Parameters[].[Name,Value]' --output text \
-  | sed -E 's#^/aoi/production/([^\t]+)\t#\1=#' | sudo tee .env > /dev/null
-sudo chmod 600 .env
-```
-
-Things to check in `.env`:
+Each deploy writes `/opt/aoi/.env` again from Parameter Store (`/aoi/<environment>/`), readable only by root. To change a value, edit the parameter, then deploy: edits made in the file are lost at the next deploy. The variables are listed in the commented production section of [`.env.example`](./.env.example). Real values are never committed.
 
 * `FASTAPI_ENV` is not set, so development-only routes such as `/dev/ai` stay off.
-* `SMTP_HOST` and `EMAILS_FROM_EMAIL` are empty: v1.0.0 sends no email, HR shares the candidate link.
+* `SMTP_HOST` and `EMAILS_FROM_EMAIL` are not set: v1.0.0 sends no email, HR shares the candidate link.
 * `AI_PROVIDER=gemini` with `GEMINI_API_KEY`, and `AI_TTS_PROVIDER=gemini` (Gemini TTS on the free tier; questions are shown as text when its daily quota runs out).
 
-## First deploy
+## Deploy
 
-From a checkout of the release to deploy (until #106 provides images in ECR, they are built on the instance):
+Restarting the backend cuts interviews in progress, so deploy when no interview is running.
 
-```bash
-git clone https://github.com/nhatnhm1405/aoi-platform.git /opt/aoi
-cd /opt/aoi
-git checkout <release tag or main>
-# write .env here, as above
-docker compose -f compose.yml -f compose.deploy.yml build
-docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
-docker compose -f compose.yml -f compose.deploy.yml up -d
-```
+1. Merge the code into the environment's branch by pull request: `develop` into `staging`, then `staging` into `main`. Staging deploys only from `staging`, production only from `main`.
+2. Start the server if it is stopped, and wait about a minute (see [Staging](#staging)).
+3. On GitHub, open **Actions** > **Deploy** > **Run workflow**, choose the branch and the environment, and leave **rollback_commit** empty.
 
-`scripts/prestart.sh` applies the database migrations (`alembic upgrade head`) and creates the first HR admin from `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` if it does not exist yet.
+The workflow builds the image and pushes it to ECR with the commit as its tag, then runs [`scripts/deploy/server.sh`](./scripts/deploy/server.sh) on the server through SSM. That script writes `.env`, pulls the images, saves a database backup in `/data/aoi/backups` (the 5 newest are kept), runs `scripts/prestart.sh` and restarts the services. The workflow fails unless the health check returns 200.
 
-Check:
+`scripts/prestart.sh` applies the database migrations (`alembic upgrade head`) and creates the first HR admin from `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` if it does not exist yet. If a migration fails, the previous version keeps running.
 
-```bash
-docker compose -f compose.yml -f compose.deploy.yml ps
-curl -fsS https://<DOMAIN>/api/v1/utils/health-check/
-```
-
-Then open `https://<DOMAIN>` and sign in as the HR admin. The first HTTPS request can take a few seconds while Traefik gets the certificate.
-
-## Update
-
-Restarting the backend cuts interviews in progress, so update when no interview is running.
-
-```bash
-cd /opt/aoi
-git fetch --tags
-git checkout <new release tag>
-docker compose -f compose.yml -f compose.deploy.yml build
-docker compose -f compose.yml -f compose.deploy.yml exec -T db pg_dump -U postgres -Fc app | sudo tee /data/aoi/before-update.dump > /dev/null
-docker compose -f compose.yml -f compose.deploy.yml run --rm backend bash scripts/prestart.sh
-docker compose -f compose.yml -f compose.deploy.yml up -d
-```
-
-Take the `pg_dump` before `prestart.sh` whenever the release adds a migration (new files in `backend/app/alembic/versions/`).
+The workflow logs are public, so they show only the step names. Details are on the server in `/var/log/aoi-deploy.log`.
 
 ## Rollback
 
-* **No new migration in the release:** check out the previous tag, then `build` and `up -d` as above.
-* **The release added migrations:** while the new code is still checked out, downgrade to the previous release's head, then switch the code:
+* **No new migration in the release:** run the workflow again with **rollback_commit** set to the commit of an earlier deploy (shown in the summary of its run). It starts that image again, without a build and without touching the database. ECR keeps the 10 newest images.
+* **The release added migrations** (new files in `backend/app/alembic/versions/`): first downgrade the database to the earlier release's head revision, on the server while the new version is still installed, then run the workflow with **rollback_commit**:
 
   ```bash
-  docker compose -f compose.yml -f compose.deploy.yml run --rm backend alembic downgrade <previous head revision>
-  git checkout <previous release tag>
-  docker compose -f compose.yml -f compose.deploy.yml build
-  docker compose -f compose.yml -f compose.deploy.yml up -d
+  cd /opt/aoi
+  sudo docker compose -f compose.yml -f compose.deploy.yml run --rm backend alembic downgrade <earlier head revision>
   ```
 
-* **Data is damaged:** stop the backend, restore the dump taken before the update with `pg_restore --clean`, then start the previous release. Daily EBS snapshots and nightly `pg_dump` copies in S3 (#108) cover older points in time.
+* **Data is damaged:** stop the backend, restore the dump taken before the deploy with `pg_restore --clean`, then roll back. Daily EBS snapshots and nightly `pg_dump` copies in S3 (#108) cover older points in time.
 
 ## Logs
 
@@ -175,18 +139,18 @@ Container logs go to CloudWatch Logs, one stream per container, in the environme
 
 ## Text to speech for a demo
 
-Gemini TTS on the free tier is the default. For a demo with VieNeu-TTS on the owner's laptop through Cloudflare Tunnel (#116), set in `.env`:
+Gemini TTS on the free tier is the default. For a demo with VieNeu-TTS on the owner's laptop through Cloudflare Tunnel (#116), set in `/opt/aoi/.env` on the server:
 
 ```bash
 AI_TTS_PROVIDER=vieneu
 VIENEU_URL=https://tts.aoiplatform.io.vn
 ```
 
-then run `docker compose -f compose.yml -f compose.deploy.yml up -d backend`. Switch back to `AI_TTS_PROVIDER=gemini` after the demo.
+then run `sudo docker compose -f compose.yml -f compose.deploy.yml up -d backend` in `/opt/aoi`. The next deploy switches back to Gemini.
 
 ## Staging
 
-Staging uses the same steps with its own `.env` (`DOMAIN=staging.aoiplatform.io.vn`, `AWS_LOG_GROUP=/aoi/staging`, its own secrets). It stops by itself at 22:00 Vietnam time; its data stays on the data EBS volume and its IP does not change. Start it before testing and stop it when done:
+Staging has its own parameters under `/aoi/staging/` and its own secrets. It stops by itself at 22:00 Vietnam time; its data stays on the data EBS volume and its IP does not change. Start it before testing and stop it when done:
 
 ```bash
 STAGING=$(aws ec2 describe-instances --region ap-southeast-1 --filters Name=tag:Name,Values=aoi-staging Name=instance-state-name,Values=running,stopped --query 'Reservations[0].Instances[0].InstanceId' --output text)

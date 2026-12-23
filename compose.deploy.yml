@@ -58,7 +58,7 @@ services:
   backend:
     restart: always
     logging: *awslogs
-    # t3.medium has 2 vCPUs.
+    # t3.small has 2 vCPUs.
     command: ["fastapi", "run", "--workers", "${BACKEND_WORKERS:-2}"]
     environment:
       FRONTEND_HOST: https://${DOMAIN:?Variable not set}
