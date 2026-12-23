@@ -1,6 +1,6 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) đang làm. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) chờ merge PR #124; #105 (hạ tầng AWS, mục 11) xong staging, chưa có production. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
@@ -15,8 +15,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 |---|---|---|
 | `main` | `bd4940c` | Production. Chưa promote lần nào từ 15/11. |
 | `staging` | `bd4940c` | Chưa promote. `develop` đi trước **176 commit** (23/12). |
-| `develop` | `7160785` | Default branch. Đã merge đến PR #121 (23/12). |
-| `feature/104-dependency-updates` | | #104, tạo từ `7160785` (mục 10). |
+| `develop` | `b093fee` | Default branch. Đã merge đến PR #123 và #79 (23/12). |
+| `feature/104-dependency-updates` | | #104, đã merge (PR #123, `a7980bb`); PR #124 còn mở (mục 10). |
+| `feature/105-provision-aws` | | #105, tạo từ `b093fee` (mục 11). |
 | `feature/85-live-transcript-spike` | `42ed60d` | Spike #85, đã push, **không mở PR** (code Gemini Live đã chuyển vào #111). Tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` ở commit cũ `4d63a61` (tạo nhầm tên, người dùng giữ). |
 | `chore/handoff-after-111` | `f9af95c` | Handoff sau #111, đã merge (PR #114). |
 | `feature/102-production-config` | `f2e605d` | Đã merge (PR #120). Commit cuối `f2e605d` push sau khi merge nên không vào `develop`; nội dung đã ghi lại ở mục 7. |
@@ -206,7 +207,7 @@ Bổ sung #28, #30–#38:
   - `AOI-deployment-aws-drawio-brief.md`: hướng dẫn vẽ. Người dùng muốn sơ đồ gọn: mũi tên chỉ ghi số, kèm một bảng chú thích.
   - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
 - **Người dùng duyệt toàn bộ các mục đề xuất ngày 23/12** (agent đã đổi thành "[Chốt] 23/12" trong `AOI-deployment-aws.md`): region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
-- Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
+- Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; đã kiểm lại ở #105 bằng bảng giá AWS: khoảng 62 USD/tháng (mục 11).
 - **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Người dùng xong bản khai/eKYC ở iNET, thêm tên miền vào Cloudflare (gói Free, zone trống) và đổi nameserver trên iNET (23/12). Agent kiểm lúc 12:21 ngày 23/12: VNNIC, 1.1.1.1 và 8.8.8.8 đều trả `ishaan.ns.cloudflare.com`, `naomi.ns.cloudflare.com`. Chưa có bản ghi nào; bản ghi A tạo ở #105.
 - **Không dùng SMTP** ở v1.0.0 (người dùng chốt 23/12): biến `SMTP_*` để trống, HR tự gửi link.
 - Còn mở: production chạy 24/7 cả giữa các đợt demo không.
@@ -251,3 +252,15 @@ Bổ sung #28, #30–#38:
 - #78 (Traefik 3.8): Dependabot tự đóng 23/12 ("no longer updatable"). Giữ `traefik:v3.7`, bản đã thử ở #102.
 - #123 và #79 đã merge 23/12 (`develop` `b093fee`), #77 và #122 đã đóng. `.github/dependabot.yml` bỏ qua bản nâng lớn của `typescript` và `@hookform/resolvers`; gỡ hai quy tắc này khi nâng sau v1.0.0.
 - Dependabot báo thiếu nhãn `github_actions`, `internal` trên repo; chưa tạo.
+
+## 11. M5 Release: #105 Hạ tầng AWS (staging xong 23/12, production chưa tạo)
+
+- Worktree `../aoi-worktrees/issue-105`, nhánh `feature/105-provision-aws` (tạo từ `b093fee`). Script ở `scripts/aws/`, các bước ghi trong `deployment.md`.
+- **Tài khoản AWS riêng cho AOI** (người dùng chọn 23/12): số cuối `8076`, IAM user `aoi-nhat-admin` trong group `aoi-admins`. Root có MFA, không access key; IAM xem Billing được. Phiên CLI nằm ở profile `default`, dễ bị thay khi đăng nhập dự án khác, nên script bắt buộc `AOI_AWS_ACCOUNT`. Không đụng budget `Trang Monthly Cost Budget` và role `trangFunction-role-*` có sẵn.
+- **Gói Free, hết hạn 14/03/2027**, còn khoảng 199 USD credit (23/12). Phải nâng lên gói Paid trước ngày đó và trước khi tạo production (`t3.medium` không có trong gói Free).
+- Đã tạo: budget `aoi-monthly`, `aoi-vpc`, hai Security Group, ECR `aoi-backend`, log group `/aoi/staging`, role `aoi-staging-ec2-role`, 11 biến `/aoi/staging/*`, máy `aoi-staging` (`i-0f3a65b28bd3e32c5`, IP `54.254.219.129`), bản ghi A `staging` ở Cloudflare, lịch `aoi-staging-stop-22h`.
+- Đã kiểm trên máy thật: chạy lệnh qua SSM Run Command được (chưa mở phiên Session Manager bằng tay), cổng 22 và 5432 bị chặn từ ngoài, đọc đủ biến staging, bị chặn với production, đăng nhập ECR, ghi log `awslogs`, HTTPS với chứng chỉ Let's Encrypt thật (trang thử, đã gỡ; chứng chỉ giữ ở `/data/aoi/certificates`), lịch tắt máy, bật lại máy thì ổ dữ liệu tự gắn.
+- Script trong repo là bản sắp xếp lại từ các lệnh đã chạy. Đã so chính sách role, role tắt máy và lịch: giống hệt trên AWS; lệnh tạo máy qua `--dry-run`. Chưa chạy lại từ đầu trên tài khoản trống.
+- Chưa kiểm: Gemini key có hoạt động không, app chạy thật trên staging (#106, #107), lệnh ghi `.env` từ Parameter Store trong `deployment.md`.
+- Còn lại của #105: production (nâng gói Paid, người dùng duyệt riêng), snapshot DLM, alarm recover. Đề xuất làm sau khi #106 và #107 ổn trên staging.
+- Máy staging đang **tắt**. Repo private nên `git clone` trên máy cần quyền; #106 dùng image từ ECR.

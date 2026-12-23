@@ -15,11 +15,71 @@ Each instance runs three containers from `compose.yml` + `compose.deploy.yml`:
 
 Adminer, Mailpit and Playwright exist only in `compose.override.yml`, which is for local development. Always pass both files explicitly, so the override file is never loaded on a server.
 
-The AWS resources (VPC, Security Group, EC2, EBS, Elastic IP, IAM roles, Parameter Store, ECR, log groups, Budgets) are created in #105, and the automated deploy workflow comes in #106. Until then, deploy by hand as below.
+The automated deploy workflow comes in #106. Until then, deploy by hand as below.
+
+## Create the AWS infrastructure
+
+The scripts in [`scripts/aws`](./scripts/aws) create everything in region `ap-southeast-1`. Staging was created on 2026-12-23 with the same commands, before they were tidied into these scripts; production does not exist yet.
+
+### Account
+
+Done once in the AWS console:
+
+1. Root user: MFA on, no access keys, and **IAM user and role access to Billing information** activated under **Account**.
+2. IAM group `aoi-admins` with the `AdministratorAccess` policy, and one IAM user in it with console access and MFA. Do not create access keys.
+3. The account must be on the **Paid plan** before creating production: the Free plan does not offer `t3.medium`, and it closes the account when it expires or its credits run out.
+
+On your computer, with AWS CLI v2 (Git Bash on Windows), sign in with that IAM user and name the account. The scripts stop if the CLI is signed in to any other account:
+
+```bash
+aws login
+export AOI_AWS_ACCOUNT=<12-digit account ID>
+```
+
+### Scripts
+
+Run them in this order. Steps 2 to 4 run once per environment, with `staging` or `production`.
+
+| Step | Command | Creates |
+|---|---|---|
+| 1 | `AOI_ALERT_EMAIL=<email> scripts/aws/1-budget-network.sh` | Budget `aoi-monthly` (email at 50, 80 and 100 USD, before credits), VPC, public subnet, Security Groups that open only 80 and 443 |
+| 2 | `scripts/aws/2-role-logs-registry.sh staging` | Log group (14 days), instance role, ECR repository `aoi-backend` (10 newest images) |
+| 3 | `pwsh scripts/aws/3-set-secrets.ps1 -Environment staging` | The variables under `/aoi/staging/` in Parameter Store. Asks for the HR admin email and the Gemini key, generates the passwords |
+| 4 | `scripts/aws/4-server.sh staging` | **Costs money.** EC2 instance, encrypted root and data disks, Elastic IP |
+| 5 | `scripts/aws/5-staging-auto-stop.sh` | Stops staging every day at 22:00 Vietnam time |
+
+* The scripts do not resume. If one stops halfway, check the console before running it again. Step 3 is the exception: it skips names that already exist.
+* On first boot, `user-data.sh` mounts the data disk at `/data/aoi`, adds 2 GB of swap and installs Docker and the AWS CLI. It is finished when `/var/lib/aoi-setup-done` exists.
+* After step 4, add an `A` record at Cloudflare for the environment's domain with the Elastic IP that the script prints, in **DNS only** mode (grey cloud).
+* The instance role reads only its own `/aoi/<environment>/` parameters. Do not attach `AmazonSSMManagedInstanceCore`: it can read all of them.
+
+### Connect to a server
+
+There is no SSH. In the EC2 console, select the instance, then **Connect** > **Session Manager**.
+
+### Costs
+
+On-demand prices in Singapore, checked on 2026-12-23, before tax:
+
+| USD per month | Staging (180 hours) | Production (24/7) |
+|---|---|---|
+| EC2 (0.0264 and 0.0528 per hour) | 4.8 | 38.5 |
+| EBS gp3 (0.096 per GB) | 2.9 | 4.8 |
+| Public IPv4 (0.005 per hour) | 3.7 | 3.7 |
+| Snapshots, logs, images (estimate) | about 1 | about 3 |
+| **Total** | **about 12** | **about 50** |
+
+A stopped instance still pays for its disks and its IP, about 6.5 USD per month for staging.
+
+### Not created yet
+
+* Production (steps 2 to 4 and its `A` record).
+* EBS snapshots with Data Lifecycle Manager: production daily (keep 7), staging weekly (keep 2).
+* The `StatusCheckFailed_System` alarm with the recover action, for production.
 
 ## Before the first deploy
 
-On the instance (connect with SSM Session Manager; there is no SSH):
+The scripts above set all of this up. Check it on the instance:
 
 1. Docker Engine and the Compose plugin are installed.
 2. The data EBS volume is mounted at `/data/aoi` (the `AOI_DATA_DIR` default) and listed in `/etc/fstab`. Create its folders once:
@@ -39,7 +99,7 @@ The server keeps an `.env` file next to the compose files, readable only by root
 Write the file from Parameter Store (production shown; use `staging` for staging):
 
 ```bash
-aws ssm get-parameters-by-path --path /aoi/production/ --with-decryption \
+aws ssm get-parameters-by-path --region ap-southeast-1 --path /aoi/production/ --with-decryption \
   --query 'Parameters[].[Name,Value]' --output text \
   | sed -E 's#^/aoi/production/([^\t]+)\t#\1=#' | sudo tee .env > /dev/null
 sudo chmod 600 .env
@@ -126,4 +186,10 @@ then run `docker compose -f compose.yml -f compose.deploy.yml up -d backend`. Sw
 
 ## Staging
 
-Staging uses the same steps with its own `.env` (`DOMAIN=staging.aoiplatform.io.vn`, `AWS_LOG_GROUP=/aoi/staging`, its own secrets). Stop the instance when it is not in use; its data stays on the data EBS volume.
+Staging uses the same steps with its own `.env` (`DOMAIN=staging.aoiplatform.io.vn`, `AWS_LOG_GROUP=/aoi/staging`, its own secrets). It stops by itself at 22:00 Vietnam time; its data stays on the data EBS volume and its IP does not change. Start it before testing and stop it when done:
+
+```bash
+STAGING=$(aws ec2 describe-instances --region ap-southeast-1 --filters Name=tag:Name,Values=aoi-staging Name=instance-state-name,Values=running,stopped --query 'Reservations[0].Instances[0].InstanceId' --output text)
+aws ec2 start-instances --region ap-southeast-1 --instance-ids "$STAGING"
+aws ec2 stop-instances --region ap-southeast-1 --instance-ids "$STAGING"
+```
