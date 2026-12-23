@@ -4,7 +4,7 @@ AOI runs on AWS in two environments, each on its own EC2 instance with Docker Co
 
 | Environment | Instance | `DOMAIN` | Log group |
 |---|---|---|---|
-| production | `t3.medium`, runs 24/7 | `aoiplatform.io.vn` | `/aoi/production` |
+| production | `t3.small`, runs 24/7 | `aoiplatform.io.vn` | `/aoi/production` |
 | staging | `t3.small`, stopped when idle | `staging.aoiplatform.io.vn` | `/aoi/staging` |
 
 Each instance runs three containers from `compose.yml` + `compose.deploy.yml`:
@@ -27,7 +27,7 @@ Done once in the AWS console:
 
 1. Root user: MFA on, no access keys, and **IAM user and role access to Billing information** activated under **Account**.
 2. IAM group `aoi-admins` with the `AdministratorAccess` policy, and one IAM user in it with console access and MFA. Do not create access keys.
-3. The account must be on the **Paid plan** before creating production: the Free plan does not offer `t3.medium`, and it closes the account when it expires or its credits run out.
+3. The account stays on the **Free plan**: nothing is charged to the card, but AWS closes the account on 2027-03-14 or when the credits run out, whichever comes first. Before that, take a final backup, or upgrade to the Paid plan to keep AOI running. The Free plan offers `t3.small` but not `t3.medium`.
 
 On your computer, with AWS CLI v2 (Git Bash on Windows), sign in with that IAM user and name the account. The scripts stop if the CLI is signed in to any other account:
 
@@ -63,13 +63,15 @@ On-demand prices in Singapore, checked on 2026-12-23, before tax:
 
 | USD per month | Staging (180 hours) | Production (24/7) |
 |---|---|---|
-| EC2 (0.0264 and 0.0528 per hour) | 4.8 | 38.5 |
+| EC2 `t3.small` (0.0264 per hour) | 4.8 | 19.3 |
 | EBS gp3 (0.096 per GB) | 2.9 | 4.8 |
 | Public IPv4 (0.005 per hour) | 3.7 | 3.7 |
 | Snapshots, logs, images (estimate) | about 1 | about 3 |
-| **Total** | **about 12** | **about 50** |
+| **Total** | **about 12** | **about 31** |
 
 A stopped instance still pays for its disks and its IP, about 6.5 USD per month for staging.
+
+Whether 2 GB of RAM is enough for interviews is measured on staging in #107. To change the size later, stop the instance, change its type and start it again; the disks and the IP stay. `t3.medium` (4 GB) costs about 19 USD more per month and needs the Paid plan.
 
 ### Not created yet
 
