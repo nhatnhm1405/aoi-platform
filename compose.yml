@@ -32,7 +32,8 @@ services:
       - POSTGRES_DB=app
 
   backend:
-    image: backend:latest
+    # On AWS, the deploy sets BACKEND_IMAGE to an image in ECR.
+    image: ${BACKEND_IMAGE:-backend:latest}
     volumes:
       - app-cv-data:/data/cvs
     depends_on:

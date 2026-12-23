@@ -1,6 +1,6 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) đã đóng; #105 (hạ tầng AWS, mục 11) xong staging, chưa có production. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) đã đóng; #105 (hạ tầng AWS, mục 11) xong staging, chưa có production; #106 (workflow deploy, mục 12) đang làm. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
@@ -264,4 +264,14 @@ Bổ sung #28, #30–#38:
 - Script trong repo là bản sắp xếp lại từ các lệnh đã chạy. Đã so chính sách role, role tắt máy và lịch: giống hệt trên AWS; lệnh tạo máy qua `--dry-run`. Chưa chạy lại từ đầu trên tài khoản trống.
 - Chưa kiểm: Gemini key có hoạt động không, app chạy thật trên staging (#106, #107), lệnh ghi `.env` từ Parameter Store trong `deployment.md`.
 - Còn lại của #105: production (người dùng duyệt riêng), snapshot DLM, alarm recover. Đề xuất làm sau khi #106 và #107 ổn trên staging.
-- Máy staging đang **tắt**. Repo private nên `git clone` trên máy cần quyền; #106 dùng image từ ECR.
+- Máy staging đang **tắt**. Repo đang **public** (phát hiện 23/12), nên log workflow ai cũng xem được.
+
+## 12. M5 Release: #106 Workflow deploy (đang làm 23/12)
+
+- Worktree `../aoi-worktrees/issue-106`, nhánh `feature/106-deploy-workflow`, tạo từ `feature/105-production-t3-small` (PR #129), nên merge #129 trước.
+- `.github/workflows/deploy.yml` (chạy tay): kiểm nhánh, build và đẩy image lên ECR theo mã commit, gửi `scripts/deploy/server.sh` qua SSM Run Command, gọi health check. Rollback bằng ô `rollback_commit`: dùng lại image cũ, không chạy migration.
+- `scripts/aws/6-github-deploy.sh` tạo OIDC provider và hai role `aoi-github-deploy-*`. **Lệch thiết kế #101:** repo dùng định dạng `sub` mới của GitHub có ID (`repo:nhatnhm1405@187357833/aoi-platform@1451060806:ref:refs/heads/...`); mẫu cũ trong thiết kế không khớp.
+- Workflow không dùng GitHub Environments, vì khi đó `sub` không còn tên nhánh. Không tự bật máy staging: role chỉ có quyền đẩy image và gửi lệnh, thêm quyền đọc trạng thái máy và kết quả lệnh.
+- Đã kiểm: actionlint, shellcheck, zizmor; `server.sh` với `docker` và `aws` giả (deploy, rollback, migration lỗi); chặn sai nhánh, sai commit.
+- Chưa làm: chạy script số 6 trên AWS, đặt secret `AWS_ACCOUNT_ID`, PR `develop` vào `staging`, deploy và rollback thật.
+- PR Dependabot #127 (Playwright image) và #128 (22 gói npm) còn mở, chưa xem; phải nâng Playwright ở hai nơi cùng lúc.
