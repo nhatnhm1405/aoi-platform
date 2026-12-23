@@ -11,11 +11,7 @@ import { PCM_PROCESSOR, pcmWorkletUrl } from "@/lib/pcmWorklet"
 
 export type LiveFinal = { text: string; signature: string }
 export type LiveState =
-  | "connecting"
-  | "listening"
-  | "finishing"
-  | "done"
-  | "failed"
+  "connecting" | "listening" | "finishing" | "done" | "failed"
 
 type Message =
   | { type: "ready" }
