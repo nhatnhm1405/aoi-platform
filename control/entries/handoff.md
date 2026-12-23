@@ -249,4 +249,5 @@ Bổ sung #28, #30–#38:
 - PR: [#123](https://github.com/nhatnhm1405/aoi-platform/pull/123). Dependabot tự đóng #80 ngày 23/12 và mở #122 (37 gói) thay thế; #122 vẫn có TypeScript 7 nên CI đỏ. So với #123, #122 còn thêm các bản nhỏ (Playwright 1.66.0, axios 1.22.0, Radix, react-router 1.171, react-email 6.11.20...), chưa nâng.
 - #79 (`setup-uv` 10.4.2, `zizmor-action` 0.9.2): đã đọc changelog, mã commit khớp bản chính thức, CI 13/13 trên `develop` có #102. Đã nhờ Dependabot rebase để có #103, bot chưa làm (23/12). Người dùng đã duyệt merge khi CI xanh.
 - #78 (Traefik 3.8): Dependabot tự đóng 23/12 ("no longer updatable"). Giữ `traefik:v3.7`, bản đã thử ở #102.
+- #123 và #79 đã merge 23/12 (`develop` `b093fee`), #77 và #122 đã đóng. `.github/dependabot.yml` bỏ qua bản nâng lớn của `typescript` và `@hookform/resolvers`; gỡ hai quy tắc này khi nâng sau v1.0.0.
 - Dependabot báo thiếu nhãn `github_actions`, `internal` trên repo; chưa tạo.
