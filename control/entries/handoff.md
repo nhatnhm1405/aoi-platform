@@ -1,6 +1,6 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12). Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
@@ -175,14 +175,14 @@ Bổ sung #28, #30–#38:
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. **#101**: người dùng review bản nháp `AOI-deployment-aws.md`, chốt các phần [Đề xuất] và điểm còn mở (mục 7); xuất lại ảnh jpg từ `.drawio` đã sửa. Sau đó sửa kiến trúc v2 mục 9 và đóng #101.
+1. **#101 đã đóng (23/12)**: còn đổi [Đề xuất] thành [Chốt] nếu người dùng duyệt hết, sửa kiến trúc v2 mục 9, hoàn tất trỏ nameserver `aoiplatform.io.vn` sang Cloudflare (người dùng làm).
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
 3. Làm tiếp **M5 Release** #102–#110, #116; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
 4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
 5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
 6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
 
-## 7. M5 Release: #101 Thiết kế triển khai AWS (đang làm, cập nhật 23/12)
+## 7. M5 Release: #101 Thiết kế triển khai AWS (đã đóng 23/12)
 
 - Người dùng chốt 18/12 (đã ghi vào `project-context.md`, commit `49a664e`, và [comment trên #101](https://github.com/nhatnhm1405/aoi-platform/issues/101#issuecomment-7829830751)): ~~TTS trên AWS là Gemini TTS có trả phí~~ (thay ngày 23/12, xem dòng dưới), không có máy GPU; PostgreSQL trong container, CV trên volume, cả hai trên EBS (không RDS, không S3); DNS ở Cloudflare, tên miền đã có; hai EC2 riêng, staging tắt khi không dùng; ngân sách 50 đến 100 USD/tháng, chưa tính Gemini.
 - **TTS chốt lại 23/12** (`project-context.md`, [comment #101](https://github.com/nhatnhm1405/aoi-platform/issues/101#issuecomment-7977913183)): mặc định **Gemini TTS gói free** (khoảng 10 lần/ngày, khoảng 1 buổi có giọng đọc, hết lượt thì hiện chữ); **khi demo dùng VieNeu trên laptop GPU của người dùng qua Cloudflare Tunnel**, việc này ở [#116](https://github.com/nhatnhm1405/aoi-platform/issues/116) (P1). Các hướng đã thử ngày 23/12 và loại:
@@ -197,9 +197,9 @@ Bổ sung #28, #30–#38:
   - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
 - Đề xuất chờ duyệt: region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
 - Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
-- Còn mở: tên miền cụ thể, bật proxy Cloudflare hay không, có dùng SMTP không, production chạy 24/7 cả giữa các đợt demo không.
+- **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Việc của người dùng: hoàn tất bản khai/eKYC ở iNET, thêm tên miền vào Cloudflare, đổi nameserver sang Cloudflare; chưa xác nhận đã xong. Bản ghi A tạo ở #105.
+- Còn mở: bật proxy Cloudflare hay không, có dùng SMTP không, production chạy 24/7 cả giữa các đợt demo không.
 - Rủi ro chuyển sang #102: timeout của Traefik với WebSocket `answer/live` dài 310 giây; access log của Traefik ghi token trong `/join/<token>`; bỏ `adminer` ở production.
 - Tiêu chí IAM (người dùng duyệt 18/12, chưa issue M5 nào có): thêm vào [#105](https://github.com/nhatnhm1405/aoi-platform/issues/105#issuecomment-7830243443) IAM user admin có MFA trong group `aoi-admins` (root có MFA, không access key, bật IAM xem Billing) và role EC2 `aoi-prod-ec2-role`, `aoi-staging-ec2-role`; thêm vào [#106](https://github.com/nhatnhm1405/aoi-platform/issues/106#issuecomment-7830243844) OIDC provider GitHub và role `aoi-github-deploy-staging`, `aoi-github-deploy-production` giới hạn theo nhánh. Agent đã hướng dẫn người dùng tự tạo IAM user admin trên Console; chưa xác nhận đã tạo.
-- Trên Project `aoi-project`, #101 đang để Status "Done" dù issue còn mở; chưa đổi.
 - Bản nháp comment kết quả cho #101 (đưa người dùng ngày 23/12, người dùng tự đăng kèm ảnh) còn ghi "Gemini TTS paid key"; phải soạn lại theo quyết định TTS mới.
-- Chưa xong tiêu chí "Reviewed and approved by the owner"; chưa sửa kiến trúc v2 mục 9.
+- Người dùng đăng comment kết quả kèm ảnh và **đóng #101 lúc 08:57 ngày 23/12** (completed). Còn lệch: comment kết quả vẫn ghi "Gemini TTS paid key" và "Owner review: pending"; 6 ô tiêu chí chưa tick; các mục [Đề xuất] trong `AOI-deployment-aws.md` chưa đổi thành [Chốt] (agent đã hỏi người dùng có duyệt hết không, chưa có trả lời); chưa sửa kiến trúc v2 mục 9.
