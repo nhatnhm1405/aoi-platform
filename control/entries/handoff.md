@@ -1,25 +1,34 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) đã làm và mở PR. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) đang làm. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
 Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
 
-## 1. Trạng thái dự án và nhánh (kiểm tra 18/12)
+## 1. Trạng thái dự án và nhánh (kiểm tra 18/12, bổ sung 23/12)
 
 - **Tính năng MVP đã xong**, thêm **#111: STT chính là Gemini Live qua WebSocket** (quyết định 18/12, xem `project-context.md`). Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đã có issue và đóng; chỉ UC-24 (lịch sử kết luận) là Won't.
-- Issue mở: chỉ còn issue **M5 Release**: #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110) và #116 (VieNeu qua Cloudflare Tunnel khi demo, tạo 23/12, P1). #115 (Google Cloud TTS, tạo 23/12) đã đóng not planned.
-- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 0/11 (cộng #115 đã đóng not planned). M1–M4 còn ở trạng thái open trên GitHub.
+- Issue mở: chỉ còn issue **M5 Release**: #104–#110 (tạo 15/12: Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110) và #116 (VieNeu qua Cloudflare Tunnel khi demo, tạo 23/12, P1). #115 (Google Cloud TTS, tạo 23/12) đã đóng not planned. #101, #102, #103 đã đóng 23/12.
+- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 4/12 (tính cả #115 đóng not planned). M1–M4 còn ở trạng thái open trên GitHub.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. Chưa promote lần nào từ 15/11. |
-| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **161 commit**. |
-| `develop` | `495a13d` | Default branch. Đã merge đến PR #114. |
+| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **176 commit** (23/12). |
+| `develop` | `7160785` | Default branch. Đã merge đến PR #121 (23/12). |
+| `feature/104-dependency-updates` | | #104, tạo từ `7160785` (mục 10). |
 | `feature/85-live-transcript-spike` | `42ed60d` | Spike #85, đã push, **không mở PR** (code Gemini Live đã chuyển vào #111). Tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` ở commit cũ `4d63a61` (tạo nhầm tên, người dùng giữ). |
 | `chore/handoff-after-111` | `f9af95c` | Handoff sau #111, đã merge (PR #114). |
-| `claude/handoff-issue-101-2ef933` | `49a664e` | Nhánh của bản handoff này, tạo từ `495a13d`, worktree `.claude/worktrees/handoff-issue-101-2ef933`. Có commit ghi quyết định #101 vào `project-context.md`; handoff này chưa commit. **Chưa push.** |
+| `feature/102-production-config` | `f2e605d` | Đã merge (PR #120). Commit cuối `f2e605d` push sau khi merge nên không vào `develop`; nội dung đã ghi lại ở mục 7. |
 | Các nhánh `feature/*`, `codex/*`, `chore/handoff-*`, `claude/*` cũ | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
+
+Đợt merge 23/12 (người dùng merge trên GitHub, CI đều pass):
+
+| Issue | PR |
+|---|---|
+| #101 Quyết định, tên miền, duyệt thiết kế (tài liệu) | [#117](https://github.com/nhatnhm1405/aoi-platform/pull/117), [#118](https://github.com/nhatnhm1405/aoi-platform/pull/118), [#119](https://github.com/nhatnhm1405/aoi-platform/pull/119) |
+| #102 Cấu hình production | [#120](https://github.com/nhatnhm1405/aoi-platform/pull/120) |
+| #103 Logo AOI | [#121](https://github.com/nhatnhm1405/aoi-platform/pull/121), merge `7160785` |
 
 Đợt merge 18/12 (người dùng merge trên GitHub):
 
@@ -47,7 +56,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 | #38 Sửa kết luận HR | [#99](https://github.com/nhatnhm1405/aoi-platform/pull/99) | `4ccbf72` | `ad39fda` |
 
 - Cách làm đợt 15/12: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub. Đợt 18/12 (#111): phiên Claude code, commit, push, mở PR khi người dùng duyệt; người dùng merge.
-- PR mở ngoài tính năng: Dependabot [#77](https://github.com/nhatnhm1405/aoi-platform/pull/77) (Playwright image 1.65.1), [#78](https://github.com/nhatnhm1405/aoi-platform/pull/78) (Traefik 3.8), [#79](https://github.com/nhatnhm1405/aoi-platform/pull/79) (GitHub Actions), [#80](https://github.com/nhatnhm1405/aoi-platform/pull/80) (21 gói npm). **Chưa review.**
+- PR mở ngoài tính năng: Dependabot #77, #79, #122; #78 và #80 đã tự đóng. Xem mục 10.
 - Đặt tên issue theo `[<Field>] <nội dung>` (`Frontend`, `Backend`, `AI`, `DB`, `DevOps`, `QA`, `Docs`, `Fullstack`; người dùng chốt 18/12, `control/rules/git.md`). Issue cũ giữ tên.
 - Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo private gói free, không bật được branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
 - Local còn `stash@{0}` ("handoff mvp scope", có vẻ đã nằm trong `9f65e19`), chưa xóa.
@@ -103,7 +112,7 @@ Bổ sung #28, #30–#38:
 ### 3.4 Bước tiếp theo (Frontend)
 
 - Thử tay toàn luồng Candidate trên staging với mic/camera thật và AI thật (sau khi người dùng duyệt dùng key thật).
-- Đề xuất, chưa tạo issue: sửa lỗi `.at()` (đổi lib `ES2022` hoặc dùng `.pop()`); đặt đoạn mô tả micro sát phần Micro khi có camera (#35); thêm test desktop cho camera; logo/favicon AOI và tài liệu còn tên template; `/admin` chưa có lọc/tìm/phân trang theo API.
+- Đề xuất, chưa tạo issue: sửa lỗi `.at()` (đổi lib `ES2022` hoặc dùng `.pop()`); đặt đoạn mô tả micro sát phần Micro khi có camera (#35); thêm test desktop cho camera; tài liệu còn tên template (#110); `/admin` chưa có lọc/tìm/phân trang theo API.
 
 ## 4. Backend
 
@@ -162,7 +171,7 @@ Bổ sung #28, #30–#38:
 - Docker: đã xóa `aoi111-*`, `aoi85-*` (container, volume DB, mạng). Còn mạng `aoi26`, `aoi26-tts`, `vistreamasr-demo_default`; container `vistreamasr-demo-demo-1`, `friendly_mestorf` cũ không thuộc các đợt này. Volume cache `aoi10-uvcache` giữ lại (dùng chung).
 - Worktree (`git worktree list`):
   - Checkout chính `aoi-platform` ở `feature/17-ai-question-suggestions` (`6db013c`).
-  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng), `issue-102` (nhánh `feature/102-production-config`, tạo 23/12). `issue-85` đã gỡ 18/12.
+  - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng), `issue-102`, `issue-103` (đã merge, gỡ được khi người dùng duyệt), `issue-104` (đang dùng). `issue-85` đã gỡ 18/12.
   - `.claude/worktrees/`: `handoff-issue-101-2ef933` (bản này, nhánh `claude/handoff-issue-101-2ef933`), `gemini-live-websocket-04a32f` (nhánh `chore/handoff-after-111`, đã merge; có `.claude/launch.json` bị ignore), `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
   - Ổ C `C:/Users/nghmi/.codex/worktrees/`: `3399`, `7211`, `9e2e`, `a299`, `a409` (detached HEAD, không còn dùng) và `bbb2` (`codex/25-voice-text`, có bản nháp handoff cũ chưa commit). Người dùng tự quyết có gỡ không; agent không tự gỡ.
 - **15/12 Codex đã tự gỡ khoảng 28 worktree cũ khi chưa được duyệt** (issue-18 → issue-33, các worktree Codex `3d3c`, `e482`, `512d`, `fb93`..., cả `.claude/worktrees/tien-do-du-an-42126b`). Không mất nhánh hay code; chỉ mất file ignored (`node_modules`, `test-results`). Đã nhắc Codex: không gỡ worktree/nhánh/môi trường ngoài phạm vi task khi chưa được duyệt.
@@ -175,12 +184,13 @@ Bổ sung #28, #30–#38:
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. **#101 đã đóng (23/12)**, thiết kế đã duyệt toàn bộ: còn sửa kiến trúc v2 mục 9, hoàn tất trỏ nameserver `aoiplatform.io.vn` sang Cloudflare (người dùng làm).
+1. **#104** (mục 10): merge PR cập nhật thư viện, đóng #77 và #122 kèm lý do, merge #79, rồi xem CI trên `develop`.
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
-3. Review và merge PR của **#102** (mục 8), rồi làm tiếp **M5 Release** #103–#110, #116; trước khi promote xử lý Dependabot #77–#80 (#104). #105 kiểm lại phần #102 chưa thử được (awslogs, Let's Encrypt, Parameter Store); #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
-4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
-5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
-6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
+3. Làm tiếp **M5 Release** #105–#110, #116. #105 tạo bản ghi A ở Cloudflare (DNS only) và kiểm lại phần #102 chưa thử được (awslogs, Let's Encrypt, Parameter Store); #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
+4. Việc nhỏ còn lại của #101: sửa kiến trúc v2 mục 9, sửa comment kết quả, tick tiêu chí (tiêu chí #102, #103 cũng chưa tick).
+5. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
+6. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
+7. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
 
 ## 7. M5 Release: #101 Thiết kế triển khai AWS (đã đóng 23/12)
 
@@ -197,7 +207,7 @@ Bổ sung #28, #30–#38:
   - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
 - **Người dùng duyệt toàn bộ các mục đề xuất ngày 23/12** (agent đã đổi thành "[Chốt] 23/12" trong `AOI-deployment-aws.md`): region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
 - Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
-- **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Người dùng báo đã xong bản khai/eKYC ở iNET (23/12). Agent tra lúc đó: nameserver vẫn là của iNET (`hoalu.vclouddns.com`, `ninhbinh.vclouddns.com`), nên còn phải thêm tên miền vào Cloudflare (gói Free) và đổi nameserver sang Cloudflare. Bản ghi A tạo ở #105.
+- **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Người dùng xong bản khai/eKYC ở iNET, thêm tên miền vào Cloudflare (gói Free, zone trống) và đổi nameserver trên iNET (23/12). Agent kiểm lúc 12:21 ngày 23/12: VNNIC, 1.1.1.1 và 8.8.8.8 đều trả `ishaan.ns.cloudflare.com`, `naomi.ns.cloudflare.com`. Chưa có bản ghi nào; bản ghi A tạo ở #105.
 - **Không dùng SMTP** ở v1.0.0 (người dùng chốt 23/12): biến `SMTP_*` để trống, HR tự gửi link.
 - Còn mở: production chạy 24/7 cả giữa các đợt demo không.
 - Rủi ro chuyển sang #102: timeout của Traefik với WebSocket `answer/live` dài 310 giây; access log của Traefik ghi token trong `/join/<token>`; bỏ `adminer` ở production.
@@ -205,7 +215,7 @@ Bổ sung #28, #30–#38:
 - Bản nháp comment kết quả cho #101 (đưa người dùng ngày 23/12, người dùng tự đăng kèm ảnh) còn ghi "Gemini TTS paid key"; phải soạn lại theo quyết định TTS mới.
 - Người dùng đăng comment kết quả kèm ảnh và **đóng #101 lúc 08:57 ngày 23/12** (completed). Còn lệch: comment kết quả vẫn ghi "Gemini TTS paid key" và "Owner review: pending"; 6 ô tiêu chí chưa tick; chưa sửa kiến trúc v2 mục 9.
 
-## 8. M5 Release: #102 Cấu hình production cho AWS (đã làm 23/12, chờ review PR)
+## 8. M5 Release: #102 Cấu hình production cho AWS (đã merge 23/12, PR #120)
 
 - Worktree `../aoi-worktrees/issue-102`, nhánh `feature/102-production-config` từ `develop` `7663bb5`. Người dùng duyệt các đề xuất 23/12.
 - Thay đổi:
@@ -219,3 +229,24 @@ Bổ sung #28, #30–#38:
 - Chưa kiểm: `awslogs`, Let's Encrypt thật, lệnh đọc Parameter Store trong `deployment.md` (chờ #105); Playwright chưa chạy local.
 - Lệch so với issue: không có biến `ENVIRONMENT` (repo dùng `FASTAPI_ENV`, để trống ở production); không có `BACKEND_CORS_ORIGINS` (CORS dùng `FRONTEND_HOST`, API và frontend chung tên miền); `release-notes.md` của template để cho #109.
 - Máy: image `backend:latest` local đã build lại từ nhánh này; đã kéo `traefik:v3.7`; container, mạng, volume thử đã xóa.
+
+## 9. M5 Release: #103 Logo AOI (đã merge 23/12, PR #121)
+
+- Logo do người dùng làm bằng Claude Design, bản gốc ở `aoi docs/logo-icon/` (4 SVG: logo và icon, mỗi loại có bản nền sáng và bản `-light` cho nền tối). `favicon.png` 144x144 xuất từ `aoi-icon.svg`.
+- Dùng ở trang đăng nhập, sidebar và đầu các trang ứng viên (`components/Candidate/parts.tsx`, không gắn link để ứng viên không sang trang HR). Đã xóa logo FastAPI, thư mục `img/`, `react-icons`.
+- Đã kiểm: Playwright 158/158 (Docker, AI giả), Biome, build; xem ảnh sáng/tối, desktop và 390px của đăng nhập, dashboard, sidebar và `/join` với link sai. Chưa chụp riêng trang kiểm tra micro, camera và phòng phỏng vấn.
+- Trang đăng nhập trên mobile không có logo (khung chứa logo vốn ẩn ở màn nhỏ). Trang ứng viên vẫn dùng nút xanh dương `#2563eb`, logo màu teal; chưa quyết có đồng bộ màu không.
+- Ý tưởng để sau v1.0.0, chưa tạo issue: icon trong phòng phỏng vấn đổi giữa dấu hỏi và micro theo lượt AI hỏi/ứng viên trả lời.
+
+## 10. M5 Release: #104 Cập nhật thư viện (đang làm 23/12)
+
+- Worktree `../aoi-worktrees/issue-104`, nhánh `feature/104-dependency-updates`. Một PR thay cho #77 và #80 vì image Playwright (#77) và gói npm Playwright (#80) phải nâng cùng lúc.
+- Nâng: Playwright 1.65.1 (npm và image), Vite, axios 1.21.1, TanStack, Tailwind Vite, lucide-react, react-hook-form, Biome 2.6.11, react-email 6.11.16 và các gói nhỏ khác trong #80. `bun install` chỉ lấy bản đã ra ít nhất 7 ngày.
+- **Để sau v1.0.0** (người dùng duyệt 23/12): TypeScript 7 (làm hỏng bộ sinh API client `openapi-ts`, là lý do Playwright của #80 đỏ) và `@hookform/resolvers` 7 (chưa thử).
+- Kéo theo: Biome mới đổi cách xuống dòng ở 3 file, không đổi logic; hook `local-biome-check` thêm `pass_filenames: false` vì Biome mới báo lỗi khi nhận đường dẫn tính từ gốc repo.
+- Đã kiểm: Playwright 158/158 với `--fail-on-flaky-tests` (Docker, AI giả); Biome, build; mẫu email xuất ra giống hệt bản cũ; tổng JS sau nén gần như không đổi (299 KB).
+- Sửa test chạy lúc được lúc không "Orb follows audio..." (`interview-answers.spec.ts`): test trả lời request giả trước khi request tới. Với bản mới đỏ 9/17 lần, sau khi sửa qua 30/30. Lỗi ở test, không phải app.
+- PR: [#123](https://github.com/nhatnhm1405/aoi-platform/pull/123). Dependabot tự đóng #80 ngày 23/12 và mở #122 (37 gói) thay thế; #122 vẫn có TypeScript 7 nên CI đỏ. So với #123, #122 còn thêm các bản nhỏ (Playwright 1.66.0, axios 1.22.0, Radix, react-router 1.171, react-email 6.11.20...), chưa nâng.
+- #79 (`setup-uv` 10.4.2, `zizmor-action` 0.9.2): đã đọc changelog, mã commit khớp bản chính thức, CI 13/13 trên `develop` có #102. Đã nhờ Dependabot rebase để có #103, bot chưa làm (23/12). Người dùng đã duyệt merge khi CI xanh.
+- #78 (Traefik 3.8): Dependabot tự đóng 23/12 ("no longer updatable"). Giữ `traefik:v3.7`, bản đã thử ở #102.
+- Dependabot báo thiếu nhãn `github_actions`, `internal` trên repo; chưa tạo.

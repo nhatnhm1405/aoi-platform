@@ -102,7 +102,7 @@ Sau đó: model và migration DB v0.2 (#8), đổi tên app thành AOI (#9), l�
 - Chạy template, cài dependency, khởi tạo database hoặc áp dụng migration.
 - Thay giá trị bí mật local, cài dependency hoặc khởi động dịch vụ. Việc tạo examples và bỏ Git tracking đã được duyệt/thực hiện trong task environment; không bao gồm đổi credentials local.
 - Thực sự triển khai qua FastAPI Cloud hoặc Docker Compose. Đổi nhánh và chuyển deploy.yml sang thủ công đã được duyệt trong task hiện tại; không cấp phép chạy deploy.
-- Đổi logo/favicon và tên template trong `frontend/README.md`, `backend/README.md`, tài liệu dev/deploy, `.vscode/launch.json` (`README.md` ở root đã thay ở PR #61) (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
+- Đổi tên template trong `frontend/README.md`, `backend/README.md`, tài liệu dev/deploy, `.vscode/launch.json` (`README.md` ở root đã thay ở PR #61) (để ngoài #9; tên hiển thị trong app đã đổi ở #9, Items mẫu đã gỡ ở #8).
 - Bổ sung phân quyền ngoài #11, #12 và #13, API nghiệp vụ AOI, WebSocket, tính năng dùng AI hoặc worker khi chưa có issue được duyệt (phân lớp đã làm ở #7, bảng DB v0.2 ở #8, lớp AI services ở #10).
 - Gọi Gemini hoặc Vbee thật (tốn hạn mức, gửi dữ liệu ra ngoài) ngoài phạm vi đã duyệt; không in, chép hay commit giá trị `GEMINI_API_KEY`, `VBEE_APP_ID`, `VBEE_TOKEN`.
 - Tải thêm model AI chạy tại chỗ (ngoài VieNeu-TTS đã duyệt trong #53) khi chưa được duyệt; không tải gì vào ổ C, dùng `D:/App`.
@@ -134,5 +134,5 @@ Mở root project và gửi:
 - CI: filter `push` của playwright, test-backend, test-docker-compose, zizmor và filter `pull_request_target` của guard-dependencies gồm `main`, `staging`, `develop`. #102 (23/12) xóa `deploy.yml` (FastAPI Cloud) và `deploy-docker-compose.yml` (template); `deployment.md` ghi cách deploy thủ công lên AWS cho tới khi #106 có workflow mới.
 - Việc đổi branch không tự commit/push các sửa đổi source/config. Phải xin phép trước khi xuất bản các file local.
 - Docker Compose deploy workflow đã chạy thủ công từ template và chưa được chạy/cấu hình runner trong task này.
-- Chưa cập nhật dependency hoặc merge các PR Dependabot. PR frontend có TypeScript 6 -> 7 và resolver 6 -> 7; cần đánh giá tương thích riêng.
+- Dependency: #104 (23/12) nâng các bản nhỏ. TypeScript 6 -> 7 và `@hookform/resolvers` 6 -> 7 để sau v1.0.0 (người dùng duyệt 23/12); TypeScript 7 làm hỏng bộ sinh API client `openapi-ts`.
 - Dependabot Alerts API trả 403 với thông báo alerts đang tắt; không kết luận không có lỗ hổng. Chưa bật tính năng hoặc thay quyền.

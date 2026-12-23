@@ -8,12 +8,7 @@ import {
 import { toWav16k } from "@/lib/wav"
 
 type State =
-  | "idle"
-  | "requesting"
-  | "recording"
-  | "converting"
-  | "recorded"
-  | "error"
+  "idle" | "requesting" | "recording" | "converting" | "recorded" | "error"
 
 /** Where to stream the recording for live speech to text (issue #111). */
 export type LiveTarget = { token: string; turnId: string }
