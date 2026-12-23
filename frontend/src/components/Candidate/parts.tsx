@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { Logo } from "@/components/Common/Logo"
 import { cn } from "@/lib/utils"
 
 export function CandidateLayout({
@@ -13,7 +14,7 @@ export function CandidateLayout({
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased [--primary:#2563eb] [--ring:#2563eb]">
       <header className="flex h-14 shrink-0 items-center px-4 sm:px-6">
-        <span className="text-sm font-semibold tracking-tight">AOI</span>
+        <Logo className="h-7" asLink={false} />
       </header>
       <main
         className={cn(
