@@ -586,6 +586,8 @@ test("Orb follows audio, recording and submit states; follow-ups keep base progr
   await page.getByLabel("Type your answer").fill("My answer")
   await page.getByRole("button", { name: "Send answer", exact: true }).click()
   await expect(phase).toHaveAttribute("data-state", "thinking")
+  // "thinking" shows before the request reaches the route above.
+  await expect.poll(() => Boolean(complete)).toBe(true)
   complete?.()
   await expect(
     page.getByRole("heading", { name: "Follow-up question" }),
