@@ -1,23 +1,24 @@
 # AOI — Handoff
 
-Cập nhật: 18/12/2026 (Asia/Saigon), sau khi PR #113 (#111 Gemini Live) merge vào `develop` (`aa9628e`). Bản trước (15/12, sau #38) gộp #28, #30–#38; bản này thêm #111 và kết quả spike #85.
+Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
-Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend.
+Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
 
 ## 1. Trạng thái dự án và nhánh (kiểm tra 18/12)
 
 - **Tính năng MVP đã xong**, thêm **#111: STT chính là Gemini Live qua WebSocket** (quyết định 18/12, xem `project-context.md`). Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đã có issue và đóng; chỉ UC-24 (lịch sử kết luận) là Won't.
-- Issue mở: chỉ còn 10 issue **M5 Release** #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110).
-- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 0/10. M1–M4 còn ở trạng thái open trên GitHub.
+- Issue mở: chỉ còn issue **M5 Release**: #101–#110 (tạo 15/12: kiến trúc AWS, cấu hình production, branding #103, Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110) và #116 (VieNeu qua Cloudflare Tunnel khi demo, tạo 23/12, P1). #115 (Google Cloud TTS, tạo 23/12) đã đóng not planned.
+- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 0/11 (cộng #115 đã đóng not planned). M1–M4 còn ở trạng thái open trên GitHub.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. Chưa promote lần nào từ 15/11. |
-| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **157 commit**. |
-| `develop` | `aa9628e` | Default branch. Đã merge đến PR #113. |
+| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **161 commit**. |
+| `develop` | `495a13d` | Default branch. Đã merge đến PR #114. |
 | `feature/85-live-transcript-spike` | `42ed60d` | Spike #85, đã push, **không mở PR** (code Gemini Live đã chuyển vào #111). Tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` ở commit cũ `4d63a61` (tạo nhầm tên, người dùng giữ). |
-| `chore/handoff-after-111` | — | Nhánh của bản handoff này, worktree `.claude/worktrees/gemini-live-websocket-04a32f`. Upstream đang trỏ `origin/develop`; khi push dùng `git push -u origin chore/handoff-after-111`. |
+| `chore/handoff-after-111` | `f9af95c` | Handoff sau #111, đã merge (PR #114). |
+| `claude/handoff-issue-101-2ef933` | `49a664e` | Nhánh của bản handoff này, tạo từ `495a13d`, worktree `.claude/worktrees/handoff-issue-101-2ef933`. Có commit ghi quyết định #101 vào `project-context.md`; handoff này chưa commit. **Chưa push.** |
 | Các nhánh `feature/*`, `codex/*`, `chore/handoff-*`, `claude/*` cũ | | Đã merge. **Không xóa nhánh nào** (người dùng chốt 16/11). |
 
 Đợt merge 18/12 (người dùng merge trên GitHub):
@@ -27,6 +28,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 | Handoff sau #38 | [#100](https://github.com/nhatnhm1405/aoi-platform/pull/100) | `d5a99f9` (15/12) | `f0c8ee7` | |
 | #111 Ghi quyết định Gemini Live vào `project-context.md` | [#112](https://github.com/nhatnhm1405/aoi-platform/pull/112) | `3a144fc` | `f646d42` | 8 pass, 2 skip |
 | #111 Trả lời bằng giọng với Gemini Live qua WebSocket | [#113](https://github.com/nhatnhm1405/aoi-platform/pull/113) | `aa9628e` | `310a11a` | 13/13 pass |
+| Handoff sau #111 | [#114](https://github.com/nhatnhm1405/aoi-platform/pull/114) | `495a13d` | `f9af95c` | |
 
 Đợt merge 15/12 (mỗi PR 13/13 check pass trước khi merge):
 
@@ -53,7 +55,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 ## 2. CI
 
 - PR #90–#99 và #113: mỗi PR **13/13 check pass** (pre-commit, Test Backend, Test Docker Compose, Zizmor, Conflict detector, bốn shard Playwright...). PR #112 (chỉ tài liệu): 8 pass, 2 skip.
-- `develop` (kiểm tra 18/12): Playwright **pass** ở `4ccbf72`, `d5a99f9`, `3a144fc` (`bcb1614` từng fail, đã qua ở commit sau). Tại `aa9628e`: Test Backend, Test Docker Compose, Zizmor, Conflict detector **pass**; Playwright **đang chạy** lúc ghi, chưa xem kết quả.
+- `develop` (kiểm tra 18/12): Playwright **pass** ở `4ccbf72`, `d5a99f9`, `3a144fc` (`bcb1614` từng fail, đã qua ở commit sau). Tại `aa9628e` và `495a13d`: Playwright, Test Backend, Test Docker Compose, Zizmor, Conflict detector đều **pass**.
 - Chưa có CI nào chạy trên `staging`/`main` với code hiện tại (chưa promote). `main` tại `bd4940c` từng fail Zizmor/pre-commit/Playwright do workflow cũ (đã sửa trên `develop`).
 - Đã biết, CI không bắt: `tsc --noEmit` trên toàn bộ `frontend` (gồm `tests/`) lỗi `.at()` ở `tests/sessions.spec.ts:259` vì `tsconfig.json` dùng lib `ES2020` (build dùng `tsconfig.build.json` nên vẫn pass); `mypy app tests` có 33 lỗi `no-untyped-def` trong `tests/api/routes/test_interview_flow.py` (CI chỉ chạy `mypy app`).
 
@@ -155,26 +157,49 @@ Bổ sung #28, #30–#38:
 - Spec chưa theo #111: kiến trúc v2 ghi "REST, không WebSocket" và Gemini STT theo lượt; API spec 4.6 chưa có WebSocket `answer/live`, `POST answer/live`, mã `TRANSCRIPT_INVALID`. Người dùng tự sửa ở repo tài liệu.
 - Sơ đồ còn ghi Gemini cho TTS, chưa sửa (`AOI-system-architecture-mvp-v2.drawio`, `docs/AOI-system-architecture-mvp.drawio`); `AOI-use-cases.drawio` chưa cập nhật theo MoSCoW.
 
-## 5. Môi trường máy hiện tại (kiểm tra 18/12)
+## 5. Môi trường máy hiện tại (kiểm tra 18/12, bổ sung 23/12)
 
 - Docker: đã xóa `aoi111-*`, `aoi85-*` (container, volume DB, mạng). Còn mạng `aoi26`, `aoi26-tts`, `vistreamasr-demo_default`; container `vistreamasr-demo-demo-1`, `friendly_mestorf` cũ không thuộc các đợt này. Volume cache `aoi10-uvcache` giữ lại (dùng chung).
 - Worktree (`git worktree list`):
   - Checkout chính `aoi-platform` ở `feature/17-ai-question-suggestions` (`6db013c`).
   - `../aoi-worktrees/`: `issue-34` → `issue-38`, `issue-111` (PR #113 đã merge; có `.env` và `frontend/.env` thử lấy từ example, bị ignore), `handoff-after-17-18`, `handoff-after-38` (đều đã merge, không còn dùng). `issue-85` đã gỡ 18/12.
-  - `.claude/worktrees/`: `gemini-live-websocket-04a32f` (bản này, nhánh `chore/handoff-after-111`; có `.claude/launch.json` bị ignore), `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
+  - `.claude/worktrees/`: `handoff-issue-101-2ef933` (bản này, nhánh `claude/handoff-issue-101-2ef933`), `gemini-live-websocket-04a32f` (nhánh `chore/handoff-after-111`, đã merge; có `.claude/launch.json` bị ignore), `issue-63-stt-live-transcript-905809`, `resolve-pr-84-conflicts-3462f3` (có bản nháp handoff cũ chưa commit, nội dung đã gộp từ trước).
   - Ổ C `C:/Users/nghmi/.codex/worktrees/`: `3399`, `7211`, `9e2e`, `a299`, `a409` (detached HEAD, không còn dùng) và `bbb2` (`codex/25-voice-text`, có bản nháp handoff cũ chưa commit). Người dùng tự quyết có gỡ không; agent không tự gỡ.
 - **15/12 Codex đã tự gỡ khoảng 28 worktree cũ khi chưa được duyệt** (issue-18 → issue-33, các worktree Codex `3d3c`, `e482`, `512d`, `fb93`..., cả `.claude/worktrees/tien-do-du-an-42126b`). Không mất nhánh hay code; chỉ mất file ignored (`node_modules`, `test-results`). Đã nhắc Codex: không gỡ worktree/nhánh/môi trường ngoài phạm vi task khi chưa được duyệt.
 - App Codex hay mở task trong `C:/Users/nghmi/.codex/worktrees/` trên base cũ; mỗi lần duyệt plan phải chỉ định worktree `D:/.../aoi-worktrees/issue-<n>` từ `origin/develop` mới nhất.
 - Ghi chú cách chạy trên máy này: không có `uv` trên host, `bash` trong PowerShell gọi WSL không có distro → chạy backend/test trong container uv Python 3.14 (`UV_PROJECT_ENVIRONMENT=/tmp/venv`, cache `aoi10-uvcache`; volume `aoi10-venv` bị hỏng). Trong Git Bash, lệnh `docker` cần `MSYS_NO_PATHCONV=1`; pytest import `app.main` cần `FASTAPI_ENV=development` khi chưa build frontend. Cache bun ở `D:/App/bun-cache` (`BUN_INSTALL_CACHE_DIR`). Không tải gì vào ổ C. `AI_PROVIDER=fake` cho test.
 - Playwright 1.64 cần Chromium 1248, máy chỉ có 1228: khi chạy local tạo junction tạm trong `D:/App` (`chromium-1248` → `chromium-1228`, cùng headless_shell, ffmpeg, winldd) và đặt `PLAYWRIGHT_BROWSERS_PATH`; gỡ junction khi xong (đã gỡ 18/12).
 - Thử local với Gemini thật: truyền `GEMINI_API_KEY` vào container qua biến môi trường (đọc từ `.env` của checkout chính), không in, không ghi file; dọn container ngay sau khi thử.
-- Thư mục tool ngoài repo: `D:/App/VieNeu` (TTS, cần GPU NVIDIA), `D:/App/ViStreamASR-demo` (demo STT cũ, chưa hỏi người dùng có xóa không). `D:/App/LiveSTT` đã xóa 18/12.
+- Thư mục tool ngoài repo: `D:/App/VieNeu` (TTS, cần GPU NVIDIA), `D:/App/ViStreamASR-demo` (demo STT cũ, chưa hỏi người dùng có xóa không). `D:/App/LiveSTT` đã xóa 18/12. `D:/App/piper` (thử Piper 23/12) đã xóa. `D:/App/vbee-test/out` còn 15 file WAV thử Vbee (23/12).
+- `.env` của checkout chính: người dùng thêm lại `VBEE_APP_ID`, `VBEE_TOKEN` ngày 23/12 để thử Vbee Batch; agent không in giá trị. Không dùng tiếp thì nên xóa app trên Vbee Studio và xóa hai dòng này.
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. Xem kết quả Playwright trên `develop` tại `aa9628e`.
+1. **#101**: người dùng review bản nháp `AOI-deployment-aws.md`, chốt các phần [Đề xuất] và điểm còn mở (mục 7); xuất lại ảnh jpg từ `.drawio` đã sửa. Sau đó sửa kiến trúc v2 mục 9 và đóng #101.
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
-3. Làm **M5 Release** #101–#110; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test cần key Gemini trả phí và thử Gemini Live trên staging.
+3. Làm tiếp **M5 Release** #102–#110, #116; trước khi promote xử lý Dependabot #77–#80 (#104). #102/#105 cần tính tới WebSocket qua proxy; #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
 4. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
 5. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
 6. Không tự bắt đầu tính năng, tạo nhánh, merge, promote hay xóa nhánh/worktree khi chưa được duyệt.
+
+## 7. M5 Release: #101 Thiết kế triển khai AWS (đang làm, cập nhật 23/12)
+
+- Người dùng chốt 18/12 (đã ghi vào `project-context.md`, commit `49a664e`, và [comment trên #101](https://github.com/nhatnhm1405/aoi-platform/issues/101#issuecomment-7829830751)): ~~TTS trên AWS là Gemini TTS có trả phí~~ (thay ngày 23/12, xem dòng dưới), không có máy GPU; PostgreSQL trong container, CV trên volume, cả hai trên EBS (không RDS, không S3); DNS ở Cloudflare, tên miền đã có; hai EC2 riêng, staging tắt khi không dùng; ngân sách 50 đến 100 USD/tháng, chưa tính Gemini.
+- **TTS chốt lại 23/12** (`project-context.md`, [comment #101](https://github.com/nhatnhm1405/aoi-platform/issues/101#issuecomment-7977913183)): mặc định **Gemini TTS gói free** (khoảng 10 lần/ngày, khoảng 1 buổi có giọng đọc, hết lượt thì hiện chữ); **khi demo dùng VieNeu trên laptop GPU của người dùng qua Cloudflare Tunnel**, việc này ở [#116](https://github.com/nhatnhm1405/aoi-platform/issues/116) (P1). Các hướng đã thử ngày 23/12 và loại:
+  - Google Cloud TTS ([#115](https://github.com/nhatnhm1405/aoi-platform/issues/115), P0, đóng not planned): bật billing bị đòi nạp trước 800.000 đ.
+  - Piper `vi_VN-vais1000-medium` (Docker 2 CPU): 0,3 đến 1,3 giây mỗi câu, 5 người cùng lúc khoảng 3 giây, nhưng người dùng nghe thấy giọng dở. `vi_VN-25hours_single-low` mất dấu thanh. Đã xóa `D:/App/piper`.
+  - Giọng có sẵn của trình duyệt (Edge, Chrome): người dùng thử, giọng dở.
+  - Vbee Batch (gói VIP không có Realtime): giọng tốt, nhưng chậm 2,4 đến 8,8 giây mỗi câu (Ngọc Huyền 24 kHz), Trung Kiên khoảng 8 đến 9 giây; hay vượt giới hạn chờ TTS 8 giây. Có thể dùng sau để tạo sẵn audio. Đã dùng khoảng 1.400 ký tự của gói. File nghe thử ở `D:/App/vbee-test/out`.
+  - VieNeu CPU: khoảng 1 người (#53). Máy GPU `g4dn.xlarge` ở Singapore khoảng 0,74 USD/giờ, 24/7 khoảng 540 USD/tháng.
+- Bản nháp ở repo tài liệu, thư mục riêng `aoi docs/docs/aoi-aws-deploy/` (người dùng chuyển từ `aoi-spec-v2/` ngày 18/12; chưa commit, repo đó chỉ để local):
+  - `AOI-deployment-aws.md`: thiết kế đủ tiêu chí #101, mỗi mục ghi [Chốt] hoặc [Đề xuất].
+  - `AOI-deployment-aws-drawio-brief.md`: hướng dẫn vẽ. Người dùng muốn sơ đồ gọn: mũi tên chỉ ghi số, kèm một bảng chú thích.
+  - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
+- Đề xuất chờ duyệt: region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium`, staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
+- Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; #105 phải kiểm lại bằng AWS Pricing Calculator.
+- Còn mở: tên miền cụ thể, bật proxy Cloudflare hay không, có dùng SMTP không, production chạy 24/7 cả giữa các đợt demo không.
+- Rủi ro chuyển sang #102: timeout của Traefik với WebSocket `answer/live` dài 310 giây; access log của Traefik ghi token trong `/join/<token>`; bỏ `adminer` ở production.
+- Tiêu chí IAM (người dùng duyệt 18/12, chưa issue M5 nào có): thêm vào [#105](https://github.com/nhatnhm1405/aoi-platform/issues/105#issuecomment-7830243443) IAM user admin có MFA trong group `aoi-admins` (root có MFA, không access key, bật IAM xem Billing) và role EC2 `aoi-prod-ec2-role`, `aoi-staging-ec2-role`; thêm vào [#106](https://github.com/nhatnhm1405/aoi-platform/issues/106#issuecomment-7830243844) OIDC provider GitHub và role `aoi-github-deploy-staging`, `aoi-github-deploy-production` giới hạn theo nhánh. Agent đã hướng dẫn người dùng tự tạo IAM user admin trên Console; chưa xác nhận đã tạo.
+- Trên Project `aoi-project`, #101 đang để Status "Done" dù issue còn mở; chưa đổi.
+- Bản nháp comment kết quả cho #101 (đưa người dùng ngày 23/12, người dùng tự đăng kèm ảnh) còn ghi "Gemini TTS paid key"; phải soạn lại theo quyết định TTS mới.
+- Chưa xong tiêu chí "Reviewed and approved by the owner"; chưa sửa kiến trúc v2 mục 9.
