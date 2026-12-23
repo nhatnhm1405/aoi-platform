@@ -56,7 +56,7 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 | #38 Sửa kết luận HR | [#99](https://github.com/nhatnhm1405/aoi-platform/pull/99) | `4ccbf72` | `ad39fda` |
 
 - Cách làm đợt 15/12: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub. Đợt 18/12 (#111): phiên Claude code, commit, push, mở PR khi người dùng duyệt; người dùng merge.
-- PR mở ngoài tính năng: Dependabot #77, #79, #80; #78 đã tự đóng. Xem mục 10.
+- PR mở ngoài tính năng: Dependabot #77, #79, #122; #78 và #80 đã tự đóng. Xem mục 10.
 - Đặt tên issue theo `[<Field>] <nội dung>` (`Frontend`, `Backend`, `AI`, `DB`, `DevOps`, `QA`, `Docs`, `Fullstack`; người dùng chốt 18/12, `control/rules/git.md`). Issue cũ giữ tên.
 - Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo private gói free, không bật được branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
 - Local còn `stash@{0}` ("handoff mvp scope", có vẻ đã nằm trong `9f65e19`), chưa xóa.
@@ -184,7 +184,7 @@ Bổ sung #28, #30–#38:
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. **#104** (mục 10): merge PR cập nhật thư viện, đóng #77 và #80 kèm lý do, merge #79, rồi xem CI trên `develop`.
+1. **#104** (mục 10): merge PR cập nhật thư viện, đóng #77 và #122 kèm lý do, merge #79, rồi xem CI trên `develop`.
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
 3. Làm tiếp **M5 Release** #105–#110, #116. #105 tạo bản ghi A ở Cloudflare (DNS only) và kiểm lại phần #102 chưa thử được (awslogs, Let's Encrypt, Parameter Store); #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
 4. Việc nhỏ còn lại của #101: sửa kiến trúc v2 mục 9, sửa comment kết quả, tick tiêu chí (tiêu chí #102, #103 cũng chưa tick).
@@ -246,6 +246,7 @@ Bổ sung #28, #30–#38:
 - Kéo theo: Biome mới đổi cách xuống dòng ở 3 file, không đổi logic; hook `local-biome-check` thêm `pass_filenames: false` vì Biome mới báo lỗi khi nhận đường dẫn tính từ gốc repo.
 - Đã kiểm: Playwright 158/158 với `--fail-on-flaky-tests` (Docker, AI giả); Biome, build; mẫu email xuất ra giống hệt bản cũ; tổng JS sau nén gần như không đổi (299 KB).
 - Sửa test chạy lúc được lúc không "Orb follows audio..." (`interview-answers.spec.ts`): test trả lời request giả trước khi request tới. Với bản mới đỏ 9/17 lần, sau khi sửa qua 30/30. Lỗi ở test, không phải app.
+- PR: [#123](https://github.com/nhatnhm1405/aoi-platform/pull/123). Dependabot tự đóng #80 ngày 23/12 và mở #122 (37 gói) thay thế; #122 vẫn có TypeScript 7 nên CI đỏ. So với #123, #122 còn thêm các bản nhỏ (Playwright 1.66.0, axios 1.22.0, Radix, react-router 1.171, react-email 6.11.20...), chưa nâng.
 - #79 (`setup-uv` 10.4.2, `zizmor-action` 0.9.2): đã đọc changelog, mã commit khớp bản chính thức, CI 13/13 trên `develop` có #102. Đã nhờ Dependabot rebase để có #103, bot chưa làm (23/12). Người dùng đã duyệt merge khi CI xanh.
 - #78 (Traefik 3.8): Dependabot tự đóng 23/12 ("no longer updatable"). Giữ `traefik:v3.7`, bản đã thử ở #102.
 - Dependabot báo thiếu nhãn `github_actions`, `internal` trên repo; chưa tạo.
