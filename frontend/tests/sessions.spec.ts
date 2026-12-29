@@ -99,13 +99,25 @@ async function openCreate(page: Page, hr: Awaited<ReturnType<typeof prepare>>) {
   )
 }
 
-async function addQuestion(page: Page, content: string) {
-  const available = page.getByRole("region", { name: "Available questions" })
-  await available
-    .locator("div.rounded-md")
-    .filter({ hasText: content })
-    .getByRole("button", { name: "Add question", exact: true })
+async function openTab(
+  page: Page,
+  name: "Settings" | "Questions" | "Criteria",
+) {
+  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click()
+}
+
+async function addQuestions(page: Page, contents: string[], search = "") {
+  await page.getByRole("button", { name: "Add questions", exact: true }).click()
+  const picker = page.getByRole("dialog", { name: "Add questions" })
+  await picker
+    .getByRole("textbox", { name: "Search available questions" })
+    .fill(search)
+  for (const content of contents)
+    await picker.getByRole("checkbox", { name: content }).check()
+  await picker
+    .getByRole("button", { name: `Add selected (${contents.length})` })
     .click()
+  await expect(picker).toHaveCount(0)
 }
 
 async function readyDraft(request: APIRequestContext) {
@@ -185,6 +197,42 @@ test("HR opens a session and reissues its candidate link", async ({
   await expect(page.getByLabel("Candidate link")).toHaveCount(0)
   await expect(page.getByRole("img", { name: /QR code/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
+})
+
+test("unsaved edits survive tab changes and stop the session from opening", async ({
+  page,
+  request,
+}) => {
+  const { hr, session } = await readyDraft(request)
+  await logInUser(page, hr.email, hr.password)
+  await page.goto(`/sessions/${session.id}`)
+  const tab = (name: RegExp) => page.getByRole("tab", { name })
+  await expect(tab(/^Settings\s*ready$/)).toBeVisible()
+  await expect(tab(/^Questions\s*ready$/)).toBeVisible()
+  await expect(tab(/^Criteria\s*ready$/)).toBeVisible()
+  await openTab(page, "Criteria")
+  await page.getByLabel("Weight (%)").fill("80")
+  await page.getByRole("button", { name: "Description of criterion 1" }).click()
+  await page.getByLabel("Description", { exact: true }).fill("Writes a join")
+  await expect(tab(/^Criteria\s*80%\s*unsaved changes$/)).toBeVisible()
+  // Arrow keys move between tabs.
+  await tab(/^Criteria/).press("ArrowLeft")
+  await expect(tab(/^Questions/)).toHaveAttribute("aria-selected", "true")
+  await page.getByRole("button", { name: "Open session" }).click()
+  await expect(page.getByRole("alert")).toHaveText(
+    "Save your changes in Criteria before opening.",
+  )
+  await expect(tab(/^Criteria/)).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByLabel("Description", { exact: true })).toHaveValue(
+    "Writes a join",
+  )
+  await page.getByLabel("Weight (%)").fill("100")
+  await page.getByRole("button", { name: "Save criteria" }).click()
+  await expect(page.getByText("Criteria saved.")).toBeVisible()
+  await expect(tab(/^Criteria\s*ready$/)).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await page.getByRole("button", { name: "Open session" }).click()
+  await expect(page.getByLabel("Candidate link")).toHaveValue(/\/join\//)
 })
 
 test("a stale page shows the current status after an open conflict", async ({
@@ -289,12 +337,21 @@ test("HR creates, configures, reloads and reopens a draft session", async ({
   await expect(
     page.getByRole("heading", { name: "Interview session", exact: true }),
   ).toBeVisible()
+  await openTab(page, "Questions")
+  await page.getByRole("button", { name: "Add questions", exact: true }).click()
   const available = page.getByRole("region", { name: "Available questions" })
+  await expect(
+    available.getByText(hr.questions[0].content, { exact: true }),
+  ).toBeVisible()
   for (const question of [draft, archived, wrongPosition])
     await expect(
       available.getByText(question.content, { exact: true }),
     ).toHaveCount(0)
-  for (const question of hr.questions) await addQuestion(page, question.content)
+  await page.keyboard.press("Escape")
+  await addQuestions(
+    page,
+    hr.questions.map((question) => question.content),
+  )
   await page
     .getByRole("button", { name: "Move question 1 down", exact: true })
     .click()
@@ -304,6 +361,7 @@ test("HR creates, configures, reloads and reopens a draft session", async ({
   await expect(
     page.getByText("Questions saved.", { exact: true }),
   ).toBeVisible()
+  await openTab(page, "Criteria")
   await page
     .getByRole("button", { name: "Suggest from saved questions", exact: true })
     .click()
@@ -337,9 +395,11 @@ test("HR creates, configures, reloads and reopens a draft session", async ({
     criteria.getByLabel("Name", { exact: true }).first(),
   ).toHaveValue("Custom criterion")
   // Saving settings/questions must not overwrite unsaved criterion edits.
+  await openTab(page, "Settings")
   await page.getByLabel("Duration (minutes)").fill("35")
   await page.getByRole("button", { name: "Save settings", exact: true }).click()
   await expect(page.getByText("Settings saved.", { exact: true })).toBeVisible()
+  await openTab(page, "Criteria")
   await expect(
     criteria.getByLabel("Name", { exact: true }).first(),
   ).toHaveValue("Custom criterion")
@@ -347,6 +407,7 @@ test("HR creates, configures, reloads and reopens a draft session", async ({
   await expect(page.getByText("Criteria saved.", { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByLabel("Duration (minutes)")).toHaveValue("35")
+  await openTab(page, "Criteria")
   await expect(
     criteria.getByLabel("Name", { exact: true }).first(),
   ).toHaveValue("Custom criterion")
@@ -429,19 +490,18 @@ test("Admin sees session configuration with no write controls", async ({
     page.getByText("Read-only session configuration.", { exact: true }),
   ).toBeVisible()
   await expect(page.getByLabel("Duration (minutes)")).toBeDisabled()
+  await openTab(page, "Criteria")
   await expect(
     page
       .getByRole("region", { name: "Session criteria", exact: true })
       .getByLabel("Name", { exact: true }),
   ).toBeDisabled()
-  for (const name of [
-    "Save settings",
-    "Save questions",
-    "Save criteria",
-    "Add criterion",
-    "Suggest from saved questions",
-  ])
-    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0)
+  for (const tab of ["Settings", "Criteria", "Questions"] as const) {
+    await openTab(page, tab)
+    await expect(
+      page.getByRole("button", { name: /^(Save|Add|Suggest|Move|Remove)/ }),
+    ).toHaveCount(0)
+  }
   await expect(
     page.getByRole("list", { name: "Selected questions" }),
   ).toContainText(hr.questions[0].content)
@@ -467,7 +527,8 @@ test("HR recovers from closed position, question changes and invalid criteria", 
   })
   await page.getByRole("button", { name: "Create draft", exact: true }).click()
   await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
-  await addQuestion(page, hr.questions[0].content)
+  await openTab(page, "Questions")
+  await addQuestions(page, [hr.questions[0].content])
   await request.patch(`${api}/questions/${hr.questions[0].id}`, {
     headers: hr.headers,
     data: { status: "archived" },
@@ -481,19 +542,25 @@ test("HR recovers from closed position, question changes and invalid criteria", 
   await page
     .getByRole("button", { name: "Remove question 1", exact: true })
     .click()
-  await addQuestion(page, hr.questions[1].content)
+  await addQuestions(page, [hr.questions[1].content])
   await page
     .getByRole("button", { name: "Save questions", exact: true })
     .click()
   await expect(
     page.getByText("Questions saved.", { exact: true }),
   ).toBeVisible()
-  await page.getByRole("button", { name: "Add criterion", exact: true }).click()
-  await page.getByRole("button", { name: "Add criterion", exact: true }).click()
+  await openTab(page, "Criteria")
   const criteria = page.getByRole("region", {
     name: "Session criteria",
     exact: true,
   })
+  // A new criterion gets the weight that is left.
+  const weights = criteria.getByLabel("Weight (%)", { exact: true })
+  await page.getByRole("button", { name: "Add criterion", exact: true }).click()
+  await expect(weights.nth(0)).toHaveValue("100")
+  await weights.nth(0).fill("60")
+  await page.getByRole("button", { name: "Add criterion", exact: true }).click()
+  await expect(weights.nth(1)).toHaveValue("40")
   const names = criteria.getByLabel("Name", { exact: true })
   await names.nth(0).fill("Duplicate")
   await names.nth(1).fill("Duplicate")
@@ -525,16 +592,16 @@ test("Mobile session setup wraps long content without horizontal overflow", asyn
   ).toBeTruthy()
   await page.getByRole("button", { name: "Create draft", exact: true }).click()
   await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
-  await page
-    .getByRole("textbox", { name: "Search available questions" })
-    .fill(long.content.slice(0, 40))
-  await addQuestion(page, long.content)
+  await openTab(page, "Questions")
+  await addQuestions(page, [long.content], long.content.slice(0, 40))
+  await page.getByRole("button", { name: /^1\. q+/ }).click()
   await page
     .getByRole("button", { name: "Save questions", exact: true })
     .click()
   await expect(
     page.getByText("Questions saved.", { exact: true }),
   ).toBeVisible()
+  await openTab(page, "Criteria")
   await page
     .getByRole("button", { name: "Suggest from saved questions", exact: true })
     .click()
@@ -574,10 +641,8 @@ test("Question picker loads beyond the first API page", async ({
   await openCreate(page, hr)
   await page.getByRole("button", { name: "Create draft", exact: true }).click()
   await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
-  await page
-    .getByRole("textbox", { name: "Search available questions" })
-    .fill(target.content)
-  await addQuestion(page, target.content)
+  await openTab(page, "Questions")
+  await addQuestions(page, [target.content], target.content)
   await page
     .getByRole("button", { name: "Save questions", exact: true })
     .click()
@@ -608,6 +673,7 @@ test("HR edits an open session, sees all readiness errors and cancels its link",
   await page.getByLabel("Duration (minutes)").fill("45")
   await button("Save settings").click()
   await expect(page.getByText("Settings saved.")).toBeVisible()
+  await openTab(page, "Questions")
   await button("Remove question 1").click()
   await button("Save questions").click()
   await expect(
@@ -616,9 +682,10 @@ test("HR edits an open session, sees all readiness errors and cancels its link",
   await expect(
     page.getByText("Question count exceeds selected questions"),
   ).toBeVisible()
-  await addQuestion(page, hr.questions[1].content)
+  await addQuestions(page, [hr.questions[1].content])
   await button("Save questions").click()
   await expect(page.getByText("Questions saved.")).toBeVisible()
+  await openTab(page, "Criteria")
   await page.getByLabel("Weight (%)").fill("80")
   await button("Save criteria").click()
   await expect(
@@ -634,11 +701,13 @@ test("HR edits an open session, sees all readiness errors and cancels its link",
   await expect(link).toHaveValue(originalLink)
   await page.reload()
   await expect(page.getByLabel("Duration (minutes)")).toHaveValue("45")
+  await openTab(page, "Criteria")
   await expect(
     page
       .getByRole("region", { name: "Session criteria" })
       .getByLabel("Name", { exact: true }),
   ).toHaveValue("Python")
+  await openTab(page, "Questions")
   await expect(
     page.getByRole("listitem").filter({ hasText: hr.questions[1].content }),
   ).toBeVisible()
