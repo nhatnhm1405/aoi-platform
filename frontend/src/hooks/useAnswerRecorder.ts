@@ -5,6 +5,7 @@ import {
   type LiveState,
   LiveTranscript,
 } from "@/lib/liveTranscript"
+import { MicrophoneLevel } from "@/lib/microphoneLevel"
 import { toWav16k } from "@/lib/wav"
 
 type State =
@@ -28,6 +29,7 @@ export function useAnswerRecorder() {
   const stream = useRef<MediaStream | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
   const live = useRef<LiveTranscript | null>(null)
+  const level = useRef<MicrophoneLevel | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const discardLive = useCallback(() => {
@@ -40,6 +42,8 @@ export function useAnswerRecorder() {
   const release = useCallback(() => {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
+    level.current?.close()
+    level.current = null
     const current = recorder.current
     recorder.current = null
     if (current) {
@@ -115,6 +119,7 @@ export function useAnswerRecorder() {
         throw new Error("No microphone")
       const current = new MediaRecorder(acquired)
       recorder.current = current
+      level.current = new MicrophoneLevel(acquired)
       if (target) {
         const transcript = new LiveTranscript(
           target.token,
@@ -167,6 +172,8 @@ export function useAnswerRecorder() {
     }
   }
 
+  const getLevel = useCallback(() => level.current?.read() ?? 0, [])
+
   return {
     state,
     blob,
@@ -176,6 +183,8 @@ export function useAnswerRecorder() {
     stop,
     liveText,
     liveState,
+    /** How loud the microphone is now, from 0 to 1. */
+    getLevel,
     liveResult: (): Promise<LiveFinal | null> =>
       live.current?.result ?? Promise.resolve(null),
   }

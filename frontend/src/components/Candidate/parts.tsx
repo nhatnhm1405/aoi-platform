@@ -12,10 +12,13 @@ export function CandidateLayout({
   wide?: boolean
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased [--primary:#2563eb] [--ring:#2563eb]">
-      <header className="flex h-14 shrink-0 items-center px-4 sm:px-6">
-        <Logo className="h-7" asLink={false} />
-      </header>
+    <div className="aoi-candidate flex min-h-dvh flex-col bg-background text-foreground antialiased">
+      {/* The interview room has its own header, with the timer. */}
+      {!wide && (
+        <header className="flex h-14 shrink-0 items-center px-4 sm:px-6">
+          <Logo className="h-7" asLink={false} />
+        </header>
+      )}
       <main
         className={cn(
           "flex flex-1",
