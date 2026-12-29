@@ -283,7 +283,7 @@ Bổ sung #28, #30–#38:
 ## 13. M5 Release: #108 Sao lưu và runbook (đang làm 29/12)
 
 - Worktree `../aoi-worktrees/issue-108`, nhánh `feature/108-runbook`, PR #134: thêm `runbook.md`, sửa `deployment.md`.
-- **Người dùng chốt 29/12: bỏ `pg_dump` hằng đêm lên S3.** Snapshot đã gồm cả database lẫn CV. Đổi lại, production có thể mất tối đa khoảng một ngày dữ liệu. `project-context.md` (đoạn Triển khai AWS) còn ghi `pg_dump` lên S3, chưa sửa.
+- **Người dùng chốt 29/12: bỏ `pg_dump` hằng đêm lên S3.** Snapshot đã gồm cả database lẫn CV. Đổi lại, production có thể mất tối đa khoảng một ngày dữ liệu. Đã ghi vào `project-context.md`.
 - Người dùng tự làm trên Console: tag `aoi:backup=staging` cho ổ dữ liệu 10 GiB; lịch Data Lifecycle Manager mỗi Chủ nhật 23:00 giờ Việt Nam, giữ 2 bản, đang bật (chưa tới lần chạy đầu).
 - **Thử khôi phục đạt 29/12** từ bản chụp tay `restore test`: số tài khoản, ứng viên, phiên và file CV giống bản đang chạy ([kết quả](https://github.com/nhatnhm1405/aoi-platform/issues/108#issuecomment-8173583356)). Ổ tạm đã xóa; bản chụp tay còn giữ, xóa được sau khi có bản tự động.
 - Chưa thử: khôi phục đè lên dữ liệu thật (bước 6 trong runbook), đổi `POSTGRES_PASSWORD`.
