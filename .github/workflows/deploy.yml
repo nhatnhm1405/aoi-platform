@@ -87,7 +87,9 @@ jobs:
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
           trap 'docker logout "$registry"' EXIT
-          if docker manifest inspect "$image" > /dev/null 2>&1; then
+          # Not `docker manifest inspect`: it needs a permission the role lacks.
+          found=$(aws ecr batch-get-image --repository-name aoi-backend --image-ids "imageTag=$COMMIT" --query 'length(images)' --output text)
+          if [[ $found == 1 ]]; then
             echo "The image of this commit is already in ECR."
           elif [[ $ROLLBACK == true ]]; then
             echo "::error::ECR has no image of this commit any more (it keeps the 10 newest)"; exit 1
