@@ -4,6 +4,7 @@ import {
   type Page,
   test,
 } from "@playwright/test"
+import jsQR from "jsqr"
 
 import { firstSuperuser, firstSuperuserPassword } from "./config"
 import { createUser } from "./utils/api"
@@ -131,6 +132,30 @@ async function readyDraft(request: APIRequestContext) {
   return { hr, session, sessionUrl }
 }
 
+// Reads the QR code from a screenshot, the way a phone camera sees it.
+async function readQrCode(page: Page) {
+  const png = await page
+    .getByRole("img", { name: "QR code for the candidate link" })
+    .screenshot()
+  const image = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes]))
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const context = canvas.getContext("2d")
+    if (!context) throw new Error("No canvas context")
+    context.drawImage(bitmap, 0, 0)
+    const { data, width, height } = context.getImageData(
+      0,
+      0,
+      bitmap.width,
+      bitmap.height,
+    )
+    return { data: Array.from(data), width, height }
+  }, png.toString("base64"))
+  return jsQR(new Uint8ClampedArray(image.data), image.width, image.height)
+    ?.data
+}
+
 test("HR opens a session and reissues its candidate link", async ({
   page,
   request,
@@ -148,13 +173,17 @@ test("HR opens a session and reissues its candidate link", async ({
   const link = page.getByLabel("Candidate link")
   await expect(link).toHaveValue(/\/join\//)
   const oldLink = await link.inputValue()
+  expect(await readQrCode(page)).toBe(oldLink)
   await page.getByRole("button", { name: "Copy link" }).click()
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
   page.once("dialog", (dialog) => dialog.accept())
   await page.getByRole("button", { name: "Reissue link" }).click()
   await expect(link).not.toHaveValue(oldLink)
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await readQrCode(page)).toBe(await link.inputValue())
   await page.reload()
   await expect(page.getByLabel("Candidate link")).toHaveCount(0)
+  await expect(page.getByRole("img", { name: /QR code/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Reissue link" })).toBeVisible()
 })
 

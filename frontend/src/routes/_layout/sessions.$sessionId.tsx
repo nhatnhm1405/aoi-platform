@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import axios from "axios"
+import { QRCodeSVG } from "qrcode.react"
 import { useState } from "react"
 
 import { type SessionDetail, SessionsService } from "@/client"
@@ -223,6 +224,13 @@ function SessionConfiguration() {
                   >
                     {copied ? "Copied" : "Copy link"}
                   </Button>
+                  <QRCodeSVG
+                    className="rounded border"
+                    value={joinUrl}
+                    title="QR code for the candidate link"
+                    size={200}
+                    marginSize={4}
+                  />
                 </div>
               )}
             </div>
