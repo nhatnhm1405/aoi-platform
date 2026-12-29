@@ -1,24 +1,26 @@
 # AOI — Handoff
 
-Cập nhật: 23/12/2026 (Asia/Saigon), khi đang làm #101 (thiết kế triển khai AWS, mục 7): đã chốt lại TTS trên AWS, đóng #115, tạo #116, mua tên miền `aoiplatform.io.vn`; #101 đã đóng (người dùng đóng 23/12); #102 (cấu hình production, mục 8) và #103 (logo AOI, mục 9) đã merge; #104 (cập nhật thư viện, mục 10) đã đóng; #105 (hạ tầng AWS, mục 11) xong staging, chưa có production; #106 (workflow deploy, mục 12) đang làm. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
+Cập nhật: 29/12/2026 (Asia/Saigon), khi đang làm #108 (sao lưu và runbook, mục 13). M5 Release: #101 đến #104, #106 (workflow deploy, mục 12) và #107 (smoke test staging, mục 14) đã đóng; #105 (hạ tầng AWS, mục 11) xong staging, chưa có production. Bản 23/12 ghi #101 đến #106. Bản 18/12 sau PR #114 (`495a13d`) thêm #111 và kết quả spike #85. Bản trước nữa (15/12, sau #38) gộp #28, #30–#38.
 Đọc [project-context.md](./project-context.md) để nắm thông tin lâu dài. File này chỉ giữ trạng thái mới nhất và bước tiếp theo, không phải lịch sử chat.
 Bản này **viết gọn lại** theo quy tắc trên: lịch sử chi tiết từng issue đến #27 (kết quả test, số đo AI, CI từng PR) nằm ở bản trước, xem `git show 8bf8fec:control/entries/handoff.md`, và trong mô tả PR tương ứng.
-Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 là M5 Release.
+Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 là Backend; mục 7 đến 14 là M5 Release.
 
-## 1. Trạng thái dự án và nhánh (kiểm tra 18/12, bổ sung 23/12)
+## 1. Trạng thái dự án và nhánh (kiểm tra 18/12, bổ sung 29/12)
 
 - **Tính năng MVP đã xong**, thêm **#111: STT chính là Gemini Live qua WebSocket** (quyết định 18/12, xem `project-context.md`). Mọi UC Must/Should/Could trong `AOI-use-case-moscow.md` đã có issue và đóng; chỉ UC-24 (lịch sử kết luận) là Won't.
-- Issue mở: chỉ còn issue **M5 Release**: #104–#110 (tạo 15/12: Dependabot #104, provision/deploy AWS #105–#106, smoke test staging với AI thật #107, backup/runbook #108, release v1.0.0 #109, tài liệu demo #110) và #116 (VieNeu qua Cloudflare Tunnel khi demo, tạo 23/12, P1). #115 (Google Cloud TTS, tạo 23/12) đã đóng not planned. #101, #102, #103 đã đóng 23/12.
-- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 4/12 (tính cả #115 đóng not planned). M1–M4 còn ở trạng thái open trên GitHub.
+- Issue mở (29/12): chỉ còn issue **M5 Release**: #105 (còn production), #108 (sao lưu và runbook), #109 (release v1.0.0), #110 (tài liệu demo), #116 (VieNeu qua Cloudflare Tunnel khi demo, P1). Đã đóng: #101 đến #104, #106, #107; #115 (Google Cloud TTS) đóng not planned.
+- Milestone: M0 13/13 (đã đóng), M1 4/4, M2 11/11, M3 13/13, M4 3/3, M5 7/12 (29/12, tính cả #115 đóng not planned). M1–M4 còn ở trạng thái open trên GitHub.
 
 | Nhánh | Commit | Ghi chú |
 |---|---|---|
 | `main` | `bd4940c` | Production. Chưa promote lần nào từ 15/11. |
-| `staging` | `bd4940c` | Chưa promote. `develop` đi trước **176 commit** (23/12). |
-| `develop` | `3c506b8` | Default branch. Đã merge đến PR #126 (23/12). |
+| `staging` | `913696a` | Đã promote từ `develop` qua PR #131 và #133 (29/12), đang chạy trên máy staging. Đi trước `main` 194 commit. |
+| `develop` | `2ec0193` | Default branch. Đã merge đến PR #132 (29/12). |
 | `feature/104-dependency-updates` | | #104, đã merge (PR #123, #124), issue đã đóng 23/12 (mục 10). |
 | `feature/105-provision-aws` | `c02d62c` | #105, đã merge (PR #126). |
-| `feature/105-production-t3-small` | | #105, đổi production sang `t3.small`, tạo từ `3c506b8` (mục 11). |
+| `feature/105-production-t3-small` | `a3d19f3` | #105, đổi production sang `t3.small`, đã merge (PR #129). |
+| `feature/106-deploy-workflow`, `feature/106-fix-rollback` | `342cdb2` | #106, đã merge (PR #130, #132). |
+| `feature/108-runbook` | | #108, PR #134 (mở 29/12). |
 | `feature/85-live-transcript-spike` | `42ed60d` | Spike #85, đã push, **không mở PR** (code Gemini Live đã chuyển vào #111). Tạo từ `a63aa30` (trước #25). Remote có thêm `spike/85-live-transcript` ở commit cũ `4d63a61` (tạo nhầm tên, người dùng giữ). |
 | `chore/handoff-after-111` | `f9af95c` | Handoff sau #111, đã merge (PR #114). |
 | `feature/102-production-config` | `f2e605d` | Đã merge (PR #120). Commit cuối `f2e605d` push sau khi merge nên không vào `develop`; nội dung đã ghi lại ở mục 7. |
@@ -58,9 +60,9 @@ Cấu trúc: mục 1–2 và 5–6 dùng chung; mục 3 là Frontend; mục 4 l�
 | #38 Sửa kết luận HR | [#99](https://github.com/nhatnhm1405/aoi-platform/pull/99) | `4ccbf72` | `ad39fda` |
 
 - Cách làm đợt 15/12: Codex lập plan và code; phiên Claude review plan và diff (chỉ đọc), người dùng duyệt từng bước, tự commit/merge trên GitHub. Đợt 18/12 (#111): phiên Claude code, commit, push, mở PR khi người dùng duyệt; người dùng merge.
-- PR mở ngoài tính năng: Dependabot #77, #79, #122; #78 và #80 đã tự đóng. Xem mục 10.
+- PR mở ngoài tính năng (29/12): Dependabot #127, #128 (mục 12).
 - Đặt tên issue theo `[<Field>] <nội dung>` (`Frontend`, `Backend`, `AI`, `DB`, `DevOps`, `QA`, `Docs`, `Fullstack`; người dùng chốt 18/12, `control/rules/git.md`). Issue cũ giữ tên.
-- Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo private gói free, không bật được branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
+- Mô hình nhánh: `control/rules/git.md`. Không commit trực tiếp lên `main`/`staging`/`develop`; mỗi lần tạo nhánh, commit, push, merge đều xin duyệt. Repo đang **public** (phát hiện 23/12), chưa bật branch protection; hook `scripts/hooks/pre-commit` là lớp chặn local.
 - Local còn `stash@{0}` ("handoff mvp scope", có vẻ đã nằm trong `9f65e19`), chưa xóa.
 
 ## 2. CI
@@ -186,9 +188,9 @@ Bổ sung #28, #30–#38:
 
 ## 6. Bước tiếp theo (đề xuất, chờ người dùng chọn)
 
-1. **#104** (mục 10): merge PR cập nhật thư viện, đóng #77 và #122 kèm lý do, merge #79, rồi xem CI trên `develop`.
+1. **#108** (mục 13): merge PR #134. Phần còn lại chờ máy production.
 2. Người dùng sửa spec ở repo tài liệu theo #111 (mục 4.5).
-3. Làm tiếp **M5 Release** #105–#110, #116. #105 tạo bản ghi A ở Cloudflare (DNS only) và kiểm lại phần #102 chưa thử được (awslogs, Let's Encrypt, Parameter Store); #107 smoke test dùng Gemini gói free (Live STT, TTS) trên staging và thử VieNeu qua tunnel (#116).
+3. **#105 production** (tốn tiền, cần người dùng duyệt riêng): tạo máy `t3.small`, biến `/aoi/production/*`, bản ghi A `aoiplatform.io.vn`, snapshot hằng ngày giữ 7 bản, alarm recover, cảnh báo của #108. Trước #109: xem Dependabot #127, #128. Sau đó #109, #110; #116 làm trước buổi demo.
 4. Việc nhỏ còn lại của #101: sửa kiến trúc v2 mục 9, sửa comment kết quả, tick tiêu chí (tiêu chí #102, #103 cũng chưa tick).
 5. Tùy chọn cho #111: log độ trễ Stop → text cuối và token; thử nhiều ứng viên cùng lúc; cân nhắc bỏ từ đệm.
 6. Issue nợ kỹ thuật nhỏ nếu người dùng muốn: `.at()`/ES2022, 33 lỗi mypy test, gộp logic hết hạn phiên.
@@ -207,7 +209,7 @@ Bổ sung #28, #30–#38:
   - `AOI-deployment-aws.md`: thiết kế đủ tiêu chí #101, mọi mục đã là [Chốt] (các mục đề xuất ghi "[Chốt] 23/12").
   - `AOI-deployment-aws-drawio-brief.md`: hướng dẫn vẽ. Người dùng muốn sơ đồ gọn: mũi tên chỉ ghi số, kèm một bảng chú thích.
   - `AOI-deployment-aws.drawio` và ảnh `aoi-aws-architecture.jpg`: agent khác của người dùng vẽ theo brief (18/12), đúng brief. Agent này đã dời hai ổ EBS ra khỏi viền khung EC2 trong `.drawio`; người dùng mở lưu lại bằng draw.io (11:43), ổ EBS staging được tạo lại với id mới. Ảnh jpg (11:30) chưa xuất lại. Sơ đồ không cần đổi theo quyết định TTS mới (mũi tên 5 tới Gemini vẫn đúng; tunnel chỉ dùng khi demo, không vẽ).
-- **Người dùng duyệt toàn bộ các mục đề xuất ngày 23/12** (agent đã đổi thành "[Chốt] 23/12" trong `AOI-deployment-aws.md`): region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium` (đổi thành `t3.small` cùng ngày, mục 11), staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (#108); AWS Budgets.
+- **Người dùng duyệt toàn bộ các mục đề xuất ngày 23/12** (agent đã đổi thành "[Chốt] 23/12" trong `AOI-deployment-aws.md`): region `ap-southeast-1`; một VPC, một subnet public, không NAT; SG chỉ mở 80/443; production `t3.medium` (đổi thành `t3.small` cùng ngày, mục 11), staging `t3.small`, ổ EBS dữ liệu riêng; Cloudflare để DNS only; không SSH, dùng SSM Session Manager; secret ở Parameter Store; deploy qua GitHub OIDC, ECR, SSM Run Command (#106); log CloudWatch; snapshot hằng ngày + `pg_dump` lên S3 (bỏ phần S3 ngày 29/12, mục 13); AWS Budgets.
 - Chi phí ước tính khoảng 65 đến 70 USD/tháng. Giá EC2 lấy từ trang bên thứ ba, giá EBS/snapshot/IPv4 là số tham khảo; đã kiểm lại ở #105 bằng bảng giá AWS: khoảng 43 USD/tháng với `t3.small` (mục 11).
 - **Tên miền** (23/12): người dùng mua `aoiplatform.io.vn` ở iNET (1 năm, 30.000 đ năm đầu). `io.vn` có trong Public Suffix List nên Cloudflare Free nhận làm zone riêng. Production `DOMAIN=aoiplatform.io.vn`, staging `staging.aoiplatform.io.vn`, tunnel `tts.aoiplatform.io.vn` (#116). Người dùng xong bản khai/eKYC ở iNET, thêm tên miền vào Cloudflare (gói Free, zone trống) và đổi nameserver trên iNET (23/12). Agent kiểm lúc 12:21 ngày 23/12: VNNIC, 1.1.1.1 và 8.8.8.8 đều trả `ishaan.ns.cloudflare.com`, `naomi.ns.cloudflare.com`. Chưa có bản ghi nào; bản ghi A tạo ở #105.
 - **Không dùng SMTP** ở v1.0.0 (người dùng chốt 23/12): biến `SMTP_*` để trống, HR tự gửi link.
@@ -240,7 +242,7 @@ Bổ sung #28, #30–#38:
 - Trang đăng nhập trên mobile không có logo (khung chứa logo vốn ẩn ở màn nhỏ). Trang ứng viên vẫn dùng nút xanh dương `#2563eb`, logo màu teal; chưa quyết có đồng bộ màu không.
 - Ý tưởng để sau v1.0.0, chưa tạo issue: icon trong phòng phỏng vấn đổi giữa dấu hỏi và micro theo lượt AI hỏi/ứng viên trả lời.
 
-## 10. M5 Release: #104 Cập nhật thư viện (đang làm 23/12)
+## 10. M5 Release: #104 Cập nhật thư viện (đã đóng 23/12)
 
 - Worktree `../aoi-worktrees/issue-104`, nhánh `feature/104-dependency-updates`. Một PR thay cho #77 và #80 vì image Playwright (#77) và gói npm Playwright (#80) phải nâng cùng lúc.
 - Nâng: Playwright 1.65.1 (npm và image), Vite, axios 1.21.1, TanStack, Tailwind Vite, lucide-react, react-hook-form, Biome 2.6.11, react-email 6.11.16 và các gói nhỏ khác trong #80. `bun install` chỉ lấy bản đã ra ít nhất 7 ngày.
@@ -258,15 +260,15 @@ Bổ sung #28, #30–#38:
 
 - Worktree `../aoi-worktrees/issue-105`, nhánh `feature/105-provision-aws` (tạo từ `b093fee`). Script ở `scripts/aws/`, các bước ghi trong `deployment.md`.
 - **Tài khoản AWS riêng cho AOI** (người dùng chọn 23/12): số cuối `8076`, IAM user `aoi-nhat-admin` trong group `aoi-admins`. Root có MFA, không access key; IAM xem Billing được. Phiên CLI nằm ở profile `default`, dễ bị thay khi đăng nhập dự án khác, nên script bắt buộc `AOI_AWS_ACCOUNT`. Không đụng budget `Trang Monthly Cost Budget` và role `trangFunction-role-*` có sẵn.
-- **Gói Free, hết hạn 14/03/2027**, còn khoảng 199 USD credit (23/12). **Người dùng chốt 23/12: production dùng `t3.small` thay `t3.medium` và ở lại gói Free** (`t3.medium` không có trong gói Free). Cả hai môi trường khoảng 43 USD/tháng, credit đủ tới hết hạn. Tài khoản bị đóng khi hết hạn hoặc hết credit, nên phải backup lần cuối (hoặc nâng gói Paid) trước ngày đó. 2 GB RAM có đủ không: đo ở #107 trên staging.
+- **Gói Free, hết hạn 14/03/2027**, còn khoảng 199 USD credit (23/12). **Người dùng chốt 23/12: production dùng `t3.small` thay `t3.medium` và ở lại gói Free** (`t3.medium` không có trong gói Free). Cả hai môi trường khoảng 43 USD/tháng, credit đủ tới hết hạn. Tài khoản bị đóng khi hết hạn hoặc hết credit, nên phải backup lần cuối (hoặc nâng gói Paid) trước ngày đó. RAM đo ở #107: khoảng 1,1/1,9 GB với một ứng viên; chưa thử nhiều người cùng lúc.
 - Đã tạo: budget `aoi-monthly`, `aoi-vpc`, hai Security Group, ECR `aoi-backend`, log group `/aoi/staging`, role `aoi-staging-ec2-role`, 11 biến `/aoi/staging/*`, máy `aoi-staging` (`i-0f3a65b28bd3e32c5`, IP `54.254.219.129`), bản ghi A `staging` ở Cloudflare, lịch `aoi-staging-stop-22h`.
 - Đã kiểm trên máy thật: chạy lệnh qua SSM Run Command được (chưa mở phiên Session Manager bằng tay), cổng 22 và 5432 bị chặn từ ngoài, đọc đủ biến staging, bị chặn với production, đăng nhập ECR, ghi log `awslogs`, HTTPS với chứng chỉ Let's Encrypt thật (trang thử, đã gỡ; chứng chỉ giữ ở `/data/aoi/certificates`), lịch tắt máy, bật lại máy thì ổ dữ liệu tự gắn.
 - Script trong repo là bản sắp xếp lại từ các lệnh đã chạy. Đã so chính sách role, role tắt máy và lịch: giống hệt trên AWS; lệnh tạo máy qua `--dry-run`. Chưa chạy lại từ đầu trên tài khoản trống.
-- Chưa kiểm: Gemini key có hoạt động không, app chạy thật trên staging (#106, #107), lệnh ghi `.env` từ Parameter Store trong `deployment.md`.
-- Còn lại của #105: production (người dùng duyệt riêng), snapshot DLM, alarm recover. Đề xuất làm sau khi #106 và #107 ổn trên staging.
-- Máy staging đang **tắt**. Repo đang **public** (phát hiện 23/12), nên log workflow ai cũng xem được.
+- Gemini key, app chạy thật và việc ghi `.env` từ Parameter Store đã kiểm qua #106 và #107.
+- Còn lại của #105: production (người dùng duyệt riêng), snapshot hằng ngày, alarm recover. Snapshot staging đã có (mục 13).
+- Máy staging tự tắt lúc 22:00; bật bằng tay khi cần, app tự chạy lại. Repo đang **public** (phát hiện 23/12), nên log workflow ai cũng xem được.
 
-## 12. M5 Release: #106 Workflow deploy (đang làm 23/12)
+## 12. M5 Release: #106 Workflow deploy (đã đóng)
 
 - Worktree `../aoi-worktrees/issue-106`. PR #130 đã merge 23/12; `develop` lên `staging` lần đầu qua PR #131 (`bed555c`).
 - `.github/workflows/deploy.yml` (chạy tay): kiểm nhánh, build và đẩy image lên ECR theo mã commit, gửi `scripts/deploy/server.sh` qua SSM Run Command, gọi health check. Rollback bằng ô `rollback_commit`: dùng lại image cũ, không chạy migration.
@@ -274,6 +276,22 @@ Bổ sung #28, #30–#38:
 - Workflow không dùng GitHub Environments, vì khi đó `sub` không còn tên nhánh. Không tự bật máy staging: role chỉ có quyền đẩy image và gửi lệnh, thêm quyền đọc trạng thái máy và kết quả lệnh.
 - Đã kiểm: actionlint, shellcheck, zizmor; `server.sh` với `docker` và `aws` giả (deploy, rollback, migration lỗi); chặn sai nhánh, sai commit.
 - Đã chạy thật: script số 6, secret `AWS_ACCOUNT_ID`; deploy lần đầu lên staging 23/12 xanh (khoảng 3 phút), HTTPS, trang đăng nhập, trang ứng viên, migration, sao lưu và log đều ổn; RAM lúc rảnh khoảng 1,0/1,9 GB. Bật lại máy ngày 29/12 thì app tự chạy.
-- **Lỗi rollback tìm thấy 29/12:** workflow báo ECR không còn image dù image vẫn có, vì `docker manifest inspect` không đủ quyền. Đã đổi sang `aws ecr batch-get-image` ở nhánh `feature/106-fix-rollback`. Rollback thật chưa chạy lại.
+- **Lỗi rollback tìm thấy 29/12:** workflow báo ECR không còn image dù image vẫn có, vì `docker manifest inspect` nhiều khả năng thiếu quyền. Đã đổi sang `aws ecr batch-get-image` (PR #132). Chạy thật 29/12 đều xanh: deploy `913696a` (114 giây), rollback về `bed555c` (60 giây, không đụng database), deploy lại `913696a` (78 giây).
 - Lịch tắt 22:00 chạy đúng mỗi tối từ 23/12. Credit còn 198,62 USD (29/12).
 - PR Dependabot #127 (Playwright image) và #128 (22 gói npm) còn mở, chưa xem; phải nâng Playwright ở hai nơi cùng lúc.
+
+## 13. M5 Release: #108 Sao lưu và runbook (đang làm 29/12)
+
+- Worktree `../aoi-worktrees/issue-108`, nhánh `feature/108-runbook`, PR #134: thêm `runbook.md`, sửa `deployment.md`.
+- **Người dùng chốt 29/12: bỏ `pg_dump` hằng đêm lên S3.** Snapshot đã gồm cả database lẫn CV. Đổi lại, production có thể mất tối đa khoảng một ngày dữ liệu. `project-context.md` (đoạn Triển khai AWS) còn ghi `pg_dump` lên S3, chưa sửa.
+- Người dùng tự làm trên Console: tag `aoi:backup=staging` cho ổ dữ liệu 10 GiB; lịch Data Lifecycle Manager mỗi Chủ nhật 23:00 giờ Việt Nam, giữ 2 bản, đang bật (chưa tới lần chạy đầu).
+- **Thử khôi phục đạt 29/12** từ bản chụp tay `restore test`: số tài khoản, ứng viên, phiên và file CV giống bản đang chạy ([kết quả](https://github.com/nhatnhm1405/aoi-platform/issues/108#issuecomment-8173583356)). Ổ tạm đã xóa; bản chụp tay còn giữ, xóa được sau khi có bản tự động.
+- Chưa thử: khôi phục đè lên dữ liệu thật (bước 6 trong runbook), đổi `POSTGRES_PASSWORD`.
+- Còn lại, chờ production (#105): snapshot hằng ngày, cảnh báo (health check hoặc dung lượng ổ). Không đặt cảnh báo health check cho staging vì máy tắt mỗi tối.
+
+## 14. M5 Release: #107 Smoke test staging (đã đóng 29/12)
+
+- Người dùng thử với Gemini thật, gói free: giọng nói (máy tính và điện thoại), trả lời bằng chữ, camera trên máy tính, gợi ý câu hỏi, upload CV, chấm điểm, kết luận, tải lại trang, khóa và khôi phục tài khoản đều đạt. Kết quả nằm trong comment của #107.
+- Tốc độ: câu tiếp theo khoảng 3 giây, chấm điểm khoảng 1 giây. Một lần mở phiên mất 11 giây do Gemini hết giờ chờ hai lần; gặp lại thì tạo issue.
+- Upload CV bị từ chối (400) hai lần trước khi được, chưa rõ lý do; app chỉ nhận PDF và DOCX.
+- Chưa thử: nhiều ứng viên cùng lúc, camera trên điện thoại, nút Retry evaluation, đăng nhập khi tài khoản đang khóa. Chưa xác nhận: ghi âm lại, có nghe được giọng đọc câu hỏi.
