@@ -78,7 +78,7 @@ Whether 2 GB of RAM is enough for interviews is measured on staging in #107. To 
 ### Not created yet
 
 * Production (steps 2 to 4 and its `A` record).
-* EBS snapshots with Data Lifecycle Manager: production daily (keep 7), staging weekly (keep 2).
+* Daily EBS snapshots of the production data disk with Data Lifecycle Manager (keep 7). Staging already has weekly ones (keep 2).
 * The `StatusCheckFailed_System` alarm with the recover action, for production.
 
 ## Before the first deploy
@@ -128,7 +128,7 @@ The workflow logs are public, so they show only the step names. Details are on t
   sudo docker compose -f compose.yml -f compose.deploy.yml run --rm backend alembic downgrade <earlier head revision>
   ```
 
-* **Data is damaged:** stop the backend, restore the dump taken before the deploy with `pg_restore --clean`, then roll back. Daily EBS snapshots and nightly `pg_dump` copies in S3 (#108) cover older points in time.
+* **Data is damaged:** stop the backend, restore the dump taken before the deploy with `pg_restore --clean`, then roll back. EBS snapshots cover older points in time, see [runbook.md](./runbook.md).
 
 ## Logs
 
