@@ -268,10 +268,12 @@ Bổ sung #28, #30–#38:
 
 ## 12. M5 Release: #106 Workflow deploy (đang làm 23/12)
 
-- Worktree `../aoi-worktrees/issue-106`, nhánh `feature/106-deploy-workflow`, tạo từ `feature/105-production-t3-small` (PR #129), nên merge #129 trước.
+- Worktree `../aoi-worktrees/issue-106`. PR #130 đã merge 23/12; `develop` lên `staging` lần đầu qua PR #131 (`bed555c`).
 - `.github/workflows/deploy.yml` (chạy tay): kiểm nhánh, build và đẩy image lên ECR theo mã commit, gửi `scripts/deploy/server.sh` qua SSM Run Command, gọi health check. Rollback bằng ô `rollback_commit`: dùng lại image cũ, không chạy migration.
 - `scripts/aws/6-github-deploy.sh` tạo OIDC provider và hai role `aoi-github-deploy-*`. **Lệch thiết kế #101:** repo dùng định dạng `sub` mới của GitHub có ID (`repo:nhatnhm1405@187357833/aoi-platform@1451060806:ref:refs/heads/...`); mẫu cũ trong thiết kế không khớp.
 - Workflow không dùng GitHub Environments, vì khi đó `sub` không còn tên nhánh. Không tự bật máy staging: role chỉ có quyền đẩy image và gửi lệnh, thêm quyền đọc trạng thái máy và kết quả lệnh.
 - Đã kiểm: actionlint, shellcheck, zizmor; `server.sh` với `docker` và `aws` giả (deploy, rollback, migration lỗi); chặn sai nhánh, sai commit.
-- Chưa làm: chạy script số 6 trên AWS, đặt secret `AWS_ACCOUNT_ID`, PR `develop` vào `staging`, deploy và rollback thật.
+- Đã chạy thật: script số 6, secret `AWS_ACCOUNT_ID`; deploy lần đầu lên staging 23/12 xanh (khoảng 3 phút), HTTPS, trang đăng nhập, trang ứng viên, migration, sao lưu và log đều ổn; RAM lúc rảnh khoảng 1,0/1,9 GB. Bật lại máy ngày 29/12 thì app tự chạy.
+- **Lỗi rollback tìm thấy 29/12:** workflow báo ECR không còn image dù image vẫn có, vì `docker manifest inspect` không đủ quyền. Đã đổi sang `aws ecr batch-get-image` ở nhánh `feature/106-fix-rollback`. Rollback thật chưa chạy lại.
+- Lịch tắt 22:00 chạy đúng mỗi tối từ 23/12. Credit còn 198,62 USD (29/12).
 - PR Dependabot #127 (Playwright image) và #128 (22 gói npm) còn mở, chưa xem; phải nâng Playwright ở hai nơi cùng lúc.
