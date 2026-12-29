@@ -65,7 +65,7 @@ test("Admin sees counts and readable interview results on mobile", async ({
       page.getByTestId(`summary-${group}`).getByTestId("total"),
     ).toHaveText(total)
   }
-  const chart = page.getByRole("figure", { name: "Interview results" })
+  const chart = page.getByRole("figure", { name: "Interview session results" })
   await expect(chart).toContainText("6 completed sessions")
   for (const [label, count] of [
     ["Pending", "1"],

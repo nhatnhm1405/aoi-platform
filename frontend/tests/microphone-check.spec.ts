@@ -41,12 +41,12 @@ async function openCheck(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Microphone check" }),
   ).toBeVisible()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
 }
 
 async function recordSample(page: Page) {
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
-  await expect(page.getByText(/Test recording complete/)).toBeVisible()
+  await page.getByRole("button", { name: "Test microphone" }).click()
+  await expect(page.getByText("Play it back to check the sound.")).toBeVisible()
 }
 
 async function trackResources(page: Page) {
@@ -131,9 +131,6 @@ test("Requires a sample, plays it locally, and rechecks the API before starting"
     }),
   )
   await start.click()
-  await expect(
-    page.getByText("Microphone and connection checks passed."),
-  ).toBeVisible()
   await expect(page.getByRole("alert")).toContainText(
     "configuration is not ready",
   )
@@ -168,7 +165,7 @@ test("Denied permission offers a retry that can succeed", async ({ page }) => {
     }
   })
   await openCheck(page)
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+  await page.getByRole("button", { name: "Test microphone" }).click()
   await expect(page.getByRole("alert")).toContainText(
     "Microphone access is blocked",
   )
@@ -192,7 +189,7 @@ for (const [name, message] of [
         Promise.reject(new DOMException("Device failure", name))
     }, name)
     await openCheck(page)
-    await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+    await page.getByRole("button", { name: "Test microphone" }).click()
     await expect(page.getByRole("alert")).toContainText(message)
     await expect(
       page.getByRole("button", { name: "Start interview" }),
@@ -232,9 +229,6 @@ test("An API failure blocks Start until a successful retry", async ({
   await expect(
     page.getByRole("button", { name: "Start interview" }),
   ).toBeDisabled()
-  await expect(
-    page.getByText("Microphone and connection checks passed."),
-  ).toHaveCount(0)
   await page.unroute(sessionPath)
   await mockSession(page)
   await page.getByRole("button", { name: "Retry connection" }).click()
@@ -260,13 +254,15 @@ test("A changed session status replaces the check and releases an active microph
 }) => {
   await trackResources(page)
   await openCheck(page)
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+  await page.getByRole("button", { name: "Test microphone" }).click()
   await expect(page.getByText(/Recording for 3 seconds/)).toBeVisible()
   await page.route(sessionPath, (route) =>
     route.fulfill({
       json: { access_state: "expired", server_time: readySession.server_time },
     }),
   )
+  // The retry button shows only after a failed check.
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")))
   await page.getByRole("button", { name: "Retry connection" }).click()
   await expect(
     page.getByRole("heading", { name: "Link expired" }),
@@ -316,7 +312,7 @@ test("Permission arriving after cancellation is released without creating a reco
       })
   })
   await openCheck(page)
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+  await page.getByRole("button", { name: "Test microphone" }).click()
   await expect(
     page.getByText(/Waiting for microphone permission/),
   ).toBeVisible()
@@ -366,7 +362,7 @@ test("An empty recording cannot pass the microphone check", async ({
     })
   })
   await openCheck(page)
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+  await page.getByRole("button", { name: "Test microphone" }).click()
   await expect(page.getByRole("alert")).toContainText("Could not record")
   await expect(
     page.getByRole("button", { name: "Start interview" }),
@@ -395,19 +391,21 @@ test("Revoking permission during the final API check cannot report readiness", a
     "Microphone permission is no longer available",
   )
   release?.()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Start interview" }),
   ).toBeDisabled()
-  await expect(
-    page.getByText("Microphone and connection checks passed."),
-  ).toHaveCount(0)
   expect(await page.evaluate("window.micResources.revoked.length")).toBe(1)
 })
 
 test("An unresponsive API times out and allows retry", async ({ page }) => {
   await openCheck(page)
+  await expect(
+    page.getByRole("button", { name: "Retry connection" }),
+  ).toHaveCount(0)
   await page.route(sessionPath, () => {})
+  // The retry button shows only after a failed check.
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")))
   await page.getByRole("button", { name: "Retry connection" }).click()
   await expect(page.getByText("Connection: Checking…")).toBeVisible()
   await expect(page.getByRole("alert")).toContainText(
@@ -420,5 +418,5 @@ test("An unresponsive API times out and allows retry", async ({ page }) => {
   await page.unroute(sessionPath)
   await mockSession(page)
   await page.getByRole("button", { name: "Retry connection" }).click()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
 })

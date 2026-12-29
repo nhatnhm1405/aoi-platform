@@ -46,8 +46,7 @@ export function CameraCheck({
     >
       <h2 className="font-medium">Camera</h2>
       <p className="text-sm text-muted-foreground">
-        Check your camera before starting in voice or text mode. Video is not
-        recorded or sent.
+        Video is not recorded or sent.
       </p>
       {camera.state === "ready" ? (
         <>
@@ -65,17 +64,8 @@ export function CameraCheck({
         </>
       ) : (
         <>
-          {permission && (
-            <p className="text-sm">
-              Camera permission:{" "}
-              {
-                {
-                  granted: "Allowed",
-                  denied: "Blocked",
-                  prompt: "Not granted yet",
-                }[permission]
-              }
-            </p>
+          {permission === "denied" && (
+            <p className="text-sm">Camera permission: Blocked</p>
           )}
           {camera.state === "error" && (
             <p role="alert" className="text-sm text-destructive">

@@ -59,8 +59,7 @@ export function CreateSession({
         <DialogHeader>
           <DialogTitle>Create interview session</DialogTitle>
           <DialogDescription className="[overflow-wrap:anywhere]">
-            Create a draft for {candidateName}, then choose questions and
-            criteria.
+            For {candidateName}
           </DialogDescription>
         </DialogHeader>
         <form

@@ -118,8 +118,7 @@ export function SessionSettingsFields({
         Require camera check
       </label>
       <p className="text-sm text-muted-foreground sm:col-span-2">
-        Times use your device&apos;s time zone. Leave them blank for no time
-        limit on starting. Once started, the candidate gets the full duration.
+        Times use your device&apos;s time zone. Blank means no limit.
       </p>
     </fieldset>
   )

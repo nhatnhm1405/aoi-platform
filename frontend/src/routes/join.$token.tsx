@@ -222,14 +222,13 @@ function AccessScreen({
     case "expired":
       return (
         <StatusMessage icon={Clock} title="Link expired">
-          The time to join this interview has passed. Contact HR if you still
-          need to take it.
+          Contact HR if you still need to take the interview.
         </StatusMessage>
       )
     case "cancelled":
       return (
         <StatusMessage icon={CircleX} title="Interview cancelled">
-          This interview has been cancelled. Contact HR for details.
+          Contact HR for details.
         </StatusMessage>
       )
   }

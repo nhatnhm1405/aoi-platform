@@ -73,7 +73,7 @@ async function openCheck(page: Page, required: boolean | null = true) {
   })
   await page.goto("/join/camera-test")
   await page.getByRole("button", { name: "Confirm", exact: true }).click()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
   expect(await page.evaluate("window.cameraSpy.requests")).toEqual([])
   return session
 }
@@ -125,8 +125,8 @@ test("Preview stays local, fits mobile and stops when voice interview starts", a
   const voice = page.getByText("Start interview", { exact: true })
   const text = page.getByText("Continue using text")
   await expect(text).toBeDisabled()
-  await page.getByText("Record a 3-second sample").click()
-  await expect(page.getByText(/Test recording complete/)).toBeVisible()
+  await page.getByText("Test microphone").click()
+  await expect(page.getByText("Play it back to check the sound.")).toBeVisible()
   await expect(voice).toBeDisabled()
   await enable(page)
   const video = page.locator("video")
@@ -137,7 +137,7 @@ test("Preview stays local, fits mobile and stops when voice interview starts", a
   ).toBeLessThanOrEqual(390)
   // Record again with an active camera to catch accidental mixing of tracks.
   await page.getByText("Record again").click()
-  await expect(page.getByText(/Test recording complete/)).toBeVisible({
+  await expect(page.getByText("Play it back to check the sound.")).toBeVisible({
     timeout: 10000,
   })
   await expect(voice).toBeEnabled()
@@ -186,8 +186,10 @@ for (const mode of ["Start interview", "Continue using text"]) {
   test(`${mode} uses the refreshed camera requirement`, async ({ page }) => {
     const session = await openCheck(page, false)
     if (mode === "Start interview") {
-      await page.getByText("Record a 3-second sample").click()
-      await expect(page.getByText(/Test recording complete/)).toBeVisible()
+      await page.getByText("Test microphone").click()
+      await expect(
+        page.getByText("Play it back to check the sound."),
+      ).toBeVisible()
     }
     session.require_camera = true
     await page.getByText(mode, { exact: true }).click()
@@ -196,6 +198,8 @@ for (const mode of ["Start interview", "Continue using text"]) {
     expect(session.starts).toBe(0)
     await enable(page)
     session.require_camera = false
+    // The retry button shows only after a failed check.
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")))
     await page.getByText("Retry connection").click()
     await expect(page.getByRole("region", { name: "Camera" })).toHaveCount(0)
     await expectStopped(page)
@@ -213,7 +217,7 @@ test("A track ending during the final check blocks Start", async ({ page }) => {
     await route.fallback()
   })
   await page.getByText("Continue using text").click()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
   await expect(page.getByRole("alert")).toContainText("Camera disconnected")
   await expect(page.getByText("Continue using text")).toBeDisabled()
   await expectStopped(page)
@@ -236,6 +240,8 @@ test("A late camera grant is released after HR disables the check", async ({
   await page.getByText("Enable camera").click()
   await expect(page.getByText(/Waiting for camera permission/)).toBeVisible()
   session.require_camera = false
+  // The retry button shows only after a failed check.
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")))
   await page.getByText("Retry connection").click()
   await expect(page.getByRole("region", { name: "Camera" })).toHaveCount(0)
   await page.evaluate("window.grantCamera()")
@@ -287,7 +293,7 @@ test("Permission labels do not decide readiness and a mic failure allows text", 
       throw new DOMException("Missing microphone", "NotFoundError")
     }
   })
-  await page.getByText("Record a 3-second sample").click()
+  await page.getByText("Test microphone").click()
   await expect(page.getByText(/No microphone was found/)).toBeVisible()
   await expect(
     page.getByText("Start interview", { exact: true }),

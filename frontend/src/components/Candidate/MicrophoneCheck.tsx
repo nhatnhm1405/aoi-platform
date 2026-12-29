@@ -8,13 +8,6 @@ import { Button } from "@/components/ui/button"
 import { useCameraCheck } from "@/hooks/useCameraCheck"
 import { useMicrophoneCheck } from "@/hooks/useMicrophoneCheck"
 
-const permissionLabels = {
-  prompt: "Not granted yet",
-  granted: "Allowed",
-  denied: "Blocked",
-  unavailable: "Unavailable",
-}
-
 export function MicrophoneCheck({
   requireCamera,
   checkConnection,
@@ -33,7 +26,8 @@ export function MicrophoneCheck({
     "checking",
   )
   const [connectionError, setConnectionError] = useState<string | null>(null)
-  const [checked, setChecked] = useState(false)
+  // The connection box stays hidden until a check fails.
+  const [connectionFailed, setConnectionFailed] = useState(false)
   const attempt = useRef(0)
   const pending = useRef<AbortController | null>(null)
   const microphoneReady = useRef(false)
@@ -54,7 +48,6 @@ export function MicrophoneCheck({
     const timeout = setTimeout(() => controller.abort(), 8000)
     setConnection("checking")
     setConnectionError(null)
-    setChecked(false)
     try {
       const session = await checkConnection(controller.signal)
       if (id !== attempt.current) return null
@@ -62,10 +55,12 @@ export function MicrophoneCheck({
       if (session.access_state !== "ready")
         throw new Error("Session unavailable")
       setConnection("ready")
+      setConnectionFailed(false)
       return session
     } catch (cause) {
       if (id !== attempt.current) return null
       setConnection("error")
+      setConnectionFailed(true)
       setConnectionError(
         cause instanceof AxiosError && cause.response?.status === 401
           ? "This link is no longer valid. Contact HR for a new link."
@@ -84,10 +79,10 @@ export function MicrophoneCheck({
       attempt.current++
       pending.current?.abort()
       setConnection("error")
+      setConnectionFailed(true)
       setConnectionError(
         "You are offline. Reconnect and check the connection again.",
       )
-      setChecked(false)
     }
     window.addEventListener("offline", offline)
     return () => {
@@ -105,10 +100,7 @@ export function MicrophoneCheck({
   async function start(mode: "voice" | "text") {
     const session = await verifyConnection()
     if (!session || (session.require_camera === true && !isLive())) return
-    if (mode === "voice") {
-      if (!microphoneReady.current) return
-      setChecked(true)
-    }
+    if (mode === "voice" && !microphoneReady.current) return
     onStart?.(mode)
   }
 
@@ -116,27 +108,25 @@ export function MicrophoneCheck({
     <>
       <Title>{requireCamera ? "Device check" : "Microphone check"}</Title>
       {requireCamera && <CameraCheck camera={camera} enable={enable} />}
-      <p className="text-sm text-muted-foreground">
-        Record a short sample and play it back to check that you can be heard.
-        Your test recording stays on this device and is discarded when you
-        leave.
-      </p>
       <section
         className="flex flex-col gap-4 rounded-lg border p-4"
         aria-label="Microphone"
       >
-        <p className="text-sm">
-          Microphone permission:{" "}
-          <strong>{permissionLabels[mic.permission]}</strong>
+        {requireCamera && <h2 className="font-medium">Microphone</h2>}
+        <p className="text-sm text-muted-foreground">
+          This test stays on your device.
         </p>
-        <p className="text-sm" role="status">
+        {mic.permission === "denied" && (
+          <p className="text-sm">Microphone permission: Blocked</p>
+        )}
+        <p className="text-sm empty:hidden" role="status">
           {mic.state === "requesting"
             ? "Waiting for microphone permission…"
             : mic.state === "recording"
               ? "Recording for 3 seconds. Say a few words…"
               : mic.state === "recorded"
-                ? "Test recording complete. Play it back to check the sound."
-                : "A short test recording is required."}
+                ? "Play it back to check the sound."
+                : null}
         </p>
         {mic.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -158,7 +148,6 @@ export function MicrophoneCheck({
           variant="outline"
           disabled={busy || mic.permission === "unavailable"}
           onClick={() => {
-            setChecked(false)
             void mic.record()
           }}
         >
@@ -166,7 +155,7 @@ export function MicrophoneCheck({
             ? "Record again"
             : mic.state === "error"
               ? "Retry microphone"
-              : "Record a 3-second sample"}
+              : "Test microphone"}
         </Button>
         {busy && (
           <Button variant="outline" onClick={mic.cancel}>
@@ -174,31 +163,35 @@ export function MicrophoneCheck({
           </Button>
         )}
       </section>
-      <section
-        className="flex flex-col gap-4 rounded-lg border p-4"
-        aria-label="Connection"
-      >
-        <p className="text-sm" role="status">
-          Connection:{" "}
-          {connection === "checking"
-            ? "Checking…"
-            : connection === "ready"
-              ? "API reachable"
-              : "Failed"}
-        </p>
-        {connectionError && (
-          <p role="alert" className="text-sm text-destructive">
-            {connectionError}
-          </p>
-        )}
-        <Button
-          variant="outline"
-          disabled={connection === "checking"}
-          onClick={() => void verifyConnection()}
+      <p role="status" className="sr-only">
+        Connection:{" "}
+        {connection === "checking"
+          ? "Checking…"
+          : connection === "ready"
+            ? "Ready"
+            : "Failed"}
+      </p>
+      {connectionFailed && (
+        <section
+          className="flex flex-col gap-4 rounded-lg border p-4"
+          aria-label="Connection"
         >
-          Retry connection
-        </Button>
-      </section>
+          {connectionError && (
+            <p role="alert" className="text-sm text-destructive">
+              {connectionError}
+            </p>
+          )}
+          <Button
+            variant="outline"
+            disabled={connection === "checking"}
+            onClick={() => void verifyConnection()}
+          >
+            {connection === "checking"
+              ? "Checking connection…"
+              : "Retry connection"}
+          </Button>
+        </section>
+      )}
       <Button
         size="lg"
         disabled={!ready || starting}
@@ -213,11 +206,6 @@ export function MicrophoneCheck({
       >
         Continue using text
       </Button>
-      {checked && mic.state === "recorded" && (
-        <p role="status" className="text-sm">
-          Microphone and connection checks passed.
-        </p>
-      )}
     </>
   )
 }

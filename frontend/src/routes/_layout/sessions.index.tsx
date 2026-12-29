@@ -94,14 +94,7 @@ function Sessions() {
   })
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Interview sessions
-        </h1>
-        <p className="text-muted-foreground">
-          Status and progress of interview sessions
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight">Interview sessions</h1>
       <div className="grid gap-3 sm:grid-cols-3">
         <select
           aria-label="Filter by position"

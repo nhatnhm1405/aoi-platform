@@ -91,8 +91,7 @@ export function QuestionForm({
             {question ? "Edit question" : "Add question"}
           </DialogTitle>
           <DialogDescription>
-            Shared questions can be used across positions. Archive a question to
-            stop selecting it for interviews.
+            Questions are shared across positions.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -248,12 +247,12 @@ export function QuestionDetails({
   const data = detail.data
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[85dvh] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>Question details</DialogTitle>
-          <DialogDescription>
-            Question content and assessment criteria.
-          </DialogDescription>
         </DialogHeader>
         {detail.isPending && <p>Loading question...</p>}
         {detail.isError && (
