@@ -2,13 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import axios from "axios"
 import { QRCodeSVG } from "qrcode.react"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 
 import { type SessionDetail, SessionsService } from "@/client"
-import { SessionCriteria } from "@/components/Sessions/SessionCriteria"
-import { SessionQuestions } from "@/components/Sessions/SessionQuestions"
 import { SessionResults } from "@/components/Sessions/SessionResults"
-import { SessionSettings } from "@/components/Sessions/SessionSettings"
+import {
+  type PanelState,
+  SessionSetup,
+} from "@/components/Sessions/SessionSetup"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,6 +36,13 @@ function SessionConfiguration() {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [pending, setPending] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [tab, setTab] = useState("Settings")
+  const [states, setStates] = useState<Record<string, PanelState>>({})
+  const onState = useCallback(
+    (label: string, state: PanelState) =>
+      setStates((current) => ({ ...current, [label]: state })),
+    [],
+  )
   const { currentUser } = Route.useRouteContext()
   const { sessionId } = Route.useParams()
   const cache = useQueryClient()
@@ -47,6 +55,7 @@ function SessionConfiguration() {
         .data,
   })
   function onSaved(session: SessionDetail) {
+    setLinkError([])
     // A delayed save response must not re-enable editing after cancellation.
     cache.setQueryData<SessionDetail>(
       ["sessions", "detail", sessionId],
@@ -65,6 +74,13 @@ function SessionConfiguration() {
       !window.confirm("The previous link will stop working. Continue?")
     )
       return
+    // Opening uses the saved session, so unsaved edits would be lost.
+    const unsaved = Object.keys(states).find((label) => states[label].unsaved)
+    if (!reissue && unsaved) {
+      setTab(unsaved)
+      setLinkError([`Save your changes in ${unsaved} before opening.`])
+      return
+    }
     setPending(true)
     setLinkError([])
     try {
@@ -251,23 +267,15 @@ function SessionConfiguration() {
             session={detail.data}
             isHR={currentUser.role === "hr"}
           >
-            <SessionSettings
-              key={`settings-${sessionId}-${detail.data.status}`}
+            <SessionSetup
+              key={`${sessionId}-${detail.data.status}`}
               session={detail.data}
               canWrite={canWrite}
               onSaved={onSaved}
-            />
-            <SessionQuestions
-              key={`questions-${sessionId}-${detail.data.status}`}
-              session={detail.data}
-              canWrite={canWrite}
-              onSaved={onSaved}
-            />
-            <SessionCriteria
-              key={`criteria-${sessionId}-${detail.data.status}`}
-              session={detail.data}
-              canWrite={canWrite}
-              onSaved={onSaved}
+              onState={onState}
+              tab={tab}
+              onTab={setTab}
+              states={states}
             />
           </SessionResults>
         </>
