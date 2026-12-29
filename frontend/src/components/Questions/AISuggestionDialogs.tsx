@@ -73,8 +73,7 @@ export function GenerateQuestions({
         <DialogHeader>
           <DialogTitle>Generate AI questions</DialogTitle>
           <DialogDescription>
-            Create drafts from the job description. Review and approve each
-            question before using it in an interview.
+            Drafts need your approval before use.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -243,8 +242,7 @@ export function ApproveQuestion({
         <DialogHeader>
           <DialogTitle>Approve question</DialogTitle>
           <DialogDescription>
-            Approved questions become active and available for interview
-            selection.
+            Approved questions can be used in interviews.
           </DialogDescription>
         </DialogHeader>
         <p className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">

@@ -98,10 +98,7 @@ export function CandidateForm({
           <DialogTitle>
             {candidate ? "Edit candidate" : "Add candidate"}
           </DialogTitle>
-          <DialogDescription>
-            Each profile belongs to one position. For another application,
-            create a new profile.
-          </DialogDescription>
+          <DialogDescription>One profile per position.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
@@ -254,12 +251,12 @@ export function CandidateDetails({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[85dvh] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>Candidate details</DialogTitle>
-          <DialogDescription>
-            Profile and interview session history.
-          </DialogDescription>
         </DialogHeader>
         {detail.isPending && <p>Loading candidate...</p>}
         {detail.isError && (

@@ -102,8 +102,7 @@ export function SessionQuestions({
       </div>
       {session.question_count > selected.length && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          Select at least {session.question_count} questions to match the
-          session settings.
+          Select at least {session.question_count} questions.
         </p>
       )}
       <ol className="grid gap-3" aria-label="Selected questions">
@@ -223,8 +222,7 @@ export function SessionQuestions({
             ))}
             {available?.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No matching active questions. Approved AI questions appear here
-                after refreshing.
+                No matching active questions.
               </p>
             )}
           </section>

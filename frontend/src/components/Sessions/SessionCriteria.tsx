@@ -102,8 +102,7 @@ export function SessionCriteria({
     >
       <h2 className="text-lg font-semibold">Evaluation criteria</h2>
       <p className="text-sm text-muted-foreground">
-        Save your questions first, then suggest criteria from their skills. You
-        can adjust each criterion and its weight.
+        Save your questions first, then suggest criteria.
       </p>
       {canWrite && (
         <div className="grid gap-3">
@@ -234,7 +233,7 @@ export function SessionCriteria({
         {canWrite && total !== 100 && (
           <p className="text-sm text-amber-700 dark:text-amber-400">
             {session.status === "draft"
-              ? "Draft criteria can be saved now. Total weight must reach 100% before opening the session."
+              ? "Total weight must reach 100% before opening the session."
               : "Total weight must be 100% to save an open session."}
           </p>
         )}

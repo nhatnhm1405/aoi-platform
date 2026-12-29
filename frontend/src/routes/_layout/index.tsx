@@ -34,9 +34,6 @@ function Dashboard() {
             {roleLabels[currentUser.role]} console
           </p>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome back, nice to see you again!
-          </p>
         </div>
         <Button
           variant="outline"

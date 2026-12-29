@@ -209,9 +209,7 @@ test("An invalid link does not sign staff out", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/join\/not-a-real-token$/)
 
   await page.goto("/")
-  await expect(
-    page.getByText("Welcome back, nice to see you again!"),
-  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
 })
 
 for (const [state, heading, extra] of [

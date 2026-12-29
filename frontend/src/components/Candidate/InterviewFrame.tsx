@@ -6,9 +6,9 @@ import { type OrbState, VoiceOrb } from "@/components/Interview/VoiceOrb"
 const phaseLabels: Record<OrbState, string> = {
   idle: "Getting ready",
   speaking: "Playing question",
-  listening: "Ready for your answer",
-  recording: "Recording your answer",
-  thinking: "Processing your answer",
+  listening: "Your turn",
+  recording: "Recording",
+  thinking: "Processing",
 }
 
 export function InterviewFrame({
@@ -34,7 +34,7 @@ export function InterviewFrame({
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={answered}
-        aria-valuetext={`${answered} of ${total} base questions answered`}
+        aria-valuetext={`${answered} of ${total} questions answered`}
         className="h-0.5 bg-secondary"
       >
         <div
@@ -44,10 +44,7 @@ export function InterviewFrame({
           }}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm tabular-nums text-muted-foreground sm:px-6">
-        <span>
-          Answered: {answered} / {total}
-        </span>
+      <div className="flex justify-end px-4 py-4 text-sm tabular-nums text-muted-foreground sm:px-6">
         <span role="timer" aria-label="Time remaining">
           {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
         </span>
@@ -63,9 +60,8 @@ export function InterviewFrame({
           {phaseLabels[phase]}
         </p>
         <div className="flex w-full max-w-xl min-w-0 flex-col gap-4 text-center">
-          <h1 className="text-sm text-muted-foreground">
-            {turn.is_follow_up ? "Follow-up question" : "Interview question"}
-          </h1>
+          {/* Follow-ups look the same on purpose: candidates need not know. */}
+          <h1 className="sr-only">Interview question</h1>
           <p className="whitespace-pre-wrap break-words text-xl font-medium leading-snug tracking-tight sm:text-2xl">
             {turn.question_text}
           </p>

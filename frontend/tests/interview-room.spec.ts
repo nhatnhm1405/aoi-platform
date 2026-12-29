@@ -44,11 +44,11 @@ for (const colorScheme of ["light", "dark"] as const) {
           fullPage: true,
         })
         await page.getByRole("button", { name: "Confirm", exact: true }).click()
-        await expect(page.getByText("Connection: API reachable")).toBeVisible()
-        await page
-          .getByRole("button", { name: "Record a 3-second sample" })
-          .click()
-        await expect(page.getByText(/Test recording complete/)).toBeVisible()
+        await expect(page.getByText("Connection: Ready")).toBeVisible()
+        await page.getByRole("button", { name: "Test microphone" }).click()
+        await expect(
+          page.getByText("Play it back to check the sound."),
+        ).toBeVisible()
         const start = page.waitForResponse("**/api/v1/candidate/session/start")
         await page
           .getByRole("button", { name: "Start interview", exact: true })
@@ -77,7 +77,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         )
         await page.waitForTimeout(1100)
         await page.getByRole("button", { name: "Stop recording" }).click()
-        await expect(page.getByText("Recording ready to send.")).toBeVisible()
+        await expect(page.getByText("Ready to send")).toBeVisible()
         // The live transcript of fake AI is the answer (issue #111).
         const voice = page.waitForResponse("**/answer/live")
         await page
@@ -112,16 +112,14 @@ for (const colorScheme of ["light", "dark"] as const) {
           ).toBeVisible()
         }
         expect(starts).toBe(0)
-        await page
-          .getByRole("button", { name: "Text answer", exact: true })
-          .click()
+        await page.getByRole("button", { name: "Text", exact: true }).click()
         await page
           .getByLabel("Type your answer")
           .fill(
             "I planned the work, tested each step and reviewed the outcome.",
           )
         await expect(
-          page.getByRole("button", { name: "Text answer", exact: true }),
+          page.getByRole("button", { name: "Text", exact: true }),
         ).toHaveAttribute("aria-pressed", "true")
         await expect(
           page.getByRole("button", { name: "Send answer", exact: true }),

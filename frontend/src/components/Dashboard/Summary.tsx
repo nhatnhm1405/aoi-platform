@@ -128,14 +128,10 @@ export function ResultsChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Interview results</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          HR decisions across completed sessions. A candidate may have more than
-          one session.
-        </p>
+        <CardTitle>Interview session results</CardTitle>
       </CardHeader>
       <CardContent>
-        <figure aria-label="Interview results" className="grid gap-5">
+        <figure aria-label="Interview session results" className="grid gap-5">
           <figcaption className="text-sm text-muted-foreground">
             {total === 0
               ? "No completed sessions yet."

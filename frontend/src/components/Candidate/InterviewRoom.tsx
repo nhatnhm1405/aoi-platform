@@ -18,10 +18,11 @@ const liveLabels = {
   connecting: "Connecting live transcript…",
   listening: "Live transcript",
   finishing: "Finishing the transcript…",
-  done: "Your answer as we heard it",
-  failed:
-    "Live transcript is unavailable. Your recording will be transcribed when you send it.",
+  done: "What we heard",
+  failed: "Live transcript unavailable. You can still send your recording.",
 } as const
+
+const MAX_ANSWER_LENGTH = 5000
 
 export function InterviewRoom({
   token,
@@ -76,7 +77,7 @@ function AnswerTurn({
   const [error, setError] = useState<string | null>(null)
   const [terminal, setTerminal] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const [audioStatus, setAudioStatus] = useState("Loading question audio…")
+  const [audioFailed, setAudioFailed] = useState(false)
   const [autoPlay, setAutoPlay] = useState(true)
   const [audioPlaying, setAudioPlaying] = useState(false)
   const [remaining, setRemaining] = useState(turn.remaining_seconds)
@@ -111,13 +112,9 @@ function AnswerTurn({
         if (controller.signal.aborted) return
         url = URL.createObjectURL(data as Blob)
         setAudioUrl(url)
-        setAudioStatus("Play the audio, or read the question below.")
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setAudioStatus(
-            "Question audio is unavailable. Read the question below.",
-          )
+        if (!controller.signal.aborted) setAudioFailed(true)
       })
     return () => {
       controller.abort()
@@ -185,7 +182,11 @@ function AnswerTurn({
 
   const submit = async () => {
     if (pending.current || terminal) return
-    if (mode === "text" ? !text.trim() || text.trim().length > 5000 : !mic.blob)
+    if (
+      mode === "text"
+        ? !text.trim() || text.trim().length > MAX_ANSWER_LENGTH
+        : !mic.blob
+    )
       return
     pending.current = true
     setBusy(true)
@@ -306,9 +307,11 @@ function AnswerTurn({
       phase={phase}
       audio={
         <>
-          <p role="status" className="text-sm text-muted-foreground">
-            {audioStatus}
-          </p>
+          {audioFailed && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Audio unavailable
+            </p>
+          )}
           {audioUrl && (
             <audio
               ref={audio}
@@ -322,9 +325,7 @@ function AnswerTurn({
               onEnded={() => setAudioPlaying(false)}
               onError={() => {
                 setAudioPlaying(false)
-                setAudioStatus(
-                  "Question audio is unavailable. Read the question above.",
-                )
+                setAudioFailed(true)
               }}
             >
               <track kind="captions" />
@@ -343,7 +344,12 @@ function AnswerTurn({
         className="flex min-w-0 flex-col gap-4"
       >
         <legend className="sr-only">Your answer</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
+        {/* biome-ignore lint/a11y/useSemanticElements: a nested fieldset would repeat the legend */}
+        <div
+          role="group"
+          aria-label="Answer mode"
+          className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1"
+        >
           <Button
             variant="ghost"
             className={`rounded-full ${mode === "voice" ? "bg-background shadow-sm" : "text-muted-foreground"}`}
@@ -351,7 +357,7 @@ function AnswerTurn({
             aria-pressed={mode === "voice"}
             onClick={() => changeMode("voice")}
           >
-            Voice answer
+            Voice
           </Button>
           <Button
             variant="ghost"
@@ -363,38 +369,40 @@ function AnswerTurn({
               changeMode("text")
             }}
           >
-            Text answer
+            Text
           </Button>
         </div>
         {mode === "text" ? (
           <>
-            <label htmlFor="answer-text" className="text-sm">
-              Type your answer
-            </label>
             <textarea
-              id="answer-text"
+              aria-label="Type your answer"
+              placeholder="Type your answer"
               value={text}
               onChange={(event) => setText(event.target.value)}
               rows={4}
-              maxLength={5000}
+              maxLength={MAX_ANSWER_LENGTH}
               className="max-h-80 w-full min-w-0 resize-y rounded-md border bg-background p-3 text-sm focus-visible:outline-ring"
             />
-            <span className="text-sm text-muted-foreground">
-              {text.trim().length} / 5000
-            </span>
+            {text.trim().length >= MAX_ANSWER_LENGTH * 0.9 && (
+              <span className="text-sm text-muted-foreground">
+                {text.trim().length} / {MAX_ANSWER_LENGTH}
+              </span>
+            )}
           </>
         ) : (
           <>
-            <p role="status" className="text-sm">
-              {mic.state === "recording"
-                ? "Recording… Stop when you have finished."
-                : mic.state === "requesting"
-                  ? "Waiting for microphone permission…"
-                  : mic.state === "converting"
-                    ? "Preparing your recording…"
-                    : mic.blob
-                      ? "Recording ready to send."
-                      : "Record your answer, up to 5 minutes."}
+            {/* While recording and converting, the line under the orb says it. */}
+            <p
+              role="status"
+              className="text-center text-sm text-muted-foreground empty:hidden"
+            >
+              {mic.state === "requesting"
+                ? "Waiting for microphone permission…"
+                : recording
+                  ? null
+                  : mic.blob
+                    ? "Ready to send"
+                    : "Up to 5 minutes"}
             </p>
             {mic.error && (
               <p role="alert" className="text-sm text-destructive">

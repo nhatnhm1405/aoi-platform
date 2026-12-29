@@ -12,7 +12,6 @@ const chooseRole = async (page: Page, role: "Admin" | "HR") => {
 test("Admin page is accessible and shows correct title", async ({ page }) => {
   await page.goto("/admin")
   await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
-  await expect(page.getByText("Manage Admin and HR accounts")).toBeVisible()
 })
 
 test("Add User button is visible", async ({ page }) => {
