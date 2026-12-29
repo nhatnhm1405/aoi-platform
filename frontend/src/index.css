@@ -110,6 +110,24 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Candidate screens: the teal of the AOI logo */
+.aoi-candidate {
+  --primary: #05806c;
+  --primary-foreground: #ffffff;
+  --ring: #05806c;
+  --aoi-icon-top: #16b59c;
+  --aoi-icon-bottom: #03705f;
+  --aoi-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .aoi-candidate {
+  --primary: #34cdb5;
+  --primary-foreground: #04201a;
+  --ring: #34cdb5;
+  --aoi-icon-top: #34cdb5;
+  --aoi-icon-bottom: #16b59c;
+}
+
 /* AOI prototype tokens: active only while a prototype page is mounted */
 :root:has(.aoi-proto) {
   --background: #ffffff;

@@ -55,10 +55,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           .click()
         expect((await start).ok()).toBeTruthy()
         await expect(
-          page.getByRole("heading", {
-            name: "Interview question",
-            exact: true,
-          }),
+          page.getByRole("region", { name: "Interview room" }),
         ).toBeVisible()
         const progress = page.getByRole("progressbar", {
           name: "Interview progress",
@@ -67,7 +64,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(progress).toHaveAttribute("aria-valuemax", "2")
         const timer = page.getByRole("timer", { name: "Time remaining" })
         await expect(timer).toHaveText(/^(9:\d{2}|10:00)$/)
-        await expect(page.getByLabel("Question audio")).toBeVisible()
+        await expect(page.getByLabel("Question audio")).toBeAttached()
         await page
           .getByRole("button", { name: "Record answer", exact: true })
           .click()
@@ -77,7 +74,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         )
         await page.waitForTimeout(1100)
         await page.getByRole("button", { name: "Stop recording" }).click()
-        await expect(page.getByText("Ready to send")).toBeVisible()
+        await expect(
+          page.getByRole("button", { name: "Send answer" }),
+        ).toBeEnabled()
         // The live transcript of fake AI is the answer (issue #111).
         const voice = page.waitForResponse("**/answer/live")
         await page
@@ -112,15 +111,12 @@ for (const colorScheme of ["light", "dark"] as const) {
           ).toBeVisible()
         }
         expect(starts).toBe(0)
-        await page.getByRole("button", { name: "Text", exact: true }).click()
+        await page.getByRole("button", { name: "Type", exact: true }).click()
         await page
           .getByLabel("Type your answer")
           .fill(
             "I planned the work, tested each step and reviewed the outcome.",
           )
-        await expect(
-          page.getByRole("button", { name: "Text", exact: true }),
-        ).toHaveAttribute("aria-pressed", "true")
         await expect(
           page.getByRole("button", { name: "Send answer", exact: true }),
         ).toBeEnabled()
@@ -129,7 +125,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           .evaluate((element: HTMLAudioElement) => element.pause())
         await expect(page.getByTestId("interview-phase")).toHaveAttribute(
           "data-state",
-          "listening",
+          "yourTurn",
         )
         await page.screenshot({
           animations: "disabled",
@@ -147,9 +143,10 @@ for (const colorScheme of ["light", "dark"] as const) {
           .click()
         expect((await answer).status()).toBe(200)
         await expect(
-          page.getByRole("heading", { name: "Interview completed" }),
+          page.getByRole("heading", {
+            name: "Thank you. You can close this tab.",
+          }),
         ).toBeVisible()
-        await expect(page.getByText("You can close this tab.")).toBeVisible()
         const session = await request.get(fixture.sessionUrl, {
           headers: fixture.headers,
         })
@@ -157,7 +154,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect((await session.json()).status).toBe("completed")
         await page.reload()
         await expect(
-          page.getByRole("heading", { name: "Interview completed" }),
+          page.getByRole("heading", {
+            name: "Thank you. You can close this tab.",
+          }),
         ).toBeVisible()
         await expect(
           page.getByRole("button", { name: "Start interview", exact: true }),

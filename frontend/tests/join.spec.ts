@@ -217,7 +217,7 @@ for (const [state, heading, extra] of [
   ["cancelled", "Interview cancelled", {}],
   [
     "completed",
-    "Interview completed",
+    "Thank you. You can close this tab.",
     { progress: { answered_base: 1, question_count: 1 } },
   ],
 ] as const) {
@@ -256,13 +256,13 @@ test("SESSION_ENDED shows completion without another session read", async ({
 }) => {
   const reads = await mockResumeConflict(page, "SESSION_ENDED", ["in_progress"])
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
   expect(reads()).toBe(1)
 })
 
 for (const [state, heading] of [
-  ["completed", "Interview completed"],
+  ["completed", "Thank you. You can close this tab."],
   ["expired", "Link expired"],
   ["cancelled", "Interview cancelled"],
 ]) {
@@ -299,7 +299,7 @@ test("SESSION_NOT_AVAILABLE polls every five seconds during grace", async ({
   await expect.poll(reads).toBe(3)
   await page.clock.fastForward(5000)
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
   expect(reads()).toBe(4)
 })

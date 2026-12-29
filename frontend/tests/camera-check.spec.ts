@@ -103,7 +103,7 @@ for (const required of [false, null]) {
     await expect(page.getByRole("region", { name: "Camera" })).toHaveCount(0)
     await page.getByText("Continue using text").click()
     await expect(
-      page.getByRole("heading", { name: "Interview question" }),
+      page.getByRole("region", { name: "Interview room" }),
     ).toBeVisible()
     expect(await page.evaluate("window.cameraSpy.requests")).toEqual([])
   })
@@ -143,7 +143,7 @@ test("Preview stays local, fits mobile and stops when voice interview starts", a
   await expect(voice).toBeEnabled()
   await voice.click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
   await expectStopped(page)
   expect(await page.evaluate("window.cameraSpy.recordedVideoCounts")).toEqual([
@@ -176,7 +176,7 @@ for (const [name, message] of [
     await expect(page.getByText("Camera ready")).toBeVisible()
     await text.click()
     await expect(
-      page.getByRole("heading", { name: "Interview question" }),
+      page.getByRole("region", { name: "Interview room" }),
     ).toBeVisible()
     await expectStopped(page)
   })
@@ -263,7 +263,7 @@ test("The latest session can drop the camera requirement during Start", async ({
   })
   await page.getByText("Continue using text").click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
   await expectStopped(page)
   expect(session.starts).toBe(1)
@@ -300,7 +300,7 @@ test("Permission labels do not decide readiness and a mic failure allows text", 
   ).toBeDisabled()
   await page.getByText("Continue using text").click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
   await expectStopped(page)
 })
