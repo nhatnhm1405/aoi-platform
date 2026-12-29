@@ -1,9 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
-import { useId, useRef, useState } from "react"
+import { ChevronDown, X } from "lucide-react"
+import { useEffect, useId, useRef, useState } from "react"
 
-import { type SessionDetail, SessionsService } from "@/client"
+import { SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import type { PanelProps } from "./SessionSetup"
 import { useSessionErrors } from "./useSessionErrors"
 
 type EditableCriterion = {
@@ -13,15 +15,27 @@ type EditableCriterion = {
   weight: string
 }
 
+// Order is left out: criteria saved together may come back in another order.
+function fingerprint(
+  items: { name: string; description?: string | null; weight: string }[],
+) {
+  return JSON.stringify(
+    items
+      .map((item) => [
+        item.name.trim(),
+        item.description?.trim() ?? "",
+        Number(item.weight),
+      ])
+      .sort(),
+  )
+}
+
 export function SessionCriteria({
   session,
   canWrite,
   onSaved,
-}: {
-  session: SessionDetail
-  canWrite: boolean
-  onSaved: (session: SessionDetail) => void
-}) {
+  onState,
+}: PanelProps) {
   const keyPrefix = useId()
   const nextKey = useRef(0)
   function newKey() {
@@ -37,6 +51,7 @@ export function SessionCriteria({
       weight: String(item.weight_percent),
     })),
   )
+  const [expanded, setExpanded] = useState<string>()
   const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
   const [confirmSuggestions, setConfirmSuggestions] = useState(false)
@@ -84,6 +99,20 @@ export function SessionCriteria({
       (sum, item) => sum + Math.round(Number(item.weight || 0) * 100),
       0,
     ) / 100
+  const unsaved =
+    fingerprint(items) !==
+    fingerprint(
+      session.criteria.map((item) => ({
+        name: item.name,
+        description: item.description,
+        weight: String(item.weight_percent),
+      })),
+    )
+  const missing = total === 100 ? "" : `${total}%`
+  useEffect(
+    () => onState("Criteria", { unsaved, missing }),
+    [onState, unsaved, missing],
+  )
   function edit(key: string, values: Partial<EditableCriterion>) {
     setItems(
       items.map((item) => (item.key === key ? { ...item, ...values } : item)),
@@ -96,17 +125,12 @@ export function SessionCriteria({
     suggest.mutate()
   }
   return (
-    <section
-      className="grid min-w-0 gap-4 rounded-xl border p-4"
-      aria-label="Session criteria"
-    >
-      <h2 className="text-lg font-semibold">Evaluation criteria</h2>
-      <p className="text-sm text-muted-foreground">
-        Save your questions first, then suggest criteria from their skills. You
-        can adjust each criterion and its weight.
-      </p>
+    <section className="grid min-w-0 gap-4" aria-label="Session criteria">
       {canWrite && (
         <div className="grid gap-3">
+          <p className="text-sm text-muted-foreground">
+            Save your questions first, then suggest criteria.
+          </p>
           <Button
             variant="outline"
             className="justify-self-start"
@@ -153,78 +177,93 @@ export function SessionCriteria({
           }
         }}
       >
-        {items.map((item, index) => (
-          <fieldset
-            key={item.key}
-            disabled={!canWrite || pending}
-            className="grid min-w-0 gap-3 rounded-md border p-3"
-          >
-            <legend className="px-1 text-sm font-medium">
-              Criterion {index + 1}
-            </legend>
-            <label
-              className="grid gap-2"
-              htmlFor={`criterion-name-${item.key}`}
-            >
-              Name
-              <Input
-                id={`criterion-name-${item.key}`}
-                required
-                maxLength={100}
-                value={item.name}
-                onChange={(event) =>
-                  edit(item.key, { name: event.target.value })
-                }
-              />
-            </label>
-            <label
-              className="grid gap-2"
-              htmlFor={`criterion-description-${item.key}`}
-            >
-              Description
-              <textarea
-                id={`criterion-description-${item.key}`}
-                className="min-h-20 w-full min-w-0 rounded-md border bg-background p-2 text-sm"
-                value={item.description}
-                onChange={(event) =>
-                  edit(item.key, { description: event.target.value })
-                }
-              />
-            </label>
-            <label
-              className="grid gap-2"
-              htmlFor={`criterion-weight-${item.key}`}
-            >
-              Weight (%)
-              <Input
-                id={`criterion-weight-${item.key}`}
-                type="number"
-                required
-                min={0.01}
-                max={100}
-                step={0.01}
-                value={item.weight}
-                onChange={(event) =>
-                  edit(item.key, { weight: event.target.value })
-                }
-              />
-            </label>
-            {canWrite && (
-              <Button
-                type="button"
-                variant="outline"
-                className="justify-self-start"
-                aria-label={`Remove criterion ${index + 1}`}
-                onClick={() => {
-                  setItems(items.filter((other) => other.key !== item.key))
-                  setSaved(false)
-                }}
-              >
-                Remove criterion
-              </Button>
-            )}
-          </fieldset>
-        ))}
+        {items.length > 0 && (
+          <div className="min-w-0 divide-y rounded-xl border">
+            {items.map((item, index) => {
+              const open = expanded === item.key
+              return (
+                <fieldset
+                  key={item.key}
+                  aria-label={`Criterion ${index + 1}`}
+                  className="flex min-w-0 flex-wrap items-center gap-2 p-3"
+                >
+                  <Input
+                    aria-label="Name"
+                    placeholder="Criterion name"
+                    className="basis-full sm:flex-1 sm:basis-0"
+                    required
+                    maxLength={100}
+                    disabled={!canWrite || pending}
+                    value={item.name}
+                    onChange={(event) =>
+                      edit(item.key, { name: event.target.value })
+                    }
+                  />
+                  <Input
+                    aria-label="Weight (%)"
+                    className="w-24"
+                    type="number"
+                    required
+                    min={0.01}
+                    max={100}
+                    step={0.01}
+                    disabled={!canWrite || pending}
+                    value={item.weight}
+                    onChange={(event) =>
+                      edit(item.key, { weight: event.target.value })
+                    }
+                  />
+                  <span
+                    className="text-sm text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    %
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto"
+                    aria-expanded={open}
+                    aria-label={`Description of criterion ${index + 1}`}
+                    onClick={() => setExpanded(open ? undefined : item.key)}
+                  >
+                    Description
+                    <ChevronDown className={open ? "rotate-180" : undefined} />
+                  </Button>
+                  {canWrite && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={pending}
+                      aria-label={`Remove criterion ${index + 1}`}
+                      onClick={() => {
+                        setItems(items.filter((other) => other !== item))
+                        setSaved(false)
+                      }}
+                    >
+                      <X />
+                    </Button>
+                  )}
+                  {open && (
+                    <textarea
+                      aria-label="Description"
+                      placeholder="What a good answer shows"
+                      className="min-h-20 w-full min-w-0 rounded-md border bg-background p-2 text-sm"
+                      disabled={!canWrite || pending}
+                      value={item.description}
+                      onChange={(event) =>
+                        edit(item.key, { description: event.target.value })
+                      }
+                    />
+                  )}
+                </fieldset>
+              )
+            })}
+          </div>
+        )}
         {items.length === 0 && (
           <p className="text-sm text-muted-foreground">No criteria yet.</p>
         )}
@@ -234,7 +273,7 @@ export function SessionCriteria({
         {canWrite && total !== 100 && (
           <p className="text-sm text-amber-700 dark:text-amber-400">
             {session.status === "draft"
-              ? "Draft criteria can be saved now. Total weight must reach 100% before opening the session."
+              ? "Total weight must reach 100% before opening the session."
               : "Total weight must be 100% to save an open session."}
           </p>
         )}
@@ -253,7 +292,11 @@ export function SessionCriteria({
                     key: newKey(),
                     name: "",
                     description: "",
-                    weight: "100",
+                    // Whatever is left to reach 100%.
+                    weight:
+                      total < 100
+                        ? String(Math.round((100 - total) * 100) / 100)
+                        : "",
                   },
                 ])
                 setSaved(false)

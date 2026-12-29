@@ -1,74 +1,49 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
+import { useEffect, useState } from "react"
 
-import {
-  type QuestionPublic,
-  QuestionsService,
-  type SessionDetail,
-  type SessionQuestionPublic,
-  SessionsService,
-} from "@/client"
-import { Badge } from "@/components/ui/badge"
+import { type SessionQuestionPublic, SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { QuestionPicker } from "./QuestionPicker"
+import type { PanelProps } from "./SessionSetup"
 import { useSessionErrors } from "./useSessionErrors"
 
-async function loadQuestions(positionId: string) {
-  const pages = await Promise.all(
-    [{ shared: true }, { job_position_id: positionId }].map(async (scope) => {
-      const questions: QuestionPublic[] = []
-      let skip = 0
-      while (true) {
-        const { data } = await QuestionsService.listQuestions({
-          query: { ...scope, status: "active", limit: 200, skip },
-        })
-        questions.push(...data.data)
-        skip += data.data.length
-        if (skip >= data.count || data.data.length === 0) return questions
-      }
-    }),
-  )
-  return pages.flat()
+function ids(questions: SessionQuestionPublic[]) {
+  return questions.map((question) => question.question_id)
 }
 
 export function SessionQuestions({
   session,
   canWrite,
   onSaved,
-}: {
-  session: SessionDetail
-  canWrite: boolean
-  onSaved: (session: SessionDetail) => void
-}) {
+  onState,
+}: PanelProps) {
   const [selected, setSelected] = useState<SessionQuestionPublic[]>(
     session.questions,
   )
-  const [search, setSearch] = useState("")
+  const [expanded, setExpanded] = useState<string>()
   const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
-  const options = useQuery({
-    queryKey: ["questions", "session-options", session.job_position.id],
-    queryFn: () => loadQuestions(session.job_position.id),
-    enabled: canWrite,
-  })
   const mutation = useMutation({
     mutationFn: () =>
       SessionsService.setSessionQuestions({
         path: { session_id: session.id },
-        body: {
-          question_ids: selected.map((question) => question.question_id),
-        },
+        body: { question_ids: ids(selected) },
       }),
-    onError: (err: Error) => {
-      onError(err)
-      void options.refetch()
-    },
+    onError,
     onSuccess: ({ data }) => {
       setSelected(data.questions)
       setSaved(true)
       onSaved(data)
     },
   })
+  const needed = Math.max(session.question_count, 1)
+  const unsaved = ids(selected).join() !== ids(session.questions).join()
+  const missing = selected.length < needed ? `${selected.length}/${needed}` : ""
+  useEffect(
+    () => onState("Questions", { unsaved, missing }),
+    [onState, unsaved, missing],
+  )
   function change(next: SessionQuestionPublic[]) {
     setSelected(next)
     setSaved(false)
@@ -81,176 +56,131 @@ export function SessionQuestions({
     ]
     change(next)
   }
-  const available = options.data?.filter(
-    (question) =>
-      !selected.some((item) => item.question_id === question.id) &&
-      `${question.content} ${question.skill}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  )
   return (
-    <section
-      className="grid min-w-0 gap-4 rounded-xl border p-4"
-      aria-label="Session questions"
-    >
-      <div>
-        <h2 className="text-lg font-semibold">Questions</h2>
+    <section className="grid min-w-0 gap-4" aria-label="Session questions">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {selected.length} selected · {session.question_count} to be asked, in
           this order
         </p>
+        {canWrite && (
+          <QuestionPicker
+            positionId={session.job_position.id}
+            selectedIds={ids(selected)}
+            disabled={mutation.isPending}
+            onAdd={(questions) =>
+              change([
+                ...selected,
+                ...questions.map((question, index) => ({
+                  question_id: question.id,
+                  order_no: selected.length + index + 1,
+                  content: question.content,
+                  skill: question.skill,
+                  difficulty: question.difficulty,
+                })),
+              ])
+            }
+          />
+        )}
       </div>
-      {session.question_count > selected.length && (
+      {canWrite && missing && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          Select at least {session.question_count} questions to match the
-          session settings.
+          Select at least {needed} {needed === 1 ? "question" : "questions"}.
         </p>
       )}
-      <ol className="grid gap-3" aria-label="Selected questions">
-        {selected.map((question, index) => (
-          <li
-            key={question.question_id}
-            className="grid min-w-0 gap-2 rounded-md border p-3"
-          >
-            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {index + 1}. {question.content}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Badge
-                variant="secondary"
-                className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
-              >
-                {question.skill}
-              </Badge>
-              <Badge variant="outline">{question.difficulty}</Badge>
-            </div>
-            {canWrite && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={mutation.isPending || index === 0}
-                  aria-label={`Move question ${index + 1} up`}
-                  onClick={() => move(index, -1)}
-                >
-                  Up
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={mutation.isPending || index === selected.length - 1}
-                  aria-label={`Move question ${index + 1} down`}
-                  onClick={() => move(index, 1)}
-                >
-                  Down
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={mutation.isPending}
-                  aria-label={`Remove question ${index + 1}`}
-                  onClick={() =>
-                    change(
-                      selected.filter(
-                        (item) => item.question_id !== question.question_id,
-                      ),
-                    )
-                  }
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {selected.length === 0 && (
+      {selected.length === 0 ? (
         <p className="text-sm text-muted-foreground">No questions selected.</p>
-      )}
-      {canWrite && (
-        <>
-          <Input
-            aria-label="Search available questions"
-            placeholder="Search questions or skills"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {options.isPending && <p>Loading questions...</p>}
-          {options.isError && (
-            <p role="alert">
-              Unable to load questions.{" "}
-              <Button variant="link" onClick={() => options.refetch()}>
-                Retry questions
-              </Button>
-            </p>
-          )}
-          <section
-            className="grid max-h-80 gap-3 overflow-y-auto"
-            aria-label="Available questions"
-          >
-            {available?.map((question) => (
-              <div
-                key={question.id}
-                className="grid min-w-0 gap-2 rounded-md border p-3"
+      ) : (
+        <ol
+          className="min-w-0 divide-y rounded-xl border"
+          aria-label="Selected questions"
+        >
+          {selected.map((question, index) => {
+            const open = expanded === question.question_id
+            return (
+              <li
+                key={question.question_id}
+                className="flex min-w-0 items-start gap-1 p-2"
               >
-                <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                  {question.content}
-                </p>
-                <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {question.skill} · {question.difficulty}
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="justify-self-start"
-                  disabled={mutation.isPending}
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  className="flex min-w-0 flex-1 flex-col gap-x-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted sm:flex-row sm:items-baseline"
                   onClick={() =>
-                    change([
-                      ...selected,
-                      {
-                        question_id: question.id,
-                        order_no: selected.length + 1,
-                        content: question.content,
-                        skill: question.skill,
-                        difficulty: question.difficulty,
-                      },
-                    ])
+                    setExpanded(open ? undefined : question.question_id)
                   }
                 >
-                  Add question
-                </Button>
-              </div>
-            ))}
-            {available?.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                No matching active questions. Approved AI questions appear here
-                after refreshing.
-              </p>
-            )}
-          </section>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              disabled={options.isFetching}
-              onClick={() => options.refetch()}
-            >
-              Refresh questions
-            </Button>
-            <Button
-              disabled={mutation.isPending}
-              onClick={() => {
-                clearErrors()
-                setSaved(false)
-                mutation.mutate()
-              }}
-            >
-              {mutation.isPending ? "Saving..." : "Save questions"}
-            </Button>
-          </div>
-        </>
+                  <span
+                    className={
+                      open
+                        ? "min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                        : "min-w-0 flex-1 truncate"
+                    }
+                  >
+                    {index + 1}. {question.content}
+                  </span>
+                  <span className="min-w-0 truncate text-muted-foreground sm:max-w-48">
+                    {question.skill} · {question.difficulty}
+                  </span>
+                </button>
+                {canWrite && (
+                  <div className="flex shrink-0">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={mutation.isPending || index === 0}
+                      aria-label={`Move question ${index + 1} up`}
+                      onClick={() => move(index, -1)}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={
+                        mutation.isPending || index === selected.length - 1
+                      }
+                      aria-label={`Move question ${index + 1} down`}
+                      onClick={() => move(index, 1)}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      disabled={mutation.isPending}
+                      aria-label={`Remove question ${index + 1}`}
+                      onClick={() =>
+                        change(selected.filter((item) => item !== question))
+                      }
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
       )}
       {errors}
       {saved && <p role="status">Questions saved.</p>}
+      {canWrite && (
+        <Button
+          className="justify-self-start"
+          disabled={mutation.isPending}
+          onClick={() => {
+            clearErrors()
+            setSaved(false)
+            mutation.mutate()
+          }}
+        >
+          {mutation.isPending ? "Saving..." : "Save questions"}
+        </Button>
+      )}
     </section>
   )
 }

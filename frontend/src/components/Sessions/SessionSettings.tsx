@@ -1,9 +1,10 @@
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { type SessionDetail, SessionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import type { PanelProps } from "./SessionSetup"
 import { useSessionErrors } from "./useSessionErrors"
 
 export type SettingsValues = {
@@ -118,8 +119,7 @@ export function SessionSettingsFields({
         Require camera check
       </label>
       <p className="text-sm text-muted-foreground sm:col-span-2">
-        Times use your device&apos;s time zone. Leave them blank for no time
-        limit on starting. Once started, the candidate gets the full duration.
+        Times use your device&apos;s time zone. Blank means no limit.
       </p>
     </fieldset>
   )
@@ -129,11 +129,8 @@ export function SessionSettings({
   session,
   canWrite,
   onSaved,
-}: {
-  session: SessionDetail
-  canWrite: boolean
-  onSaved: (session: SessionDetail) => void
-}) {
+  onState,
+}: PanelProps) {
   const [values, setValues] = useState(() => settingsValues(session))
   const { errors, clearErrors, onError } = useSessionErrors(session.id)
   const [saved, setSaved] = useState(false)
@@ -149,12 +146,18 @@ export function SessionSettings({
       setSaved(true)
     },
   })
+  const unsaved =
+    JSON.stringify(settingsBody(values)) !==
+    JSON.stringify(settingsBody(settingsValues(session)))
+  useEffect(
+    () => onState("Settings", { unsaved, missing: "" }),
+    [onState, unsaved],
+  )
   return (
     <section
       className="grid min-w-0 gap-4 rounded-xl border p-4"
       aria-label="Session settings"
     >
-      <h2 className="text-lg font-semibold">Settings</h2>
       <form
         className="grid min-w-0 gap-4"
         onSubmit={(event) => {

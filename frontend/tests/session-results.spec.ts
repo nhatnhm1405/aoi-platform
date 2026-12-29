@@ -45,6 +45,10 @@ test("HR opens results from the list and records a decision", async ({
   })
   await page.getByRole("tab", { name: "Session details" }).click()
   await expect(page.getByText("I coordinated the release.")).toBeHidden()
+  // The three setup parts are stacked here, not in tabs inside this tab.
+  await expect(page.getByRole("tablist")).toHaveCount(1)
+  for (const name of ["Settings", "Questions", "Criteria"])
+    await expect(page.getByRole("heading", { name })).toBeVisible()
   await page.getByRole("tab", { name: "Results" }).click()
   const submit = page.getByRole("button", { name: "Submit decision" })
   await expect(submit).toBeDisabled()

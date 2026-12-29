@@ -81,12 +81,7 @@ function Candidates() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Candidates</h1>
-          <p className="text-muted-foreground">
-            Manage candidate profiles by position
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight">Candidates</h1>
         {canWrite && (
           <Button
             disabled={!positions.isSuccess}

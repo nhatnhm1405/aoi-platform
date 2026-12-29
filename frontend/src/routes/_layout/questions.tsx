@@ -108,12 +108,7 @@ function Questions() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Question Bank</h1>
-          <p className="text-muted-foreground">
-            Reusable questions for candidate interviews
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight">Question Bank</h1>
         {canWrite && (
           <div className="flex flex-wrap gap-2">
             <Button

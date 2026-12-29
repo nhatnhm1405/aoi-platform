@@ -69,7 +69,7 @@ async function openMock(
   )
   await page.goto("/join/voice-test")
   await page.getByRole("button", { name: "Confirm", exact: true }).click()
-  await expect(page.getByText("Connection: API reachable")).toBeVisible()
+  await expect(page.getByText("Connection: Ready")).toBeVisible()
 }
 
 function silentWav() {
@@ -102,9 +102,9 @@ test("Text-only entry works without a microphone; duplicate clicks send once and
   await page.getByRole("button", { name: "Continue using text" }).click()
   await page.getByRole("button", { name: "Continue interview" }).click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
-  await expect(page.getByText(/Question audio is unavailable/)).toBeVisible()
+  await expect(page.getByText("Audio unavailable")).toBeVisible()
   const textbox = page.getByLabel("Type your answer")
   await textbox.fill("   ")
   await expect(
@@ -141,36 +141,38 @@ test("Text-only entry works without a microphone; duplicate clicks send once and
   await page
     .getByRole("button", { name: "Send answer", exact: true })
     .dblclick()
-  await expect(
-    page.getByRole("button", { name: "Sending answer…" }),
-  ).toBeDisabled()
+  await expect(page.getByTestId("interview-phase")).toHaveAttribute(
+    "data-state",
+    "loading",
+  )
+  await expect(page.getByRole("button", { name: "Send answer" })).toHaveCount(0)
   await expect.poll(() => calls).toBe(1)
   complete?.()
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
 })
 
 async function openVoice(page: Page) {
   await openMock(page)
   await page.getByRole("button", { name: "Continue using text" }).click()
-  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
+  await page.getByRole("button", { name: "Answer by voice" }).click()
 }
 
 async function recordAnswer(page: Page, duration = 1100, again = false) {
   await page
     .getByRole("button", {
-      name: again ? "Re-record answer" : "Record answer",
+      name: again ? "Record again" : "Record answer",
       exact: true,
     })
     .click()
   const stop = page.getByRole("button", { name: "Stop recording" })
   await expect(stop).toBeVisible()
   await expect(page.getByRole("alert")).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Send answer" })).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Send answer" })).toHaveCount(0)
   await page.waitForTimeout(duration)
   await stop.click()
-  await expect(page.getByText("Recording ready to send.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Send answer" })).toBeEnabled()
 }
 
 function nextAnswer(mode: "voice" | "text") {
@@ -239,12 +241,14 @@ test("Re-record is disabled at zero while the current answer can still be sent",
   await page.clock.install()
   await openVoice(page)
   await recordAnswer(page)
-  const again = page.getByRole("button", { name: "Re-record answer" })
+  const again = page.getByRole("button", { name: "Record again" })
   await expect(again).toBeEnabled()
   await page.clock.fastForward(600000)
   await expect(page.getByRole("timer")).toHaveText("0:00")
   await expect(again).toBeDisabled()
-  await expect(page.getByRole("button", { name: "Text answer" })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Type", exact: true }),
+  ).toHaveCount(0)
   await page.route("**/api/v1/candidate/turns/turn-1/answer/voice", (route) =>
     route.fulfill({
       json: {
@@ -256,7 +260,7 @@ test("Re-record is disabled at zero while the current answer can still be sent",
   )
   await page.getByRole("button", { name: "Send answer" }).click()
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
 })
 
@@ -288,18 +292,14 @@ for (const [code, retry] of [
     await recordAnswer(page)
     const send = page.getByRole("button", { name: "Send answer", exact: true })
     await send.click()
-    const voice = page.getByRole("button", {
-      name: "Voice answer",
-      exact: true,
-    })
+    const voice = page.getByRole("button", { name: "Answer by voice" })
     if (code === "STT_EMPTY") {
       await expect(page.getByRole("alert")).toContainText(
         "record your answer again",
       )
-      await expect(voice).toHaveAttribute("aria-pressed", "true")
-      await expect(send).toBeDisabled()
+      await expect(send).toHaveCount(0)
       if (retry === "text")
-        await page.getByRole("button", { name: "Text answer" }).click()
+        await page.getByRole("button", { name: "Type", exact: true }).click()
     } else {
       await expect(page.getByLabel("Type your answer")).toBeVisible()
       await expect(page.getByRole("alert")).toContainText(
@@ -342,12 +342,12 @@ test("Switching to text while waiting for permission releases a late microphone"
   })
   await openMock(page)
   await page.getByRole("button", { name: "Continue using text" }).click()
-  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
+  await page.getByRole("button", { name: "Answer by voice" }).click()
   await page.getByRole("button", { name: "Record answer", exact: true }).click()
   await expect(
     page.getByText("Waiting for microphone permission…"),
   ).toBeVisible()
-  await page.getByRole("button", { name: "Text answer", exact: true }).click()
+  await page.getByRole("button", { name: "Type", exact: true }).click()
   await page.evaluate("window.grantLateMic()")
   await expect.poll(() => page.evaluate("window.lateMicReleased()")).toBe(true)
   await expect(page.getByLabel("Type your answer")).toBeVisible()
@@ -441,7 +441,7 @@ test("Retry after a lost final response recognizes the completed interview", asy
   )
   await page.getByRole("button", { name: "Send answer", exact: true }).click()
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
 })
 
@@ -449,17 +449,14 @@ test("Successful microphone check starts in voice mode and supports text while r
   page,
 }) => {
   await openMock(page)
-  await page.getByRole("button", { name: "Record a 3-second sample" }).click()
+  await page.getByRole("button", { name: "Test microphone" }).click()
   await expect(page.getByLabel("Test recording playback")).toBeVisible()
   await page
     .getByRole("button", { name: "Start interview", exact: true })
     .click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "Voice answer", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true")
   await recordAnswer(page)
   const track = await page.evaluateHandle(() => {
     const acquire = navigator.mediaDevices.getUserMedia.bind(
@@ -473,11 +470,11 @@ test("Successful microphone check starts in voice mode and supports text while r
     }
     return tracks
   })
-  await page.getByRole("button", { name: "Re-record answer" }).click()
+  await page.getByRole("button", { name: "Record again" }).click()
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
   ).toBeVisible()
-  await page.getByRole("button", { name: "Text answer", exact: true }).click()
+  await page.getByRole("button", { name: "Type", exact: true }).click()
   await expect(page.getByLabel("Type your answer")).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
@@ -500,9 +497,9 @@ test("Real backend with fake AI accepts a live voice answer and text through com
   await page.getByRole("button", { name: "Confirm", exact: true }).click()
   await page.getByRole("button", { name: "Continue using text" }).click()
   await expect(
-    page.getByRole("heading", { name: "Interview question" }),
+    page.getByRole("region", { name: "Interview room" }),
   ).toBeVisible()
-  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
+  await page.getByRole("button", { name: "Answer by voice" }).click()
   await page.getByRole("button", { name: "Record answer", exact: true }).click()
   await expect(
     page.getByRole("button", { name: "Stop recording" }),
@@ -512,7 +509,7 @@ test("Real backend with fake AI accepts a live voice answer and text through com
   await expect(live).toContainText("This is")
   await page.waitForTimeout(1100)
   await page.getByRole("button", { name: "Stop recording" }).click()
-  await expect(page.getByText("Recording ready to send.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Send answer" })).toBeEnabled()
   await expect(live).toContainText("This is a fake transcript.")
   const voice = page.waitForResponse("**/answer/live")
   await page.getByRole("button", { name: "Send answer", exact: true }).click()
@@ -527,11 +524,11 @@ test("Real backend with fake AI accepts a live voice answer and text through com
     let i = 0;
     i < 3 &&
     (await page
-      .getByRole("heading", { name: "Interview completed" })
+      .getByRole("heading", { name: "Thank you. You can close this tab." })
       .count()) === 0;
     i++
   ) {
-    await page.getByRole("button", { name: "Text answer", exact: true }).click()
+    await page.getByRole("button", { name: "Type", exact: true }).click()
     await page
       .getByLabel("Type your answer")
       .fill("A detailed typed answer about the project.")
@@ -540,17 +537,17 @@ test("Real backend with fake AI accepts a live voice answer and text through com
     expect((await answer).status()).toBe(200)
   }
   await expect(
-    page.getByRole("heading", { name: "Interview completed" }),
+    page.getByRole("heading", { name: "Thank you. You can close this tab." }),
   ).toBeVisible()
 })
 
-test("Orb follows audio, recording and submit states; follow-ups keep base progress", async ({
+test("Icon follows audio, recording and submit states; follow-ups keep base progress", async ({
   page,
 }) => {
   await openMock(page, { audio: true })
   await page.getByRole("button", { name: "Continue using text" }).click()
   const player = page.getByLabel("Question audio")
-  await expect(player).toBeVisible()
+  await expect(player).toBeAttached()
   await player.evaluate((element: HTMLAudioElement) => {
     element.loop = true
     return element.play()
@@ -558,7 +555,7 @@ test("Orb follows audio, recording and submit states; follow-ups keep base progr
   const phase = page.getByTestId("interview-phase")
   await expect(phase).toHaveAttribute("data-state", "speaking")
   await player.evaluate((element: HTMLAudioElement) => element.pause())
-  await expect(phase).toHaveAttribute("data-state", "listening")
+  await expect(phase).toHaveAttribute("data-state", "yourTurn")
   let complete: (() => void) | undefined
   await page.route(
     "**/api/v1/candidate/turns/turn-1/answer/text",
@@ -585,16 +582,15 @@ test("Orb follows audio, recording and submit states; follow-ups keep base progr
   )
   await page.getByLabel("Type your answer").fill("My answer")
   await page.getByRole("button", { name: "Send answer", exact: true }).click()
-  await expect(phase).toHaveAttribute("data-state", "thinking")
-  // "thinking" shows before the request reaches the route above.
+  await expect(phase).toHaveAttribute("data-state", "loading")
+  // "loading" shows before the request reaches the route above.
   await expect.poll(() => Boolean(complete)).toBe(true)
   complete?.()
   await expect(
-    page.getByRole("heading", { name: "Follow-up question" }),
-  ).toBeVisible()
-  await expect(
     page.getByText("What was your contribution?", { exact: true }),
   ).toBeVisible()
+  // Candidates are not told that a question is a follow-up.
+  await expect(page.getByText(/follow-up/i)).toHaveCount(0)
   await expect(
     page.getByRole("progressbar", { name: "Interview progress" }),
   ).toHaveAttribute("aria-valuenow", "0")
@@ -636,10 +632,9 @@ test("Resume retries current-turn and keeps the follow-up and deadline while wai
   expect(audio).toBe(0)
   await page.getByRole("button", { name: "Continue interview" }).click()
   await expect(page.getByText(followUp.question_text)).toBeVisible()
-  await expect(page.getByLabel("Question audio")).toBeVisible()
+  await expect(page.getByLabel("Question audio")).toBeAttached()
   await page.clock.fastForward(10000)
   await expect(page.getByRole("timer")).toHaveText("1:20")
-  await page.getByRole("button", { name: "Voice answer", exact: true }).click()
   await recordAnswer(page)
   await recordAnswer(page, 1100, true)
   await expect(page.getByText(followUp.question_text)).toBeVisible()
@@ -737,11 +732,9 @@ test("Live transcript is shown while speaking and sent as the answer", async ({
   })
 
   await page.getByRole("button", { name: "Record answer", exact: true }).click()
-  await expect(live).toContainText("Live transcript")
   await expect(live).toContainText(/heard \d+/)
   await page.waitForTimeout(600)
   await page.getByRole("button", { name: "Stop recording" }).click()
-  await expect(live).toContainText("Your answer as we heard it")
   await expect(live).toContainText("Em dùng Docker và PostgreSQL.")
   expect(seen[0].token).toBe("voice-test")
   expect(seen[0].chunks).toBeGreaterThan(0)
@@ -810,7 +803,7 @@ for (const failure of [
     const live = page.getByRole("region", { name: "Live transcript" })
     await recordAnswer(page, 600)
     if (failure === "unavailable")
-      await expect(live).toContainText("Live transcript is unavailable")
+      await expect(live).toContainText("Live transcript unavailable")
     if (failure === "no speech")
       await expect(live).toContainText("No speech was heard")
     await page.getByRole("button", { name: "Send answer" }).click()
@@ -819,3 +812,69 @@ for (const failure of [
     expect(liveCalls).toBe(failure === "expired transcript" ? 1 : 0)
   })
 }
+
+test("Failed sending keeps the recording for another try", async ({ page }) => {
+  await openVoice(page)
+  let calls = 0
+  await page.route("**/api/v1/candidate/turns/*/answer/voice", (route) =>
+    ++calls === 1
+      ? route.abort()
+      : route.fulfill({ json: nextAnswer("voice") }),
+  )
+  await recordAnswer(page)
+  const send = page.getByRole("button", { name: "Send answer" })
+  await send.click()
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not send your answer",
+  )
+  await expect(page.getByTestId("interview-phase")).toHaveAttribute(
+    "data-state",
+    "review",
+  )
+  await send.click()
+  await expect(page.getByText("Next question", { exact: true })).toBeVisible()
+  expect(calls).toBe(2)
+})
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`The next question replaces the last one (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openMock(page, { audio: true })
+    await page.getByRole("button", { name: "Continue using text" }).click()
+    await page.getByLabel("Type your answer").fill("My answer")
+    await page.route("**/api/v1/candidate/turns/turn-1/answer/text", (route) =>
+      route.fulfill({ json: nextAnswer("text") }),
+    )
+    await page.getByRole("button", { name: "Send answer" }).click()
+    const phase = page.getByTestId("interview-phase")
+    await expect(phase).toHaveAttribute("data-state", "done")
+    // Its audio waits until the question has arrived.
+    const next = page.getByRole("heading", { name: "Next question" })
+    expect(
+      await page
+        .getByLabel("Question audio")
+        .evaluateAll((all) =>
+          all.every((audio) => !(audio as HTMLAudioElement).played.length),
+        ),
+    ).toBe(true)
+    await expect(next).toBeInViewport()
+    await expect(next).toBeFocused()
+    await expect(phase).not.toHaveAttribute("data-state", "done")
+    await expect(
+      page.getByText("Explain how you solve a difficult problem."),
+    ).toHaveCount(0)
+    expect((await next.boundingBox())!.x).toBeGreaterThanOrEqual(0)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390)
+    await expect
+      .poll(() =>
+        page
+          .getByLabel("Question audio")
+          .evaluate((audio: HTMLAudioElement) => audio.played.length),
+      )
+      .toBeGreaterThan(0)
+  })
